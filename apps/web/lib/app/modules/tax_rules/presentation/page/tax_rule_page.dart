@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_validators/setes_validators.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/feedback/feedback.dart';
@@ -315,7 +316,7 @@ class _TaxRuleFormViewState extends State<_TaxRuleFormView>
         validate: () {
           final t = sel.ncm.trim();
           if (t.isEmpty) return null;
-          return RegExp(r'^\d{2,8}$').hasMatch(t)
+          return SetesValidators.isNcm(t) // D-PR13: NCM pleno (8 dígitos)
               ? null
               : 'forms.taxRules.ncmInvalid';
         },

@@ -134,6 +134,7 @@
       "phone": "Telefone inválido",
       "email": "E-mail inválido",
       "mask": "Preenchimento incompleto",
+      "ncm": "O NCM deve ter 8 dígitos",
       "alreadyExists": "Já cadastrado em outro registro"
     },
     "taxRules": {
@@ -163,7 +164,7 @@
       "purpose6": "Prestação de Serviço",
       "purpose7": "Ativo Imobilizado",
       "ncm": "NCM da Regra",
-      "ncmInvalid": "O NCM deve ter de 2 a 8 dígitos",
+      "ncmInvalid": "O NCM deve ter 8 dígitos",
       "product": "Código do Produto",
       "entity": "Código do Cliente",
       "state": "Estado do Destinatário",

@@ -66,6 +66,17 @@ void main() {
       expect(SetesValidators.cep()('30130010'), isNull);
       expect(SetesValidators.cep()('301300'), 'forms.validation.cep');
     });
+    test('ncm: só 8 dígitos — mesmos casos do isNcm da API (D-PR13)', () {
+      expect(SetesValidators.isNcm('84713012'), isTrue);
+      expect(SetesValidators.isNcm('00000000'), isTrue);
+      for (final v in ['', '8471301', '847130120', '8471.30.12', ' 84713012',
+          '84713012 ', '8471301A', '８４７１３０１２']) {
+        expect(SetesValidators.isNcm(v), isFalse, reason: v);
+      }
+      expect(SetesValidators.ncm()(''), isNull); // válido SE preenchido
+      expect(SetesValidators.ncm()('84713012'), isNull);
+      expect(SetesValidators.ncm()('847130'), 'forms.validation.ncm');
+    });
   });
 
   group('máscara #/A (decisão 16)', () {

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:setes_validators/setes_validators.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/lookup/datasource/state_lookup_datasource.dart';
@@ -124,11 +125,12 @@ class _SelectorTabState extends State<SelectorTab> {
         SetesRadioOption(value: 'N', label: 'register.no'.tr()),
       ];
 
-  /// Inline SÓ marca (a mensagem do dialog é da pendency — R3).
+  /// Inline SÓ marca (a mensagem do dialog é da pendency — R3). NCM PLENO
+  /// (8 dígitos — D-PR13): a regra é a do `setes_validators`, espelho da API.
   String? _ncmValidator(String? text) {
     final t = (text ?? '').trim();
     if (t.isEmpty) return null;
-    return RegExp(r'^\d{2,8}$').hasMatch(t)
+    return SetesValidators.isNcm(t)
         ? null
         : 'forms.taxRules.ncmInvalid'.tr();
   }

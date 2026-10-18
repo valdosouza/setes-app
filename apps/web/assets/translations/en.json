@@ -134,6 +134,7 @@
       "phone": "Invalid phone number",
       "email": "Invalid e-mail",
       "mask": "Incomplete value",
+      "ncm": "NCM must have 8 digits",
       "alreadyExists": "Already registered on another record"
     },
     "taxRules": {
@@ -163,7 +164,7 @@
       "purpose6": "Service Rendering",
       "purpose7": "Fixed Asset",
       "ncm": "Rule NCM",
-      "ncmInvalid": "NCM must have 2 to 8 digits",
+      "ncmInvalid": "NCM must have 8 digits",
       "product": "Product Code",
       "entity": "Customer Code",
       "state": "Recipient State",
