@@ -1348,6 +1348,25 @@
       "numberInvalid": "Bank Number must have 3 digits",
       "description": "Bank Description"
     },
+    "terminal": {
+      "code": "Terminal Number",
+      "description": "Description",
+      "kind": "Kind",
+      "kindLocalServer": "Local server",
+      "kindPdv": "POS",
+      "kindHelp": "Local server = the computer that sends the desktop's records and movement (one per establishment); POS = point of sale, sends movement only.",
+      "kindLocked": "Terminal paired with a database — the kind can no longer change (new database = new terminal).",
+      "active": "Active",
+      "activeLocalServerHint": "Deactivating the local server is the establishment's end-of-transition act, not this form.",
+      "pairing": "Pairing",
+      "pairedAt": "Paired on {}",
+      "free": "Free — waiting for the installation to pair",
+      "webBanner": "The internet is always terminal 0. Register here the local server and each POS; the number is generated on save and never repeats.",
+      "kindShort": "Kind: {}",
+      "inactive": "Inactive",
+      "paired": "Paired",
+      "notPaired": "Free"
+    },
     "bankAccount": {
       "channelSection": "Bank API channel",
       "channelHelp": "This account talks to its bank through the API (slip registration, status and settlement). The adapter is the account's bank.",
@@ -1585,7 +1604,8 @@
       "services": "Services",
       "service-tax-rules": "Service Tax Rules",
       "bank-slips": "Bank Slips",
-      "checks": "Checks"
+      "checks": "Checks",
+      "terminals": "Terminals"
     },
     "privileges": {
       "view": "View",
@@ -1881,6 +1901,12 @@
     "banks": {
       "description": "Bank name",
       "number": "Number (FEBRABAN)"
+    },
+    "terminals": {
+      "description": "Description",
+      "kind": "Kind (L = local server, P = POS)",
+      "active": "Active",
+      "paired": "Paired with a database"
     },
     "privileges": {
       "description": "Description"

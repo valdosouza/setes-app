@@ -25,6 +25,7 @@ const Map<String, String> interfaceRoutes = {
   // Meu Estabelecimento (menu Sistema) — CRUD sem lista, institutionId
   // implícito no token (cardinalidade 1 garantida pela API)
   'establishment': '/home/establishment/',
+  'terminals':    '/home/terminals/',
   // Primeiro papel da Fase 3 Entidade Única (cadastro do CLIENTE)
   'customers':  '/home/customers/',
   // Onda 2 — papel Colaborador (hierarquia de papéis, decisão 16)

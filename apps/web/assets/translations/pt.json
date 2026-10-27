@@ -1348,6 +1348,25 @@
       "numberInvalid": "Número do Banco deve ter 3 dígitos",
       "description": "Descrição do Banco"
     },
+    "terminal": {
+      "code": "Número do Terminal",
+      "description": "Descrição",
+      "kind": "Tipo",
+      "kindLocalServer": "Servidor local",
+      "kindPdv": "PDV",
+      "kindHelp": "Servidor local = o computador que envia os cadastros e o movimento do desktop (um por estabelecimento); PDV = ponto de venda, envia só o movimento.",
+      "kindLocked": "Terminal pareado com uma base — o tipo não muda mais (base nova = terminal novo).",
+      "active": "Ativo",
+      "activeLocalServerHint": "Inativar o servidor local é o ato de encerrar a transição do estabelecimento, não este cadastro.",
+      "pairing": "Pareamento",
+      "pairedAt": "Pareado em {}",
+      "free": "Livre — aguardando o pareamento da instalação",
+      "webBanner": "A internet é sempre o terminal 0. Registre aqui o servidor local e cada PDV; o número é gerado ao salvar e nunca se repete.",
+      "kindShort": "Tipo: {}",
+      "inactive": "Inativo",
+      "paired": "Pareado",
+      "notPaired": "Livre"
+    },
     "bankAccount": {
       "channelSection": "Canal API com o banco",
       "channelHelp": "Esta conta fala com o banco por API (registro de boletos, situação e baixa). O adaptador é o do banco da conta.",
@@ -1585,7 +1604,8 @@
       "services": "Serviços",
       "service-tax-rules": "Regras de Tributação de Serviço",
       "bank-slips": "Boletos",
-      "checks": "Cheques"
+      "checks": "Cheques",
+      "terminals": "Terminais"
     },
     "privileges": {
       "view": "Visualizar",
@@ -1881,6 +1901,12 @@
     "banks": {
       "description": "Nome do banco",
       "number": "Número (FEBRABAN)"
+    },
+    "terminals": {
+      "description": "Descrição",
+      "kind": "Tipo (L = servidor local, P = PDV)",
+      "active": "Ativo",
+      "paired": "Pareado com uma base"
     },
     "privileges": {
       "description": "Descrição"

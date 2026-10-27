@@ -17,6 +17,7 @@ import '../contracts/contracts_module.dart';
 import '../countries/countries_module.dart';
 import '../customers/customers_module.dart';
 import '../establishment/establishment_module.dart';
+import '../terminals/terminals_module.dart';
 import '../financial_plans/financial_plans_module.dart';
 import '../institutions/institutions_module.dart';
 import '../interface_configs/interface_configs_module.dart';
@@ -83,6 +84,7 @@ class HomeModule extends Module {
             ModuleRoute('/institutions', module: InstitutionsModule()),
             // Meu Estabelecimento (menu Sistema) — CRUD sem lista
             ModuleRoute('/establishment', module: EstablishmentModule()),
+            ModuleRoute('/terminals', module: TerminalsModule()),
             // Fase 3 Entidade Única — primeiro papel novo (Customer)
             ModuleRoute('/customers', module: CustomersModule()),
             // Onda 2 — papel Colaborador (hierarquia de papéis, decisão 16)
