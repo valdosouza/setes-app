@@ -97,6 +97,12 @@ class _ProviderPageState extends State<ProviderPage> {
               ? 'forms.provider.active'.tr()
               : 'forms.provider.inactive'.tr(),
         ],
+        columns: [
+          SetesListColumn('register.colName'.tr()),
+          SetesListColumn('forms.entity.nameCompany'.tr()),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

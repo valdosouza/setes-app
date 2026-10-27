@@ -209,6 +209,12 @@ class _StatePageState extends State<StatePage> with FieldConfigLoader {
           s.abbreviation ?? '',
           s.countryName ?? '',
         ],
+        columns: [
+          SetesListColumn('forms.state.name'.tr()),
+          SetesListColumn('forms.state.abbreviation'.tr(),
+              kind: SetesColumnKind.status),
+          SetesListColumn('forms.state.country'.tr(), flex: 2),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

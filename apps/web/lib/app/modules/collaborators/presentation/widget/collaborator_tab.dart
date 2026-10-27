@@ -87,93 +87,104 @@ class _CollaboratorTabState extends State<CollaboratorTab> {
   Widget build(BuildContext context) {
     // Tabulação (criar-formulario-cadastro.md, item 8): Tab só nos campos
     // editáveis; o checkbox fica fora da sequência.
+    // Grade responsiva (densidade, 2026-10-20): datas, salário e documentos
+    // em um quarto, nomes dos pais em meia linha — no celular, linha inteira.
     var order = 0;
-    Widget field(Widget child) {
-      final wrapped = FocusTraversalOrder(
-        order: NumericFocusOrder((order++).toDouble()),
-        child: child,
-      );
-      return Padding(padding: const EdgeInsets.only(bottom: 16), child: wrapped);
-    }
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(
+          size: size,
+          child: FocusTraversalOrder(
+            order: NumericFocusOrder((order++).toDouble()),
+            child: child,
+          ),
+        );
+    const small = SetesFieldSize.small;
 
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          field(SetesTextField(
-            label: 'forms.collaborator.dtAdmission'.tr(),
-            hint: 'register.dateHint'.tr(),
-            controller: _dtAdmission,
-            validator: validateOptionalDate,
-            onChanged: (text) => _emit(widget.value
-                .copyWith(dtAdmission: () => displayDateToIso(text))),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.dtResignation'.tr(),
-            hint: 'register.dateHint'.tr(),
-            controller: _dtResignation,
-            validator: validateOptionalDate,
-            onChanged: (text) => _emit(widget.value
-                .copyWith(dtResignation: () => displayDateToIso(text))),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.salary'.tr(),
-            controller: _salary,
-            keyboardType: TextInputType.number,
-            validator: _validateOptionalDecimal,
-            onChanged: (text) => _emit(
-                widget.value.copyWith(salary: () => _textToDecimal(text))),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.fathersName'.tr(),
-            controller: _fathersName,
-            onChanged: (text) =>
-                _emit(widget.value.copyWith(fathersName: () => text)),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.mothersName'.tr(),
-            controller: _mothersName,
-            onChanged: (text) =>
-                _emit(widget.value.copyWith(mothersName: () => text)),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.voteNumber'.tr(),
-            controller: _voteNumber,
-            onChanged: (text) =>
-                _emit(widget.value.copyWith(voteNumber: () => text)),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.voteZone'.tr(),
-            controller: _voteZone,
-            onChanged: (text) =>
-                _emit(widget.value.copyWith(voteZone: () => text)),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.voteSection'.tr(),
-            controller: _voteSection,
-            onChanged: (text) =>
-                _emit(widget.value.copyWith(voteSection: () => text)),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.militaryCertificate'.tr(),
-            controller: _militaryCertificate,
-            onChanged: (text) =>
-                _emit(widget.value.copyWith(militaryCertificate: () => text)),
-          )),
-          field(SetesTextField(
-            label: 'forms.collaborator.pis'.tr(),
-            controller: _pis,
-            onChanged: (text) => _emit(widget.value.copyWith(pis: () => text)),
-          )),
-          ExcludeFocusTraversal(
-            child: SetesCheckbox(
-              label: 'forms.collaborator.active'.tr(),
-              value: widget.value.active,
-              onChanged: (v) =>
-                  _emit(widget.value.copyWith(active: v ?? true)),
+          SetesFormGrid(items: [
+            field(SetesTextField(
+              label: 'forms.collaborator.dtAdmission'.tr(),
+              hint: 'register.dateHint'.tr(),
+              controller: _dtAdmission,
+              validator: validateOptionalDate,
+              onChanged: (text) => _emit(widget.value
+                  .copyWith(dtAdmission: () => displayDateToIso(text))),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.dtResignation'.tr(),
+              hint: 'register.dateHint'.tr(),
+              controller: _dtResignation,
+              validator: validateOptionalDate,
+              onChanged: (text) => _emit(widget.value
+                  .copyWith(dtResignation: () => displayDateToIso(text))),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.salary'.tr(),
+              controller: _salary,
+              keyboardType: TextInputType.number,
+              validator: _validateOptionalDecimal,
+              onChanged: (text) => _emit(
+                  widget.value.copyWith(salary: () => _textToDecimal(text))),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.fathersName'.tr(),
+              controller: _fathersName,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(fathersName: () => text)),
+            )),
+            field(SetesTextField(
+              label: 'forms.collaborator.mothersName'.tr(),
+              controller: _mothersName,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(mothersName: () => text)),
+            )),
+            field(SetesTextField(
+              label: 'forms.collaborator.voteNumber'.tr(),
+              controller: _voteNumber,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(voteNumber: () => text)),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.voteZone'.tr(),
+              controller: _voteZone,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(voteZone: () => text)),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.voteSection'.tr(),
+              controller: _voteSection,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(voteSection: () => text)),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.militaryCertificate'.tr(),
+              controller: _militaryCertificate,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(militaryCertificate: () => text)),
+            ), size: small),
+            field(SetesTextField(
+              label: 'forms.collaborator.pis'.tr(),
+              controller: _pis,
+              onChanged: (text) =>
+                  _emit(widget.value.copyWith(pis: () => text)),
+            ), size: small),
+            SetesFormGridItem(
+              size: SetesFieldSize.full,
+              child: ExcludeFocusTraversal(
+                child: SetesCheckbox(
+                  label: 'forms.collaborator.active'.tr(),
+                  value: widget.value.active,
+                  onChanged: (v) =>
+                      _emit(widget.value.copyWith(active: v ?? true)),
+                ),
+              ),
             ),
-          ),
+          ]),
         ],
       ),
     );

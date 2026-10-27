@@ -236,6 +236,12 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
               ? 'forms.institution.active'.tr()
               : 'forms.institution.inactive'.tr(),
         ],
+        columns: [
+          SetesListColumn('forms.user.name'.tr()),
+          SetesListColumn('forms.user.email'.tr()),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

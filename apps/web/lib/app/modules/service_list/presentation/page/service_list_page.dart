@@ -204,6 +204,12 @@ class _ServiceListPageState extends State<ServiceListPage>
               ? 'forms.serviceList.activeRow'.tr()
               : 'forms.serviceList.inactiveRow'.tr(),
         ],
+        columns: [
+          SetesListColumn('forms.serviceList.description'.tr()),
+          SetesListColumn('forms.serviceList.localIncidence'.tr(), flex: 2),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

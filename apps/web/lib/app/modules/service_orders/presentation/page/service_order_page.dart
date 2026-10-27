@@ -547,39 +547,48 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
     if (state.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
-    return ListView.separated(
-      itemCount: state.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final order = state.items[index];
-        final selectable =
-            state.status == 'A' && CurrentInterface.can('FATURAR');
-        final cells = [
-          if (order.invoiceNumber != null)
-            'forms.serviceOrder.listInvoiceCell'.tr(args: [order.invoiceNumber!]),
-          isoDateToDisplay(order.dtRecord),
-          'forms.serviceOrder.itemsCountRow'.tr(args: ['${order.itemsCount}']),
-          'forms.serviceOrder.totalRow'
-              .tr(args: [setesMoney(order.totalValue)]),
-        ].where((cell) => cell.isNotEmpty);
-        return SetesListTile(
-          leading: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (selectable)
-                Checkbox(
-                  value: _selected.contains(order.id),
-                  onChanged: (_) => _toggleSelection(order.id),
-                ),
-              CircleAvatar(child: SetesText('${order.number ?? order.id}')),
-            ],
-          ),
-          title: SetesText(order.customerName ?? ''),
-          subtitle: SetesText(cells.join(' · ')),
-          trailing: order.fiscalState == null ? null : _fiscalSeal(order),
-          onTap: () => _bloc.add(ServiceOrderViewRequested(order.id)),
-        );
-      },
+    // Onda C da densidade (2026-10-20): tabela no desktop (uma linha por OS,
+    // colunas alinhadas pelo tipo), item de duas linhas no celular — a peça
+    // decide pela largura disponível (mesmo corte do menu, D-DL7). A seleção
+    // do lote (D6/D7) e o selo fiscal seguem os mesmos nas duas formas.
+    final selectable = state.status == 'A' && CurrentInterface.can('FATURAR');
+    return SetesDataList<ServiceOrderListItem>(
+      items: state.items,
+      codeOf: (order) => '${order.number ?? order.id}',
+      codeLabel: 'forms.serviceOrder.colNumber'.tr(),
+      cellsOf: (order) => [
+        order.customerName ?? '',
+        order.invoiceNumber == null
+            ? ''
+            : 'forms.serviceOrder.listInvoiceCell'.tr(args: [order.invoiceNumber!]),
+        isoDateToDisplay(order.dtRecord),
+        '${order.itemsCount}',
+        setesMoney(order.totalValue),
+      ],
+      columns: [
+        SetesListColumn('forms.serviceOrder.colCustomer'.tr()),
+        SetesListColumn('forms.serviceOrder.colInvoice'.tr(), flex: 1),
+        SetesListColumn('forms.serviceOrder.colDate'.tr(),
+            kind: SetesColumnKind.date),
+        SetesListColumn('forms.serviceOrder.colItems'.tr(),
+            kind: SetesColumnKind.number),
+        SetesListColumn('forms.serviceOrder.colTotal'.tr(),
+            kind: SetesColumnKind.number),
+      ],
+      // No celular o subtítulo continua a frase de sempre ("Nota N · data ·
+      // Itens: N · Total: R$ …"), não as células cruas da tabela.
+      subtitleOf: (order) => [
+        if (order.invoiceNumber != null)
+          'forms.serviceOrder.listInvoiceCell'.tr(args: [order.invoiceNumber!]),
+        isoDateToDisplay(order.dtRecord),
+        'forms.serviceOrder.itemsCountRow'.tr(args: ['${order.itemsCount}']),
+        'forms.serviceOrder.totalRow'.tr(args: [setesMoney(order.totalValue)]),
+      ].where((cell) => cell.isNotEmpty).join(' · '),
+      trailingOf: (order) => order.fiscalState == null ? null : _fiscalSeal(order),
+      trailingLabel: 'forms.serviceOrder.colFiscal'.tr(),
+      onToggle: selectable ? (order) => _toggleSelection(order.id) : null,
+      isSelected: (order) => _selected.contains(order.id),
+      onTap: (order) => _bloc.add(ServiceOrderViewRequested(order.id)),
     );
   }
 
@@ -1487,45 +1496,58 @@ class _ServiceOrderItemDialogState extends State<_ServiceOrderItemDialog> {
         title: SetesText(_editing
             ? 'forms.serviceOrder.editItem'.tr()
             : 'forms.serviceOrder.addItem'.tr()),
+        // Grade responsiva (densidade, 2026-10-20): serviço na linha inteira,
+        // quantidade, valor e desconto em um terço cada (faixa média, 640 px).
         content: SizedBox(
-          width: 420,
+          width: 640,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SetesLookupField(
-                label: 'forms.serviceOrder.product'.tr(),
-                display: _productDescription,
-                onSearch: _pickProduct,
-              ),
-              const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.serviceOrder.quantity'.tr(),
-                controller: _quantity,
-                focusNode: _quantityFocus,
-                fieldKey: _quantityKey,
-                autofocus: _editing,
-                keyboardType: TextInputType.number,
-                validator: (value) => _validateQuantity(value)?.tr(),
-              ),
-              const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.serviceOrder.unitValue'.tr(),
-                controller: _unitValue,
-                focusNode: _unitValueFocus,
-                fieldKey: _unitValueKey,
-                keyboardType: TextInputType.number,
-                validator: (value) => _validateUnitValue(value)?.tr(),
-              ),
-              const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.serviceOrder.discountValue'.tr(),
-                controller: _discountValue,
-                focusNode: _discountValueFocus,
-                fieldKey: _discountValueKey,
-                keyboardType: TextInputType.number,
-                validator: (value) => _validateDiscount(value)?.tr(),
-                onSubmitted: (_) => _confirm(),
-              ),
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.full,
+                  child: SetesLookupField(
+                    label: 'forms.serviceOrder.product'.tr(),
+                    display: _productDescription,
+                    onSearch: _pickProduct,
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.serviceOrder.quantity'.tr(),
+                    controller: _quantity,
+                    focusNode: _quantityFocus,
+                    fieldKey: _quantityKey,
+                    autofocus: _editing,
+                    keyboardType: TextInputType.number,
+                    validator: (value) => _validateQuantity(value)?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.serviceOrder.unitValue'.tr(),
+                    controller: _unitValue,
+                    focusNode: _unitValueFocus,
+                    fieldKey: _unitValueKey,
+                    keyboardType: TextInputType.number,
+                    validator: (value) => _validateUnitValue(value)?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.serviceOrder.discountValue'.tr(),
+                    controller: _discountValue,
+                    focusNode: _discountValueFocus,
+                    fieldKey: _discountValueKey,
+                    keyboardType: TextInputType.number,
+                    validator: (value) => _validateDiscount(value)?.tr(),
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -1709,52 +1731,66 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
             ? 'forms.serviceOrder.batchInvoiceTitle'
                 .tr(args: ['${widget.batchCount}'])
             : 'forms.serviceOrder.generateInvoice'.tr()),
+        // Grade responsiva (densidade, 2026-10-20): forma em meia linha,
+        // parcelas e vencimento em um terço (faixa média, 640 px); o
+        // interruptor do lote ocupa a linha inteira.
         content: SizedBox(
-          width: 420,
+          width: 640,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!_useContractDue) ...[
-                SetesLookupField(
-                  label: 'forms.serviceOrder.paymentType'.tr(),
-                  display: _paymentTypeDescription,
-                  onSearch: _pickPaymentType,
-                ),
-                const SizedBox(height: 16),
-              ],
-              // D30: o campo de parcelas só existe no faturamento individual.
-              if (!_isBatch) ...[
-                SetesTextField(
-                  label: 'forms.serviceOrder.parcels'.tr(),
-                  controller: _parcels,
-                  focusNode: _parcelsFocus,
-                  fieldKey: _parcelsKey,
-                  keyboardType: TextInputType.number,
-                  validator: (value) => _validateParcels(value)?.tr(),
-                ),
-                const SizedBox(height: 16),
-              ],
-              // D13: no LOTE o padrão é cada ordem vencer no dia do SEU
-              // contrato; informar data é sobrepor isso para todas.
-              if (_isBatch)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _dueFromContract,
-                  onChanged: (v) => setState(() => _dueFromContract = v),
-                  title: SetesText('forms.serviceOrder.dueFromContract'.tr()),
-                  subtitle: SetesText(
-                      'forms.serviceOrder.dueFromContractHelp'.tr()),
-                ),
-              if (!_useContractDue)
-                SetesTextField(
-                  label: 'forms.serviceOrder.dtExpiration'.tr(),
-                  hint: 'register.dateHint'.tr(),
-                  controller: _dtExpiration,
-                  focusNode: _dtExpirationFocus,
-                  fieldKey: _dtExpirationKey,
-                  validator: (value) => _validateDtExpiration(value)?.tr(),
-                  onSubmitted: (_) => _confirm(),
-                ),
+              SetesFormGrid(items: [
+                if (!_useContractDue)
+                  SetesFormGridItem(
+                    size: SetesFieldSize.medium,
+                    child: SetesLookupField(
+                      label: 'forms.serviceOrder.paymentType'.tr(),
+                      display: _paymentTypeDescription,
+                      onSearch: _pickPaymentType,
+                    ),
+                  ),
+                // D30: o campo de parcelas só existe no faturamento individual.
+                if (!_isBatch)
+                  SetesFormGridItem(
+                    size: SetesFieldSize.small,
+                    child: SetesTextField(
+                      label: 'forms.serviceOrder.parcels'.tr(),
+                      controller: _parcels,
+                      focusNode: _parcelsFocus,
+                      fieldKey: _parcelsKey,
+                      keyboardType: TextInputType.number,
+                      validator: (value) => _validateParcels(value)?.tr(),
+                    ),
+                  ),
+                // D13: no LOTE o padrão é cada ordem vencer no dia do SEU
+                // contrato; informar data é sobrepor isso para todas.
+                if (_isBatch)
+                  SetesFormGridItem(
+                    size: SetesFieldSize.full,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _dueFromContract,
+                      onChanged: (v) => setState(() => _dueFromContract = v),
+                      title:
+                          SetesText('forms.serviceOrder.dueFromContract'.tr()),
+                      subtitle: SetesText(
+                          'forms.serviceOrder.dueFromContractHelp'.tr()),
+                    ),
+                  ),
+                if (!_useContractDue)
+                  SetesFormGridItem(
+                    size: SetesFieldSize.small,
+                    child: SetesTextField(
+                      label: 'forms.serviceOrder.dtExpiration'.tr(),
+                      hint: 'register.dateHint'.tr(),
+                      controller: _dtExpiration,
+                      focusNode: _dtExpirationFocus,
+                      fieldKey: _dtExpirationKey,
+                      validator: (value) => _validateDtExpiration(value)?.tr(),
+                      onSubmitted: (_) => _confirm(),
+                    ),
+                  ),
+              ]),
             ],
           ),
         ),

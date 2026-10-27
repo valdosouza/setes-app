@@ -98,6 +98,14 @@ class _ContractPageState extends State<ContractPage> with FieldConfigLoader {
               ? 'forms.contract.activeRow'.tr()
               : 'forms.contract.inactiveRow'.tr(),
         ],
+        columns: [
+          SetesListColumn('forms.contract.customer'.tr()),
+          SetesListColumn('forms.contract.colPeriod'.tr(), flex: 2),
+          SetesListColumn('forms.contract.colMonthly'.tr(),
+              kind: SetesColumnKind.number, flex: 2),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).
@@ -512,9 +520,17 @@ class _ContractFormViewState extends State<_ContractFormView> {
   Widget build(BuildContext context) {
     // Tabulação (criar-formulario-cadastro.md, item 8): Tab só nos campos
     // editáveis na ordem declarada; lookup, checkbox e itens ficam fora.
+    // Grade responsiva (densidade, 2026-10-20): datas e dia em um quarto,
+    // listas de apoio em um terço; os itens seguem abaixo da grade.
     var order = 0;
-    Widget field(Widget child) =>
-        FocusTraversalOrder(order: NumericFocusOrder((++order).toDouble()), child: child);
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(
+          size: size,
+          child: FocusTraversalOrder(
+              order: NumericFocusOrder((++order).toDouble()), child: child),
+        );
+    const small = SetesFieldSize.small;
 
     return SetesFormShell(
       title: widget.title,
@@ -527,69 +543,81 @@ class _ContractFormViewState extends State<_ContractFormView> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            SetesLookupField(
-              label: _label('tb_customer_id', 'forms.contract.customer'),
-              display: _customerName,
-              onSearch: _pickCustomer,
-              onClear: () => setState(() {
-                _customerId = null;
-                _customerName = '';
-              }),
-            ),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('dt_start', 'forms.contract.dtStart'),
-              hint: 'register.dateHint'.tr(),
-              controller: _dtStart,
-              focusNode: _dtStartFocus,
-              fieldKey: _dtStartKey,
-              autofocus: true,
-              textInputAction: TextInputAction.next,
-              validator: _validateDtStart,
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('dt_end', 'forms.contract.dtEnd'),
-              hint: 'register.dateHint'.tr(),
-              controller: _dtEnd,
-              focusNode: _dtEndFocus,
-              fieldKey: _dtEndKey,
-              textInputAction: TextInputAction.next,
-              validator: _validateDtEnd,
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('payment_day', 'forms.contract.paymentDay'),
-              hint: 'forms.contract.paymentDayHint'.tr(),
-              controller: _paymentDay,
-              focusNode: _paymentDayFocus,
-              fieldKey: _paymentDayKey,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              validator: _validatePaymentDay,
-            )),
-            const SizedBox(height: 16),
-            // D14: a forma COMBINADA com o cliente. Vazia é escolha válida —
-            // significa "informar no faturamento", que era o único modo antes.
-            SetesLookupField(
-              label: _label('tb_payment_types_id', 'forms.contract.paymentType'),
-              display: _paymentTypeDescription,
-              onSearch: _pickPaymentType,
-              onClear: () => setState(() {
-                _paymentTypeId = null;
-                _paymentTypeDescription = '';
-              }),
-            ),
-            _helper(context, 'forms.contract.paymentTypeHelp'.tr()),
-            const SizedBox(height: 8),
-            ExcludeFocusTraversal(
-              child: SetesCheckbox(
-                label: _label('active', 'forms.contract.active'),
-                value: _active,
-                onChanged: (checked) =>
-                    setState(() => _active = checked ?? true),
+            SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesLookupField(
+                  label: _label('tb_customer_id', 'forms.contract.customer'),
+                  display: _customerName,
+                  onSearch: _pickCustomer,
+                  onClear: () => setState(() {
+                    _customerId = null;
+                    _customerName = '';
+                  }),
+                ),
               ),
-            ),
+              field(SetesTextField(
+                label: _label('dt_start', 'forms.contract.dtStart'),
+                hint: 'register.dateHint'.tr(),
+                controller: _dtStart,
+                focusNode: _dtStartFocus,
+                fieldKey: _dtStartKey,
+                autofocus: true,
+                textInputAction: TextInputAction.next,
+                validator: _validateDtStart,
+              ), size: small),
+              field(SetesTextField(
+                label: _label('dt_end', 'forms.contract.dtEnd'),
+                hint: 'register.dateHint'.tr(),
+                controller: _dtEnd,
+                focusNode: _dtEndFocus,
+                fieldKey: _dtEndKey,
+                textInputAction: TextInputAction.next,
+                validator: _validateDtEnd,
+              ), size: small),
+              field(SetesTextField(
+                label: _label('payment_day', 'forms.contract.paymentDay'),
+                hint: 'forms.contract.paymentDayHint'.tr(),
+                controller: _paymentDay,
+                focusNode: _paymentDayFocus,
+                fieldKey: _paymentDayKey,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                validator: _validatePaymentDay,
+              ), size: small),
+              // D14: a forma COMBINADA com o cliente. Vazia é escolha válida —
+              // significa "informar no faturamento", que era o único modo antes.
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SetesLookupField(
+                      label: _label(
+                          'tb_payment_types_id', 'forms.contract.paymentType'),
+                      display: _paymentTypeDescription,
+                      onSearch: _pickPaymentType,
+                      onClear: () => setState(() {
+                        _paymentTypeId = null;
+                        _paymentTypeDescription = '';
+                      }),
+                    ),
+                    _helper(context, 'forms.contract.paymentTypeHelp'.tr()),
+                  ],
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: ExcludeFocusTraversal(
+                  child: SetesCheckbox(
+                    label: _label('active', 'forms.contract.active'),
+                    value: _active,
+                    onChanged: (checked) =>
+                        setState(() => _active = checked ?? true),
+                  ),
+                ),
+              ),
+            ]),
             const SizedBox(height: 16),
             _buildItemsSection(context),
           ],
@@ -724,31 +752,38 @@ class _ContractItemDialogState extends State<_ContractItemDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (_editing)
-                SetesTextField(
-                  key: ValueKey('product-locked-$_productId'),
-                  label: _label('tb_product_id', 'forms.contract.product'),
-                  controller:
-                      TextEditingController(text: _productDescription),
-                  readOnly: true,
-                )
-              else
-                SetesLookupField(
-                  label: _label('tb_product_id', 'forms.contract.product'),
-                  display: _productDescription,
-                  onSearch: _pickProduct,
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  child: _editing
+                      ? SetesTextField(
+                          key: ValueKey('product-locked-$_productId'),
+                          label:
+                              _label('tb_product_id', 'forms.contract.product'),
+                          controller:
+                              TextEditingController(text: _productDescription),
+                          readOnly: true,
+                        )
+                      : SetesLookupField(
+                          label:
+                              _label('tb_product_id', 'forms.contract.product'),
+                          display: _productDescription,
+                          onSearch: _pickProduct,
+                        ),
                 ),
-              const SizedBox(height: 16),
-              SetesTextField(
-                label: _label('value', 'forms.contract.itemValue'),
-                controller: _value,
-                focusNode: _valueFocus,
-                fieldKey: _valueKey,
-                autofocus: _editing,
-                keyboardType: TextInputType.number,
-                validator: _validateValue,
-                onSubmitted: (_) => _confirm(),
-              ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: _label('value', 'forms.contract.itemValue'),
+                    controller: _value,
+                    focusNode: _valueFocus,
+                    fieldKey: _valueKey,
+                    autofocus: _editing,
+                    keyboardType: TextInputType.number,
+                    validator: _validateValue,
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),

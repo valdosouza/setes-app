@@ -116,6 +116,7 @@ class _PrivilegePageState extends State<PrivilegePage> with FieldConfigLoader {
         loading: state.loading,
         avatarBuilder: (p) => '${p.id}',
         rowBuilder: (p) => [p.description ?? ''],
+        columns: [SetesListColumn('forms.privilege.description'.tr())],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

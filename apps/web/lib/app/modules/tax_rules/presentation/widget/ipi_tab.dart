@@ -52,9 +52,8 @@ class _IpiTabState extends State<IpiTab> {
     final v = widget.value;
     final on = v != null;
 
-    Widget field(Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 16), child: child);
-
+    // Grade responsiva (densidade, 2026-10-20): CST ("código - descrição")
+    // em meia linha, alíquota em um quarto; o toggle fica fora, no topo.
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -68,25 +67,31 @@ class _IpiTabState extends State<IpiTab> {
           ),
         ),
         const SizedBox(height: 16),
-        if (on) ...[
-          field(TaxRuleCatalogDropdown(
-            label: 'forms.taxRules.ipiCst'.tr(),
-            entries: widget.catalogs.ipi,
-            value: v.cst,
-            onChanged: (sel) => _emit(v.copyWith(cst: () => sel)),
-          )),
-          field(FocusTraversalGroup(
-            policy: OrderedTraversalPolicy(),
-            child: SetesTextField(
-              label: 'forms.taxRules.ipiAliq'.tr(),
-              controller: _aliq,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.done,
-              onChanged: (t) => _emit(v.copyWith(aliq: t)),
+        if (on)
+          SetesFormGrid(items: [
+            SetesFormGridItem(
+              child: TaxRuleCatalogDropdown(
+                label: 'forms.taxRules.ipiCst'.tr(),
+                entries: widget.catalogs.ipi,
+                value: v.cst,
+                onChanged: (sel) => _emit(v.copyWith(cst: () => sel)),
+              ),
             ),
-          )),
-        ],
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: SetesTextField(
+                  label: 'forms.taxRules.ipiAliq'.tr(),
+                  controller: _aliq,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.done,
+                  onChanged: (t) => _emit(v.copyWith(aliq: t)),
+                ),
+              ),
+            ),
+          ]),
       ],
     );
   }

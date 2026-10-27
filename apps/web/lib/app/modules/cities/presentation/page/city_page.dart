@@ -228,6 +228,11 @@ class _CityPageState extends State<CityPage> with FieldConfigLoader {
         loading: state.loading,
         avatarBuilder: (c) => '${c.id}', // código IBGE do município
         rowBuilder: (c) => [c.name ?? '', c.stateName ?? ''],
+        // Onda C da densidade: rótulos das colunas da tabela do desktop
+        columns: [
+          SetesListColumn('forms.city.name'.tr()),
+          SetesListColumn('forms.city.state'.tr()),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

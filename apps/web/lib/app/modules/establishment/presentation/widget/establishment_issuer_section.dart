@@ -318,12 +318,19 @@ class _EstablishmentIssuerSectionState
             _row('forms.establishment.issuerCertCnpj'.tr(args: [info.cnpj!])),
         ],
         const SizedBox(height: 8),
-        SetesTextField(
-          label: 'forms.establishment.issuerCertPassword'.tr(),
-          controller: _password,
-          focusNode: _passwordFocus,
-          obscureText: true,
-        ),
+        // Grade responsiva (densidade, 2026-10-20): a senha não estica na
+        // largura do cartão — um terço da linha (no celular, linha inteira).
+        SetesFormGrid(items: [
+          SetesFormGridItem(
+            size: SetesFieldSize.medium,
+            child: SetesTextField(
+              label: 'forms.establishment.issuerCertPassword'.tr(),
+              controller: _password,
+              focusNode: _passwordFocus,
+              obscureText: true,
+            ),
+          ),
+        ]),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -400,25 +407,34 @@ class _EstablishmentIssuerSectionState
           ],
         ),
         const SizedBox(height: 12),
-        SetesDropdown<String>(
-          key: ValueKey('issuerEnv$model$_epoch'),
-          label: 'forms.establishment.issuerEnvironment'.tr(),
-          value: _environment[model],
-          items: kIssuerEnvironments,
-          itemLabel: _envLabel,
-          onChanged: (v) => setState(() => _environment[model] = v),
-        ),
-        const SizedBox(height: 12),
-        SetesTextField(
-          label: 'forms.establishment.issuerSerie'.tr(),
-          controller: _serie[model],
-          focusNode: _serieFocus[model],
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(5),
-          ],
-        ),
+        // Grade responsiva (densidade, 2026-10-20): ambiente (seleção) em um
+        // terço e série (código curto) em um quarto, lado a lado.
+        SetesFormGrid(items: [
+          SetesFormGridItem(
+            size: SetesFieldSize.medium,
+            child: SetesDropdown<String>(
+              key: ValueKey('issuerEnv$model$_epoch'),
+              label: 'forms.establishment.issuerEnvironment'.tr(),
+              value: _environment[model],
+              items: kIssuerEnvironments,
+              itemLabel: _envLabel,
+              onChanged: (v) => setState(() => _environment[model] = v),
+            ),
+          ),
+          SetesFormGridItem(
+            size: SetesFieldSize.small,
+            child: SetesTextField(
+              label: 'forms.establishment.issuerSerie'.tr(),
+              controller: _serie[model],
+              focusNode: _serieFocus[model],
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(5),
+              ],
+            ),
+          ),
+        ]),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

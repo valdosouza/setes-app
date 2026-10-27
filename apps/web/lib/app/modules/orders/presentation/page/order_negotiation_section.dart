@@ -670,28 +670,13 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final narrow = constraints.maxWidth < 560;
-            if (narrow) {
-              return Column(
-                children: [
-                  paymentField,
-                  const SizedBox(height: 12),
-                  deadlineField,
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: paymentField),
-                const SizedBox(width: 12),
-                Expanded(flex: 2, child: deadlineField),
-              ],
-            );
-          },
-        ),
+        // Grade responsiva (densidade, 2026-10-20): forma como lista de
+        // apoio, prazo como valor curto — a grade decide a linha pela
+        // largura disponível (antes: LayoutBuilder próprio com corte em 560).
+        SetesFormGrid(items: [
+          SetesFormGridItem(size: SetesFieldSize.medium, child: paymentField),
+          SetesFormGridItem(size: SetesFieldSize.small, child: deadlineField),
+        ]),
         if (deadlineNote != null) deadlineNote,
         if (isCheck) ...[
           const SizedBox(height: 8),

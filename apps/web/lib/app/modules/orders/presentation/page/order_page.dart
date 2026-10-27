@@ -1044,68 +1044,87 @@ class _OrderItemDialogState extends State<_OrderItemDialog> {
     return AlertDialog(
       title: SetesText(
           _editing ? 'forms.order.editItem'.tr() : 'forms.order.addItem'.tr()),
+      // Grade responsiva (densidade, 2026-10-20): 4 campos → dialog mais
+      // largo; produto na linha dele, quantidade/valor/desconto em um terço.
       content: SizedBox(
-        width: 420,
+        width: 640,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Toggle Mercadoria × Serviço — só decide QUAL lookup abre; o
-            // backend decide o ramo sozinho pelo kind do produto.
-            SegmentedButton<_ItemBranch>(
-              segments: [
-                ButtonSegment(
-                  value: _ItemBranch.merchandise,
-                  label: Text('forms.order.merchandise'.tr()),
-                  icon: const Icon(Icons.inventory_2_outlined),
+            SetesFormGrid(items: [
+              // Toggle Mercadoria × Serviço — só decide QUAL lookup abre; o
+              // backend decide o ramo sozinho pelo kind do produto.
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: Align(
+                  child: SegmentedButton<_ItemBranch>(
+                    segments: [
+                      ButtonSegment(
+                        value: _ItemBranch.merchandise,
+                        label: Text('forms.order.merchandise'.tr()),
+                        icon: const Icon(Icons.inventory_2_outlined),
+                      ),
+                      ButtonSegment(
+                        value: _ItemBranch.service,
+                        label: Text('forms.order.service'.tr()),
+                        icon: const Icon(Icons.build_circle_outlined),
+                      ),
+                    ],
+                    selected: {_branch},
+                    onSelectionChanged: (selection) =>
+                        _setBranch(selection.first),
+                    style: SegmentedButton.styleFrom(
+                      selectedForegroundColor:
+                          theme.colorScheme.onSecondaryContainer,
+                      selectedBackgroundColor:
+                          theme.colorScheme.secondaryContainer,
+                    ),
+                  ),
                 ),
-                ButtonSegment(
-                  value: _ItemBranch.service,
-                  label: Text('forms.order.service'.tr()),
-                  icon: const Icon(Icons.build_circle_outlined),
-                ),
-              ],
-              selected: {_branch},
-              onSelectionChanged: (selection) => _setBranch(selection.first),
-              style: SegmentedButton.styleFrom(
-                selectedForegroundColor: theme.colorScheme.onSecondaryContainer,
-                selectedBackgroundColor: theme.colorScheme.secondaryContainer,
               ),
-            ),
-            const SizedBox(height: 16),
-            SetesLookupField(
-              label: 'forms.order.product'.tr(),
-              display: _productDescription,
-              onSearch: _pickProduct,
-            ),
-            const SizedBox(height: 16),
-            SetesTextField(
-              label: 'forms.order.quantity'.tr(),
-              controller: _quantity,
-              focusNode: _quantityFocus,
-              fieldKey: _quantityKey,
-              autofocus: _editing,
-              keyboardType: TextInputType.number,
-              validator: (value) => _validateQuantity(value)?.tr(),
-            ),
-            const SizedBox(height: 16),
-            SetesTextField(
-              label: 'forms.order.unitValue'.tr(),
-              controller: _unitValue,
-              focusNode: _unitValueFocus,
-              fieldKey: _unitValueKey,
-              keyboardType: TextInputType.number,
-              validator: (value) => _validateUnitValue(value)?.tr(),
-            ),
-            const SizedBox(height: 16),
-            SetesTextField(
-              label: 'forms.order.discountValue'.tr(),
-              controller: _discountValue,
-              focusNode: _discountValueFocus,
-              fieldKey: _discountValueKey,
-              keyboardType: TextInputType.number,
-              validator: (value) => _validateDiscount(value)?.tr(),
-              onSubmitted: (_) => _confirm(),
-            ),
+              SetesFormGridItem(
+                child: SetesLookupField(
+                  label: 'forms.order.product'.tr(),
+                  display: _productDescription,
+                  onSearch: _pickProduct,
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.quantity'.tr(),
+                  controller: _quantity,
+                  focusNode: _quantityFocus,
+                  fieldKey: _quantityKey,
+                  autofocus: _editing,
+                  keyboardType: TextInputType.number,
+                  validator: (value) => _validateQuantity(value)?.tr(),
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.unitValue'.tr(),
+                  controller: _unitValue,
+                  focusNode: _unitValueFocus,
+                  fieldKey: _unitValueKey,
+                  keyboardType: TextInputType.number,
+                  validator: (value) => _validateUnitValue(value)?.tr(),
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.discountValue'.tr(),
+                  controller: _discountValue,
+                  focusNode: _discountValueFocus,
+                  fieldKey: _discountValueKey,
+                  keyboardType: TextInputType.number,
+                  validator: (value) => _validateDiscount(value)?.tr(),
+                  onSubmitted: (_) => _confirm(),
+                ),
+              ),
+            ]),
           ],
         ),
       ),
@@ -1210,21 +1229,28 @@ class _NewOrderDialogState extends State<_NewOrderDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SetesLookupField(
-                label: 'forms.order.customer'.tr(),
-                display: _customerDisplay,
-                onSearch: _pickCustomer,
-              ),
-              const SizedBox(height: 16),
-              SetesLookupField(
-                label: 'forms.order.salesman'.tr(),
-                display: _salesmanDisplay,
-                onSearch: _pickSalesman,
-                onClear: () => setState(() {
-                  _salesmanId      = null;
-                  _salesmanDisplay = '';
-                }),
-              ),
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.order.customer'.tr(),
+                    display: _customerDisplay,
+                    onSearch: _pickCustomer,
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.order.salesman'.tr(),
+                    display: _salesmanDisplay,
+                    onSearch: _pickSalesman,
+                    onClear: () => setState(() {
+                      _salesmanId      = null;
+                      _salesmanDisplay = '';
+                    }),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),

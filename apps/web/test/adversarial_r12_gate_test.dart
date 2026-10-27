@@ -526,7 +526,9 @@ void main() {
       expect('forms.serviceOrder.outcomeOfOrder'.tr(args: ['${success.orderNumber}']), 'OS 7374: ');
       final page = File(_pageSrc).readAsStringSync();
       expect(page, contains(r"orderId == null ? '' : 'forms.serviceOrder.outcomeOfOrder'.tr(args: ['$orderId']);"));   // o prefixo recebe o NÚMERO
-      expect(page, contains(r"CircleAvatar(child: SetesText('${order.number ?? order.id}'))"));
+      // Onda C da densidade (2026-10-20): a lista é a `SetesDataList` — o código da linha (avatar no celular, coluna na
+      // tabela) continua sendo o NÚMERO que o operador vê (`number ?? id`), agora pelo `codeOf`
+      expect(page, contains(r"codeOf: (order) => '${order.number ?? order.id}'"));
       expect(page, contains(r".tr(args: ['${order.number ?? order.id}'])"));
     });
 

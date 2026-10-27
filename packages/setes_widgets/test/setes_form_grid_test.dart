@@ -81,6 +81,53 @@ void main() {
     expect(rectOf(tester, 0).left, 0); // alinhado à esquerda
   });
 
+  testWidgets('num dialog (altura limitada) a grade tem só a altura das linhas',
+      (tester) async {
+    // Grade no resto do app (2026-10-20): o `Align` da grade esticava até o
+    // teto da tela quando a altura disponível era limitada (AlertDialog).
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: ElevatedButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  content: SizedBox(
+                    width: 640,
+                    child: SetesFormGrid(key: const ValueKey('grid'), items: [
+                      for (var i = 0; i < 3; i++)
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: SizedBox(key: ValueKey(i), height: 40),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    // 3 campos small na faixa média (640 px) = uma linha de 40 px
+    expect(tester.getSize(find.byKey(const ValueKey('grid'))).height, 40);
+    // a superfície do dialog (o Material mais próximo da grade) tem a altura
+    // do conteúdo, não a da tela — sem o heightFactor dava ~750 px
+    final surface = find
+        .ancestor(of: find.byKey(const ValueKey('grid')), matching: find.byType(Material))
+        .first;
+    expect(tester.getSize(surface).height, lessThan(200));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('item que não cabe no resto da linha abre linha nova',
       (tester) async {
     const m = SetesFieldSize.medium;

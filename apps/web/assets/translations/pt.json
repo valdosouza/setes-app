@@ -100,7 +100,11 @@
     "configTooltip": "Configurações desta tela",
     "close": "Fechar",
     "retry": "Tentar novamente",
-    "loadFailed": "Não foi possível carregar a lista."
+    "loadFailed": "Não foi possível carregar a lista.",
+    "colCode": "Cód.",
+    "colName": "Nome",
+    "colStatus": "Situação",
+    "colModules": "Módulos"
   },
   "lookup": {
     "countries": "Lista de Países",
@@ -226,7 +230,8 @@
       "chipIcmsSt": "ICMS-ST",
       "chipIpi": "IPI",
       "chipPisCofins": "PIS/COFINS",
-      "chipIi": "II"
+      "chipIi": "II",
+      "colPieces": "Tributos"
     },
     "interfaceFields": {
       "acquired": "Adquirida",
@@ -723,7 +728,9 @@
       "noItems": "Inclua ao menos um item no contrato",
       "monthlyRow": "Mensalidade: {}",
       "period": "{} – {}",
-      "sinceStart": "Desde {}"
+      "sinceStart": "Desde {}",
+      "colPeriod": "Período",
+      "colMonthly": "Mensalidade"
     },
     "serviceOrder": {
       "tabOpen": "Abertas",
@@ -861,6 +868,13 @@
       "fiscalBatchStopped": "O lote parou: {}",
       "fiscalBatchCapped": "Teto de {} notas por lote — o restante fica para o próximo lote.",
       "listInvoiceCell": "Nota {}",
+      "colNumber": "Nº",
+      "colCustomer": "Cliente",
+      "colInvoice": "Nota",
+      "colDate": "Data",
+      "colItems": "Itens",
+      "colTotal": "Total",
+      "colFiscal": "NFS-e",
       "fiscalStateNone": "Sem NFS-e",
       "fiscalSealAuthorized": "NFS-e {}",
       "fiscalSubstitutedRow": "NFS-e SUBSTITUÍDA no fisco (e105102) — a nota fica viva no ERP até você decidir: cancelar a nota ou mantê-la.",

@@ -120,6 +120,7 @@ class _CountryPageState extends State<CountryPage> with FieldConfigLoader {
         loading: state.loading,
         avatarBuilder: (c) => '${c.id}',
         rowBuilder: (c) => [c.name ?? ''],
+        columns: [SetesListColumn('forms.country.name'.tr())],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

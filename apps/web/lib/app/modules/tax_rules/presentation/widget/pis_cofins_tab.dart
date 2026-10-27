@@ -66,8 +66,13 @@ class _PisCofinsTabState extends State<PisCofinsTab> {
     final pis = widget.pis;
     final cofins = widget.cofins;
 
-    Widget field(Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 16), child: child);
+    // Grade responsiva (densidade, 2026-10-20): em cada tributo, o CST
+    // ("código - descrição") em meia linha e a alíquota em um quarto; os
+    // toggles de presença ficam fora da grade, cada um no topo do bloco.
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(size: size, child: child);
+    const small = SetesFieldSize.small;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -84,20 +89,23 @@ class _PisCofinsTabState extends State<PisCofinsTab> {
         ),
         const SizedBox(height: 16),
         if (pis != null) ...[
-          field(TaxRuleCatalogDropdown(
-            label: 'forms.taxRules.pisCst'.tr(),
-            entries: widget.catalogs.pis,
-            value: pis.cst,
-            onChanged: (sel) => _emitPis(pis.copyWith(cst: () => sel)),
-          )),
-          field(SetesTextField(
-            label: 'forms.taxRules.pisAliq'.tr(),
-            controller: _pisAliq,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.next,
-            onChanged: (t) => _emitPis(pis.copyWith(aliq: t)),
-          )),
+          SetesFormGrid(items: [
+            field(TaxRuleCatalogDropdown(
+              label: 'forms.taxRules.pisCst'.tr(),
+              entries: widget.catalogs.pis,
+              value: pis.cst,
+              onChanged: (sel) => _emitPis(pis.copyWith(cst: () => sel)),
+            )),
+            field(SetesTextField(
+              label: 'forms.taxRules.pisAliq'.tr(),
+              controller: _pisAliq,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              onChanged: (t) => _emitPis(pis.copyWith(aliq: t)),
+            ), size: small),
+          ]),
+          const SizedBox(height: 16),
         ],
         const Divider(),
         const SizedBox(height: 16),
@@ -113,21 +121,24 @@ class _PisCofinsTabState extends State<PisCofinsTab> {
         ),
         const SizedBox(height: 16),
         if (cofins != null) ...[
-          field(TaxRuleCatalogDropdown(
-            label: 'forms.taxRules.cofinsCst'.tr(),
-            entries: widget.catalogs.cofins,
-            value: cofins.cst,
-            onChanged: (sel) =>
-                _emitCofins(cofins.copyWith(cst: () => sel)),
-          )),
-          field(SetesTextField(
-            label: 'forms.taxRules.cofinsAliq'.tr(),
-            controller: _cofinsAliq,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.done,
-            onChanged: (t) => _emitCofins(cofins.copyWith(aliq: t)),
-          )),
+          SetesFormGrid(items: [
+            field(TaxRuleCatalogDropdown(
+              label: 'forms.taxRules.cofinsCst'.tr(),
+              entries: widget.catalogs.cofins,
+              value: cofins.cst,
+              onChanged: (sel) =>
+                  _emitCofins(cofins.copyWith(cst: () => sel)),
+            )),
+            field(SetesTextField(
+              label: 'forms.taxRules.cofinsAliq'.tr(),
+              controller: _cofinsAliq,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.done,
+              onChanged: (t) => _emitCofins(cofins.copyWith(aliq: t)),
+            ), size: small),
+          ]),
+          const SizedBox(height: 16),
         ],
       ],
     );

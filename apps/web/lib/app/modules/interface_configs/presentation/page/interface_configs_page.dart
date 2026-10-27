@@ -223,12 +223,20 @@ class _InterfaceConfigsPageState extends State<InterfaceConfigsPage> {
         items: state.items,
         loading: state.loading,
         avatarBuilder: (i) => '${i.id}',
+        // Células em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (i) => [
           i.displayName,
-          if ((i.moduleNames ?? '').isNotEmpty) i.moduleNames!,
+          i.moduleNames ?? '',
           i.acquired
               ? 'forms.interfaceConfigs.acquired'.tr()
               : 'forms.interfaceConfigs.available'.tr(),
+        ],
+        columns: [
+          SetesListColumn('forms.interface.description'.tr()),
+          SetesListColumn('register.colModules'.tr(), flex: 2),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1.

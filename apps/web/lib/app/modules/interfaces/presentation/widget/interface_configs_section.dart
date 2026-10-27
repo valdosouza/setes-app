@@ -260,55 +260,64 @@ class _ConfigCatalogDialogState extends State<_ConfigCatalogDialog> {
         title: SetesText(_editing
             ? widget.config!.name
             : 'forms.interface.configAdd'.tr()),
+        // 640 (era 480): com 4+ campos a grade entra na faixa média — nome,
+        // tipo e padrão em meia linha; descrição e opções na linha inteira.
         content: SizedBox(
-          width: 480,
+          width: 640,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SetesTextField(
+            child: SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesTextField(
                   label: 'forms.interface.configName'.tr(),
                   hint: 'forms.interface.configNameHint'.tr(),
                   controller: _name,
                   readOnly: _editing, // PK do catálogo — não muda
                   autofocus: !_editing,
                 ),
-                const SizedBox(height: 16),
-                SetesTextField(
+              ),
+              SetesFormGridItem(
+                child: SetesTextField(
                   label: 'forms.interface.configDescription'.tr(),
                   hint: 'forms.interface.configDescriptionHint'.tr(),
                   controller: _description,
                 ),
-                const SizedBox(height: 16),
-                SetesDropdown<String>(
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesDropdown<String>(
                   label: 'forms.interface.configKind'.tr(),
                   items: kConfigKinds,
                   value: _kind,
                   onChanged: (kind) =>
                       setState(() => _kind = kind ?? 'String'),
                 ),
-                if (_kind == 'Options') ...[
-                  const SizedBox(height: 16),
-                  SetesTextField(
+              ),
+              if (_kind == 'Options')
+                SetesFormGridItem(
+                  child: SetesTextField(
                     label: 'forms.interface.configOptions'.tr(),
                     hint: 'forms.interface.configOptionsHint'.tr(),
                     controller: _options,
                   ),
-                ],
-                const SizedBox(height: 16),
-                SetesTextField(
+                ),
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesTextField(
                   label: 'forms.interface.configDefault'.tr(),
                   controller: _defaultContent,
                 ),
-                const SizedBox(height: 8),
-                SetesCheckbox(
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: SetesCheckbox(
                   label: 'forms.interface.configScopeUserLabel'.tr(),
                   value: _scopeUser,
                   onChanged: (checked) =>
                       setState(() => _scopeUser = checked ?? false),
                 ),
-              ],
-            ),
+              ),
+            ]),
           ),
         ),
         actions: [

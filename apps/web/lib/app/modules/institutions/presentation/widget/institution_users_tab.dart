@@ -336,89 +336,103 @@ class _UserDialogState extends State<_UserDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: SetesText('forms.institution.userDialogTitle'.tr()),
+        // 640 (era 460): com 5 campos a grade entra na faixa média — e-mail
+        // e senha lado a lado, nomes na linha inteira.
         content: SizedBox(
-          width: 460,
+          width: 640,
           child: _loading
               ? const SetesCircularProgressIndicator()
               : Form(
                   // Scroll: garante o campo Perfil visível em janela baixa.
                   child: SingleChildScrollView(
-                      child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SetesTextField(
-                        label: 'forms.user.name'.tr(),
-                        controller: _name,
-                        focusNode: _nameFocus,
-                        fieldKey: _nameKey,
-                        autofocus: true,
-                        validator: _tr(SetesValidators.required()),
+                    child: SetesFormGrid(items: [
+                      SetesFormGridItem(
+                        child: SetesTextField(
+                          label: 'forms.user.name'.tr(),
+                          controller: _name,
+                          focusNode: _nameFocus,
+                          fieldKey: _nameKey,
+                          autofocus: true,
+                          validator: _tr(SetesValidators.required()),
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.user.nick'.tr(),
-                        controller: _nick,
-                        focusNode: _nickFocus,
-                        fieldKey: _nickKey,
-                        validator: _tr(SetesValidators.required()),
+                      SetesFormGridItem(
+                        child: SetesTextField(
+                          label: 'forms.user.nick'.tr(),
+                          controller: _nick,
+                          focusNode: _nickFocus,
+                          fieldKey: _nickKey,
+                          validator: _tr(SetesValidators.required()),
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.user.email'.tr(),
-                        controller: _email,
-                        focusNode: _emailFocus,
-                        fieldKey: _emailKey,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: _tr(SetesValidators.compose([
-                          SetesValidators.required(),
-                          SetesValidators.email(),
-                        ])),
+                      SetesFormGridItem(
+                        size: SetesFieldSize.medium,
+                        child: SetesTextField(
+                          label: 'forms.user.email'.tr(),
+                          controller: _email,
+                          focusNode: _emailFocus,
+                          fieldKey: _emailKey,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: _tr(SetesValidators.compose([
+                            SetesValidators.required(),
+                            SetesValidators.email(),
+                          ])),
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.user.password'.tr(),
-                        hint: _creating
-                            ? null
-                            : 'forms.user.passwordKeepHint'.tr(),
-                        controller: _password,
-                        focusNode: _passwordFocus,
-                        fieldKey: _passwordKey,
-                        obscureText: true,
-                        validator: _tr(_creating
-                            ? SetesValidators.compose([
-                                SetesValidators.required(),
-                                SetesValidators.minLength(5),
-                              ])
-                            : SetesValidators.minLength(5)),
+                      SetesFormGridItem(
+                        size: SetesFieldSize.medium,
+                        child: SetesTextField(
+                          label: 'forms.user.password'.tr(),
+                          hint: _creating
+                              ? null
+                              : 'forms.user.passwordKeepHint'.tr(),
+                          controller: _password,
+                          focusNode: _passwordFocus,
+                          fieldKey: _passwordKey,
+                          obscureText: true,
+                          validator: _tr(_creating
+                              ? SetesValidators.compose([
+                                  SetesValidators.required(),
+                                  SetesValidators.minLength(5),
+                                ])
+                              : SetesValidators.minLength(5)),
+                        ),
                       ),
-                      const SizedBox(height: 8),
                       // Perfil do vínculo com ESTE institution: editável na
                       // inclusão E na edição; 'super' fica de fora da aba
                       // (exclusivo da tela de Usuários do módulo Super).
                       if (_kindEditable)
-                        SetesDropdown<String>(
-                          label: 'forms.user.kind'.tr(),
-                          value: _kinds.contains(_kind) ? _kind : 'user',
-                          items: _kinds,
-                          onChanged: (kind) =>
-                              setState(() => _kind = kind ?? 'admin'),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesDropdown<String>(
+                            label: 'forms.user.kind'.tr(),
+                            value: _kinds.contains(_kind) ? _kind : 'user',
+                            items: _kinds,
+                            onChanged: (kind) =>
+                                setState(() => _kind = kind ?? 'admin'),
+                          ),
                         )
                       else
-                        Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: SetesText(
-                              '${'forms.user.kind'.tr()}: ${widget.initialKind ?? '-'}'),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.full,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: SetesText(
+                                '${'forms.user.kind'.tr()}: ${widget.initialKind ?? '-'}'),
+                          ),
                         ),
-                      SetesCheckbox(
-                        label: 'forms.user.active'.tr(),
-                        value: _active,
-                        onChanged: (checked) =>
-                            setState(() => _active = checked ?? true),
+                      SetesFormGridItem(
+                        size: SetesFieldSize.full,
+                        child: SetesCheckbox(
+                          label: 'forms.user.active'.tr(),
+                          value: _active,
+                          onChanged: (checked) =>
+                              setState(() => _active = checked ?? true),
+                        ),
                       ),
-                    ],
+                    ]),
                   ),
                 ),
-              ),
         ),
         actions: [
           SetesButton(

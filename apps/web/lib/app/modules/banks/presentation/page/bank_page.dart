@@ -135,6 +135,7 @@ class _BankPageState extends State<BankPage> with FieldConfigLoader {
         // banco no mundo real (a API já ordena a lista por ele).
         avatarBuilder: (b) => b.number ?? '${b.id}',
         rowBuilder: (b) => [b.description ?? ''],
+        columns: [SetesListColumn('forms.bank.description'.tr())],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

@@ -228,6 +228,12 @@ class _SalesmanPageState extends State<SalesmanPage> with FieldConfigLoader {
               ? 'forms.salesman.active'.tr()
               : 'forms.salesman.inactive'.tr(),
         ],
+        columns: [
+          SetesListColumn('forms.salesman.nickTrade'.tr()),
+          SetesListColumn('forms.salesman.nameCompany'.tr()),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

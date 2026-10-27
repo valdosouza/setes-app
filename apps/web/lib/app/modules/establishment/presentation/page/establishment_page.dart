@@ -428,183 +428,212 @@ class _EstablishmentFormViewState extends State<_EstablishmentFormView>
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      FocusTraversalOrder(
-                        order: const NumericFocusOrder(0),
-                        child: SetesTextField(
-                          label: 'forms.establishment.nameCompany'.tr(),
-                          controller: _nameCompany,
-                          focusNode: _nameCompanyFocus,
-                          fieldKey: _nameCompanyKey,
-                          autofocus: true,
-                          textInputAction: TextInputAction.next,
-                          validator: (_) =>
-                              _draft.nameCompany.trim().isEmpty
-                                  ? 'register.required'.tr()
-                                  : null,
-                          onChanged: (t) => widget
-                              .onDraftChanged(draft.copyWith(nameCompany: t)),
+                      // Grade responsiva (densidade, 2026-10-20): nomes e
+                      // dropdowns de rótulo longo em meia linha; documento,
+                      // inscrições, alíquota e CNAE em um quarto.
+                      SetesFormGrid(items: [
+                        SetesFormGridItem(
+                          child: FocusTraversalOrder(
+                            order: const NumericFocusOrder(0),
+                            child: SetesTextField(
+                              label: 'forms.establishment.nameCompany'.tr(),
+                              controller: _nameCompany,
+                              focusNode: _nameCompanyFocus,
+                              fieldKey: _nameCompanyKey,
+                              autofocus: true,
+                              textInputAction: TextInputAction.next,
+                              validator: (_) =>
+                                  _draft.nameCompany.trim().isEmpty
+                                      ? 'register.required'.tr()
+                                      : null,
+                              onChanged: (t) => widget.onDraftChanged(
+                                  draft.copyWith(nameCompany: t)),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      FocusTraversalOrder(
-                        order: const NumericFocusOrder(1),
-                        child: SetesTextField(
-                          label: 'forms.establishment.nickTrade'.tr(),
-                          controller: _nickTrade,
-                          focusNode: _nickTradeFocus,
-                          fieldKey: _nickTradeKey,
-                          textInputAction: TextInputAction.next,
-                          validator: (_) => _draft.nickTrade.trim().isEmpty
-                              ? 'register.required'.tr()
-                              : null,
-                          onChanged: (t) => widget
-                              .onDraftChanged(draft.copyWith(nickTrade: t)),
+                        SetesFormGridItem(
+                          child: FocusTraversalOrder(
+                            order: const NumericFocusOrder(1),
+                            child: SetesTextField(
+                              label: 'forms.establishment.nickTrade'.tr(),
+                              controller: _nickTrade,
+                              focusNode: _nickTradeFocus,
+                              fieldKey: _nickTradeKey,
+                              textInputAction: TextInputAction.next,
+                              validator: (_) =>
+                                  _draft.nickTrade.trim().isEmpty
+                                      ? 'register.required'.tr()
+                                      : null,
+                              onChanged: (t) => widget.onDraftChanged(
+                                  draft.copyWith(nickTrade: t)),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Documento e tipo de pessoa: SOMENTE EXIBIÇÃO (a
-                      // API não aceita alteração aqui) — fora do Tab.
-                      ExcludeFocusTraversal(
-                        child: SetesTextField(
-                          label: isCompany
-                              ? 'forms.establishment.cnpj'.tr()
-                              : 'forms.establishment.cpf'.tr(),
-                          controller: _document,
-                          readOnly: true,
+                        // Documento e tipo de pessoa: SOMENTE EXIBIÇÃO (a
+                        // API não aceita alteração aqui) — fora do Tab.
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: ExcludeFocusTraversal(
+                            child: SetesTextField(
+                              label: isCompany
+                                  ? 'forms.establishment.cnpj'.tr()
+                                  : 'forms.establishment.cpf'.tr(),
+                              controller: _document,
+                              readOnly: true,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      FocusTraversalOrder(
-                        order: const NumericFocusOrder(2),
-                        child: SetesTextField(
-                          label: 'forms.establishment.ie'.tr(),
-                          controller: _ie,
-                          textInputAction: TextInputAction.next,
-                          onChanged: (t) => widget.onDraftChanged(
-                              draft.copyWith(ie: t)),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: FocusTraversalOrder(
+                            order: const NumericFocusOrder(2),
+                            child: SetesTextField(
+                              label: 'forms.establishment.ie'.tr(),
+                              controller: _ie,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (t) => widget.onDraftChanged(
+                                  draft.copyWith(ie: t)),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      FocusTraversalOrder(
-                        order: const NumericFocusOrder(3),
-                        child: SetesTextField(
-                          label: 'forms.establishment.im'.tr(),
-                          controller: _im,
-                          textInputAction: TextInputAction.next,
-                          onChanged: (t) => widget.onDraftChanged(
-                              draft.copyWith(im: t)),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: FocusTraversalOrder(
+                            order: const NumericFocusOrder(3),
+                            child: SetesTextField(
+                              label: 'forms.establishment.im'.tr(),
+                              controller: _im,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (t) => widget.onDraftChanged(
+                                  draft.copyWith(im: t)),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Regime tributário (D39 — campo avulso, mantido SÓ
-                      // aqui): rótulos canônicos da API (não se traduzem);
-                      // dirige o despacho CST × CSOSN do motor e a
-                      // adaptação do form de Regras de Tributação.
-                      SetesDropdown<String>(
-                        key: ValueKey('taxRegime$_regimeEpoch'),
-                        label: 'forms.establishment.taxRegime'.tr(),
-                        // Valor fora do catálogo (dado legado) não pode
-                        // chegar ao Dropdown — cai para "não selecionado".
-                        value: _taxRegimes.contains(draft.taxRegime)
-                            ? draft.taxRegime
-                            : null,
-                        items: _taxRegimes,
-                        onChanged: _onRegimeSelected,
-                      ),
-                      const SizedBox(height: 16),
-                      // Fatos do EMITENTE da NFS-e (Onda 3 — §9.3 da
-                      // prompt_onda_nfe_sefaz.md): opSimpNac, regEspTrib e
-                      // CNAE viajam no PUT como o taxRegime (null = limpa).
-                      SetesDropdown<String>(
-                        label: 'forms.establishment.simplesRegime'.tr(),
-                        value: _dropdownValue(draft.simplesRegime,
-                            ObjectEstablishment.simplesRegimes),
-                        items: const [
-                          _notSet,
-                          ...ObjectEstablishment.simplesRegimes,
+                        // Regime tributário (D39 — campo avulso, mantido SÓ
+                        // aqui): rótulos canônicos da API (não se traduzem);
+                        // dirige o despacho CST × CSOSN do motor e a
+                        // adaptação do form de Regras de Tributação.
+                        SetesFormGridItem(
+                          child: SetesDropdown<String>(
+                            key: ValueKey('taxRegime$_regimeEpoch'),
+                            label: 'forms.establishment.taxRegime'.tr(),
+                            // Valor fora do catálogo (dado legado) não pode
+                            // chegar ao Dropdown — cai para "não selecionado".
+                            value: _taxRegimes.contains(draft.taxRegime)
+                                ? draft.taxRegime
+                                : null,
+                            items: _taxRegimes,
+                            onChanged: _onRegimeSelected,
+                          ),
+                        ),
+                        // Fatos do EMITENTE da NFS-e (Onda 3 — §9.3 da
+                        // prompt_onda_nfe_sefaz.md): opSimpNac, regEspTrib e
+                        // CNAE viajam no PUT como o taxRegime (null = limpa).
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesDropdown<String>(
+                            label: 'forms.establishment.simplesRegime'.tr(),
+                            value: _dropdownValue(draft.simplesRegime,
+                                ObjectEstablishment.simplesRegimes),
+                            items: const [
+                              _notSet,
+                              ...ObjectEstablishment.simplesRegimes,
+                            ],
+                            itemLabel: (v) => v == _notSet
+                                ? 'forms.establishment.regimeNotSet'.tr()
+                                : 'forms.establishment.simplesRegime$v'.tr(),
+                            onChanged: (v) => widget.onDraftChanged(
+                                draft.copyWith(simplesRegime: v ?? _notSet)),
+                          ),
+                        ),
+                        // D-N19a/Q-N36: o ME/EPP (3) informa SEMPRE em que regime
+                        // apura (regApTribSN) — obrigatório no DPS (E0166 do
+                        // fisco); "não informado" só como estado a corrigir.
+                        if (draft.simplesRegime == '3') ...[
+                          SetesFormGridItem(
+                            child: SetesDropdown<String>(
+                              label:
+                                  'forms.establishment.simplesAssessment'.tr(),
+                              value: _dropdownValue(draft.simplesAssessment,
+                                  ObjectEstablishment.simplesAssessments),
+                              items: const [
+                                _notSet,
+                                ...ObjectEstablishment.simplesAssessments,
+                              ],
+                              itemLabel: (v) => v == _notSet
+                                  ? 'forms.establishment.regimeNotSet'.tr()
+                                  : 'forms.establishment.simplesAssessment$v'
+                                      .tr(),
+                              onChanged: (v) => widget.onDraftChanged(draft
+                                  .copyWith(simplesAssessment: v ?? _notSet)),
+                            ),
+                          ),
+                          // Q-N37: total aproximado de tributos da NFS-e do
+                          // ME/EPP = alíquota efetiva do DAS (o contador informa).
+                          SetesFormGridItem(
+                            size: SetesFieldSize.small,
+                            child: SetesTextField(
+                              label: 'forms.establishment.simplesTotalTaxAliquot'
+                                  .tr(),
+                              hint:
+                                  'forms.establishment.simplesTotalTaxAliquotHint'
+                                      .tr(),
+                              controller: _aliquot,
+                              focusNode: _aliquotFocus,
+                              fieldKey: _aliquotKey,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                    RegExp(r'[0-9.,]')),
+                                LengthLimitingTextInputFormatter(5),
+                              ],
+                              validator: _validateAliquot,
+                              onChanged: (t) => widget.onDraftChanged(
+                                  draft.copyWith(simplesTotalTaxAliquot: t)),
+                            ),
+                          ),
                         ],
-                        itemLabel: (v) => v == _notSet
-                            ? 'forms.establishment.regimeNotSet'.tr()
-                            : 'forms.establishment.simplesRegime$v'.tr(),
-                        onChanged: (v) => widget.onDraftChanged(
-                            draft.copyWith(simplesRegime: v ?? _notSet)),
-                      ),
-                      const SizedBox(height: 16),
-                      // D-N19a/Q-N36: o ME/EPP (3) informa SEMPRE em que regime
-                      // apura (regApTribSN) — obrigatório no DPS (E0166 do
-                      // fisco); "não informado" só como estado a corrigir.
-                      if (draft.simplesRegime == '3') ...[
-                        SetesDropdown<String>(
-                          label: 'forms.establishment.simplesAssessment'.tr(),
-                          value: _dropdownValue(draft.simplesAssessment,
-                              ObjectEstablishment.simplesAssessments),
-                          items: const [
-                            _notSet,
-                            ...ObjectEstablishment.simplesAssessments,
-                          ],
-                          itemLabel: (v) => v == _notSet
-                              ? 'forms.establishment.regimeNotSet'.tr()
-                              : 'forms.establishment.simplesAssessment$v'.tr(),
-                          onChanged: (v) => widget.onDraftChanged(
-                              draft.copyWith(simplesAssessment: v ?? _notSet)),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesDropdown<String>(
+                            label: 'forms.establishment.specialTaxRegime'.tr(),
+                            value: _dropdownValue(draft.specialTaxRegime,
+                                ObjectEstablishment.specialTaxRegimes),
+                            items: const [
+                              _notSet,
+                              ...ObjectEstablishment.specialTaxRegimes,
+                            ],
+                            itemLabel: (v) => v == _notSet
+                                ? 'forms.establishment.regimeNotSet'.tr()
+                                : 'forms.establishment.specialTaxRegime$v'.tr(),
+                            onChanged: (v) => widget.onDraftChanged(
+                                draft.copyWith(specialTaxRegime: v ?? _notSet)),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                        // Q-N37: total aproximado de tributos da NFS-e do
-                        // ME/EPP = alíquota efetiva do DAS (o contador informa).
-                        SetesTextField(
-                          label:
-                              'forms.establishment.simplesTotalTaxAliquot'.tr(),
-                          hint: 'forms.establishment.simplesTotalTaxAliquotHint'
-                              .tr(),
-                          controller: _aliquot,
-                          focusNode: _aliquotFocus,
-                          fieldKey: _aliquotKey,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                                RegExp(r'[0-9.,]')),
-                            LengthLimitingTextInputFormatter(5),
-                          ],
-                          validator: _validateAliquot,
-                          onChanged: (t) => widget.onDraftChanged(
-                              draft.copyWith(simplesTotalTaxAliquot: t)),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: FocusTraversalOrder(
+                            order: const NumericFocusOrder(4),
+                            child: SetesTextField(
+                              label: 'forms.establishment.cnae'.tr(),
+                              controller: _cnae,
+                              focusNode: _cnaeFocus,
+                              fieldKey: _cnaeKey,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(7),
+                              ],
+                              validator: _validateCnae,
+                              onChanged: (t) => widget.onDraftChanged(
+                                  draft.copyWith(cnae: t)),
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                      ],
-                      SetesDropdown<String>(
-                        label: 'forms.establishment.specialTaxRegime'.tr(),
-                        value: _dropdownValue(draft.specialTaxRegime,
-                            ObjectEstablishment.specialTaxRegimes),
-                        items: const [
-                          _notSet,
-                          ...ObjectEstablishment.specialTaxRegimes,
-                        ],
-                        itemLabel: (v) => v == _notSet
-                            ? 'forms.establishment.regimeNotSet'.tr()
-                            : 'forms.establishment.specialTaxRegime$v'.tr(),
-                        onChanged: (v) => widget.onDraftChanged(
-                            draft.copyWith(specialTaxRegime: v ?? _notSet)),
-                      ),
-                      const SizedBox(height: 16),
-                      FocusTraversalOrder(
-                        order: const NumericFocusOrder(4),
-                        child: SetesTextField(
-                          label: 'forms.establishment.cnae'.tr(),
-                          controller: _cnae,
-                          focusNode: _cnaeFocus,
-                          fieldKey: _cnaeKey,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.done,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(7),
-                          ],
-                          validator: _validateCnae,
-                          onChanged: (t) => widget.onDraftChanged(
-                              draft.copyWith(cnae: t)),
-                        ),
-                      ),
+                      ]),
                     ],
                   ),
                 ),

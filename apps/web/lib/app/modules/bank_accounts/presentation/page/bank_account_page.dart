@@ -92,12 +92,20 @@ class _BankAccountPageState extends State<BankAccountPage>
             (a.bankNumber != null && a.bankNumber!.isNotEmpty)
                 ? a.bankNumber!
                 : '${a.id}',
+        // Célula em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (a) => [
           a.bankDisplay,
           'forms.bankAccount.accountRow'
               .tr(args: [a.agencyDisplay, a.numberDisplay]),
-          if (a.manager != null && a.manager!.isNotEmpty)
-            'forms.bankAccount.managerRow'.tr(args: [a.manager!]),
+          a.manager != null && a.manager!.isNotEmpty
+              ? 'forms.bankAccount.managerRow'.tr(args: [a.manager!])
+              : '',
+        ],
+        columns: [
+          SetesListColumn('forms.bankAccount.bank'.tr()),
+          SetesListColumn('forms.bankAccount.number'.tr()),
+          SetesListColumn('forms.bankAccount.manager'.tr()),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
@@ -464,8 +472,17 @@ class _BankAccountFormViewState extends State<_BankAccountFormView> {
     // Tabulação (criar-formulario-cadastro.md, item 8): Tab só nos campos
     // editáveis na ordem declarada; o lookup fica fora da sequência.
     var order = 0;
-    Widget field(Widget child) => FocusTraversalOrder(
-        order: NumericFocusOrder((++order).toDouble()), child: child);
+    // Grade responsiva (densidade, 2026-10-20): agência/conta/DV, datas e
+    // limite em um quarto; banco, telefone e gerente em um terço — no
+    // celular, um campo por linha.
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.small}) =>
+        SetesFormGridItem(
+          size: size,
+          child: FocusTraversalOrder(
+              order: NumericFocusOrder((++order).toDouble()), child: child),
+        );
+    const medium = SetesFieldSize.medium;
 
     return SetesFormShell(
       title: widget.title,
@@ -478,147 +495,123 @@ class _BankAccountFormViewState extends State<_BankAccountFormView> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            SetesLookupField(
-              label: _label('tb_bank_id', 'forms.bankAccount.bank'),
-              display: _bankDisplay,
-              onSearch: _pickBank,
-              onClear: () => setState(() {
-                _bankId = null;
-                _bankDisplay = '';
-              }),
-            ),
-            const SizedBox(height: 16),
-            // Agência + DV lado a lado (DV curto).
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: field(SetesTextField(
-                    label: _label('agency', 'forms.bankAccount.agency'),
-                    controller: _agency,
-                    focusNode: _focus['agency'],
-                    fieldKey: _keys['agency'],
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validateRequiredText(
-                        'agency', 'forms.bankAccount.agency', v),
-                    inputFormatters: _formatters(
-                        'agency', LengthLimitingTextInputFormatter(8)),
-                  )),
+            SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: medium,
+                child: SetesLookupField(
+                  label: _label('tb_bank_id', 'forms.bankAccount.bank'),
+                  display: _bankDisplay,
+                  onSearch: _pickBank,
+                  onClear: () => setState(() {
+                    _bankId = null;
+                    _bankDisplay = '';
+                  }),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('agency_dv', 'forms.bankAccount.agencyDv'),
-                    controller: _agencyDv,
-                    focusNode: _focus['agencyDv'],
-                    fieldKey: _keys['agencyDv'],
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validateOptionalText(
-                        'agency_dv', 'forms.bankAccount.agencyDv', v),
-                    inputFormatters: _formatters(
-                        'agency_dv', LengthLimitingTextInputFormatter(2)),
-                  )),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Conta + DV lado a lado (DV curto).
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: field(SetesTextField(
-                    label: _label('number', 'forms.bankAccount.number'),
-                    controller: _number,
-                    focusNode: _focus['number'],
-                    fieldKey: _keys['number'],
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validateRequiredText(
-                        'number', 'forms.bankAccount.number', v),
-                    inputFormatters: _formatters(
-                        'number', LengthLimitingTextInputFormatter(10)),
-                  )),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('number_dv', 'forms.bankAccount.numberDv'),
-                    controller: _numberDv,
-                    focusNode: _focus['numberDv'],
-                    fieldKey: _keys['numberDv'],
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validateOptionalText(
-                        'number_dv', 'forms.bankAccount.numberDv', v),
-                    inputFormatters: _formatters(
-                        'number_dv', LengthLimitingTextInputFormatter(2)),
-                  )),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('dt_opening', 'forms.bankAccount.dtOpening'),
-              hint: 'register.dateHint'.tr(),
-              controller: _dtOpening,
-              focusNode: _focus['dtOpening'],
-              fieldKey: _keys['dtOpening'],
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validateOptionalDateCfg(
-                  'dt_opening', 'forms.bankAccount.dtOpening', v),
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('phone', 'forms.bankAccount.phone'),
-              controller: _phone,
-              focusNode: _focus['phone'],
-              fieldKey: _keys['phone'],
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validateOptionalText(
-                  'phone', 'forms.bankAccount.phone', v),
-              inputFormatters: _formatters(
-                  'phone', LengthLimitingTextInputFormatter(10)),
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('manager', 'forms.bankAccount.manager'),
-              controller: _manager,
-              focusNode: _focus['manager'],
-              fieldKey: _keys['manager'],
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validateOptionalText(
-                  'manager', 'forms.bankAccount.manager', v),
-              inputFormatters: _formatters(
-                  'manager', LengthLimitingTextInputFormatter(25)),
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('limit_value', 'forms.bankAccount.limitValue'),
-              controller: _limitValue,
-              focusNode: _focus['limitValue'],
-              fieldKey: _keys['limitValue'],
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.next,
-              validator: _validateLimit,
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('dt_contract', 'forms.bankAccount.dtContract'),
-              hint: 'register.dateHint'.tr(),
-              controller: _dtContract,
-              focusNode: _focus['dtContract'],
-              fieldKey: _keys['dtContract'],
-              textInputAction: TextInputAction.done,
-              validator: (v) => _validateOptionalDateCfg(
-                  'dt_contract', 'forms.bankAccount.dtContract', v),
-            )),
+              ),
+              // Agência + DV e Conta + DV em sequência (a grade os põe lado
+              // a lado quando cabe).
+              field(SetesTextField(
+                label: _label('agency', 'forms.bankAccount.agency'),
+                controller: _agency,
+                focusNode: _focus['agency'],
+                fieldKey: _keys['agency'],
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateRequiredText(
+                    'agency', 'forms.bankAccount.agency', v),
+                inputFormatters: _formatters(
+                    'agency', LengthLimitingTextInputFormatter(8)),
+              )),
+              field(SetesTextField(
+                label: _label('agency_dv', 'forms.bankAccount.agencyDv'),
+                controller: _agencyDv,
+                focusNode: _focus['agencyDv'],
+                fieldKey: _keys['agencyDv'],
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateOptionalText(
+                    'agency_dv', 'forms.bankAccount.agencyDv', v),
+                inputFormatters: _formatters(
+                    'agency_dv', LengthLimitingTextInputFormatter(2)),
+              )),
+              field(SetesTextField(
+                label: _label('number', 'forms.bankAccount.number'),
+                controller: _number,
+                focusNode: _focus['number'],
+                fieldKey: _keys['number'],
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateRequiredText(
+                    'number', 'forms.bankAccount.number', v),
+                inputFormatters: _formatters(
+                    'number', LengthLimitingTextInputFormatter(10)),
+              )),
+              field(SetesTextField(
+                label: _label('number_dv', 'forms.bankAccount.numberDv'),
+                controller: _numberDv,
+                focusNode: _focus['numberDv'],
+                fieldKey: _keys['numberDv'],
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateOptionalText(
+                    'number_dv', 'forms.bankAccount.numberDv', v),
+                inputFormatters: _formatters(
+                    'number_dv', LengthLimitingTextInputFormatter(2)),
+              )),
+              field(SetesTextField(
+                label: _label('dt_opening', 'forms.bankAccount.dtOpening'),
+                hint: 'register.dateHint'.tr(),
+                controller: _dtOpening,
+                focusNode: _focus['dtOpening'],
+                fieldKey: _keys['dtOpening'],
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateOptionalDateCfg(
+                    'dt_opening', 'forms.bankAccount.dtOpening', v),
+              )),
+              field(SetesTextField(
+                label: _label('phone', 'forms.bankAccount.phone'),
+                controller: _phone,
+                focusNode: _focus['phone'],
+                fieldKey: _keys['phone'],
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateOptionalText(
+                    'phone', 'forms.bankAccount.phone', v),
+                inputFormatters: _formatters(
+                    'phone', LengthLimitingTextInputFormatter(10)),
+              ), size: medium),
+              field(SetesTextField(
+                label: _label('manager', 'forms.bankAccount.manager'),
+                controller: _manager,
+                focusNode: _focus['manager'],
+                fieldKey: _keys['manager'],
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateOptionalText(
+                    'manager', 'forms.bankAccount.manager', v),
+                inputFormatters: _formatters(
+                    'manager', LengthLimitingTextInputFormatter(25)),
+              ), size: medium),
+              field(SetesTextField(
+                label: _label('limit_value', 'forms.bankAccount.limitValue'),
+                controller: _limitValue,
+                focusNode: _focus['limitValue'],
+                fieldKey: _keys['limitValue'],
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                validator: _validateLimit,
+              )),
+              field(SetesTextField(
+                label: _label('dt_contract', 'forms.bankAccount.dtContract'),
+                hint: 'register.dateHint'.tr(),
+                controller: _dtContract,
+                focusNode: _focus['dtContract'],
+                fieldKey: _keys['dtContract'],
+                textInputAction: TextInputAction.done,
+                validator: (v) => _validateOptionalDateCfg(
+                    'dt_contract', 'forms.bankAccount.dtContract', v),
+              )),
+            ]),
             // Onda 2 (D-I3/D-I4): CANAL API da conta — só na edição (a conta
             // precisa existir); seção autônoma com datasource próprio, como a
             // Chave de Sincronização do Institution.

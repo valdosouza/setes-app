@@ -61,15 +61,17 @@ class _IiTabState extends State<IiTab> {
     final v = widget.value;
     final on = v != null;
 
-    Widget numField({
+    // Grade responsiva (densidade, 2026-10-20): as cinco alíquotas em um
+    // quarto cada; o toggle de presença fica fora, no topo.
+    SetesFormGridItem numField({
       required int order,
       required String label,
       required TextEditingController controller,
       required ValueChanged<String> onChanged,
       bool last = false,
     }) =>
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+        SetesFormGridItem(
+          size: SetesFieldSize.small,
           child: FocusTraversalOrder(
             order: NumericFocusOrder(order.toDouble()),
             child: SetesTextField(
@@ -100,9 +102,8 @@ class _IiTabState extends State<IiTab> {
         if (on)
           FocusTraversalGroup(
             policy: OrderedTraversalPolicy(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+            child: SetesFormGrid(
+              items: [
                 numField(
                   order: 0,
                   label: 'forms.taxRules.iiAliq'.tr(),

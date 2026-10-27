@@ -373,35 +373,48 @@ class _WithdrawDialogState extends State<_WithdrawDialog> {
         title: SetesText('forms.cashier.withdraw'.tr()),
         content: SizedBox(
           width: 420,
+          // Grade responsiva (densidade, 2026-10-20): valor em um quarto,
+          // histórico em meia linha, conta (lista de apoio) em um terço —
+          // nesta largura de dialog (faixa compacta), um por linha. A
+          // Column(min) segura a altura: o conteúdo do AlertDialog é
+          // Flexible e a grade (Align) cresceria até o teto da tela.
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SetesTextField(
-                label: 'forms.cashier.withdrawValue'.tr(),
-                controller: _value,
-                focusNode: _valueFocus,
-                fieldKey: _valueKey,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                validator: (_) => _validateValue()?.tr(),
-              ),
-              const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.cashier.withdrawHistory'.tr(),
-                controller: _history,
-                focusNode: _historyFocus,
-                fieldKey: _historyKey,
-                validator: (_) => _validateHistory()?.tr(),
-              ),
-              const SizedBox(height: 16),
-              SetesLookupField(
-                label: 'forms.cashier.destinationAccount'.tr(),
-                display: _account == null
-                    ? ''
-                    : '${_account!.bankLabel} · ${_account!.numberText}',
-                onSearch: _pickAccount,
-                onClear: () => setState(() => _account = null),
-              ),
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.cashier.withdrawValue'.tr(),
+                    controller: _value,
+                    focusNode: _valueFocus,
+                    fieldKey: _valueKey,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    validator: (_) => _validateValue()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  child: SetesTextField(
+                    label: 'forms.cashier.withdrawHistory'.tr(),
+                    controller: _history,
+                    focusNode: _historyFocus,
+                    fieldKey: _historyKey,
+                    validator: (_) => _validateHistory()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.cashier.destinationAccount'.tr(),
+                    display: _account == null
+                        ? ''
+                        : '${_account!.bankLabel} · ${_account!.numberText}',
+                    onSearch: _pickAccount,
+                    onClear: () => setState(() => _account = null),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -514,7 +527,9 @@ class _CloseDialogState extends State<_CloseDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: SetesText('forms.cashier.closeCashier'.tr()),
         content: SizedBox(
-          width: 480,
+          // 4 campos ou mais (formas conferidas + conta): largura da faixa
+          // média da grade (densidade, 2026-10-20); menos, a de antes.
+          width: _rows.length >= 3 ? 640 : 480,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -522,32 +537,45 @@ class _CloseDialogState extends State<_CloseDialog> {
               children: [
                 SetesText('forms.cashier.closeConfirm'.tr()),
                 const SizedBox(height: 16),
-                if (_rows.isEmpty)
-                  SetesText('register.emptyList'.tr())
-                else
-                  for (final row in _rows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SetesTextField(
-                        label: row.item.paymentTypeDescription ?? '',
-                        controller: row.counted,
-                        focusNode: row.focusNode,
-                        fieldKey: row.fieldKey,
-                        keyboardType: TextInputType.number,
-                        validator: (_) => row.validate()?.tr(),
+                // Grade responsiva: valor contado de cada forma em um terço
+                // (faixa média), conta de destino (lista de apoio) em meia
+                // linha — no celular, um por linha.
+                SetesFormGrid(items: [
+                  if (_rows.isEmpty)
+                    SetesFormGridItem(
+                      size: SetesFieldSize.full,
+                      child: SetesText('register.emptyList'.tr()),
+                    )
+                  else
+                    for (final row in _rows)
+                      SetesFormGridItem(
+                        size: SetesFieldSize.small,
+                        child: SetesTextField(
+                          label: row.item.paymentTypeDescription ?? '',
+                          controller: row.counted,
+                          focusNode: row.focusNode,
+                          fieldKey: row.fieldKey,
+                          keyboardType: TextInputType.number,
+                          validator: (_) => row.validate()?.tr(),
+                        ),
                       ),
+                  const SetesFormGridItem(
+                    size: SetesFieldSize.full,
+                    child: Divider(height: 1),
+                  ),
+                  SetesFormGridItem(
+                    size: SetesFieldSize.medium,
+                    child: SetesLookupField(
+                      label: 'forms.cashier.transferAccount'.tr(),
+                      display: _transferAccount == null
+                          ? ''
+                          : '${_transferAccount!.bankLabel} · '
+                              '${_transferAccount!.numberText}',
+                      onSearch: _pickTransferAccount,
+                      onClear: () => setState(() => _transferAccount = null),
                     ),
-                const Divider(height: 1),
-                const SizedBox(height: 16),
-                SetesLookupField(
-                  label: 'forms.cashier.transferAccount'.tr(),
-                  display: _transferAccount == null
-                      ? ''
-                      : '${_transferAccount!.bankLabel} · '
-                          '${_transferAccount!.numberText}',
-                  onSearch: _pickTransferAccount,
-                  onClear: () => setState(() => _transferAccount = null),
-                ),
+                  ),
+                ]),
               ],
             ),
           ),

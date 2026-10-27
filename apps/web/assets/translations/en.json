@@ -100,7 +100,11 @@
     "configTooltip": "Settings for this screen",
     "close": "Close",
     "retry": "Try again",
-    "loadFailed": "The list could not be loaded."
+    "loadFailed": "The list could not be loaded.",
+    "colCode": "Code",
+    "colName": "Name",
+    "colStatus": "Status",
+    "colModules": "Modules"
   },
   "lookup": {
     "countries": "List of Countries",
@@ -226,7 +230,8 @@
       "chipIcmsSt": "ICMS-ST",
       "chipIpi": "IPI",
       "chipPisCofins": "PIS/COFINS",
-      "chipIi": "II"
+      "chipIi": "II",
+      "colPieces": "Taxes"
     },
     "interfaceFields": {
       "acquired": "Acquired",
@@ -723,7 +728,9 @@
       "noItems": "Add at least one item to the contract",
       "monthlyRow": "Monthly fee: {}",
       "period": "{} – {}",
-      "sinceStart": "Since {}"
+      "sinceStart": "Since {}",
+      "colPeriod": "Period",
+      "colMonthly": "Monthly Fee"
     },
     "serviceOrder": {
       "tabOpen": "Open",
@@ -861,6 +868,13 @@
       "fiscalBatchStopped": "The batch stopped: {}",
       "fiscalBatchCapped": "Up to {} invoices per batch — the rest stays for the next batch.",
       "listInvoiceCell": "Invoice {}",
+      "colNumber": "No.",
+      "colCustomer": "Customer",
+      "colInvoice": "Invoice",
+      "colDate": "Date",
+      "colItems": "Items",
+      "colTotal": "Total",
+      "colFiscal": "NFS-e",
       "fiscalStateNone": "No NFS-e",
       "fiscalSealAuthorized": "NFS-e {}",
       "fiscalSubstitutedRow": "NFS-e REPLACED at the tax authority (e105102) — the invoice stays alive in the ERP until you decide: cancel the invoice or keep it.",

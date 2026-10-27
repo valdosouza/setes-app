@@ -21,8 +21,8 @@ import '../bloc/price_list_bloc.dart';
 
 /// Tela de Tabelas de Preço — interface 'price-lists' (D7 do
 /// prompt_modulo_services.md). Lista = descrição + vigência; form =
-/// descrição, vigência, modalidade e publicada (coluna única — poucos
-/// campos sem agrupamento natural).
+/// descrição, vigência, modalidade e publicada (uma aba só — poucos
+/// campos sem agrupamento natural; grade responsiva desde 2026-10-20).
 ///
 /// Feedback 100% via PONTE (Framework de Mensagens): validação
 /// uma-pendência-por-vez (R3), fields[] do servidor ancorado no campo,
@@ -76,11 +76,19 @@ class _PriceListPageState extends State<PriceListPage> with FieldConfigLoader {
         items: state.items,
         loading: state.loading,
         avatarBuilder: (p) => '${p.id}',
+        // Célula em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (p) => [
           p.description,
-          if (p.validity != null && p.validity!.isNotEmpty)
-            'forms.priceLists.validityRow'
-                .tr(args: [isoDateToDisplay(p.validity)]),
+          p.validity != null && p.validity!.isNotEmpty
+              ? 'forms.priceLists.validityRow'
+                  .tr(args: [isoDateToDisplay(p.validity)])
+              : '',
+        ],
+        columns: [
+          SetesListColumn('forms.priceLists.description'.tr()),
+          SetesListColumn('forms.priceLists.validity'.tr(),
+              kind: SetesColumnKind.date, flex: 2),
         ],
         page: state.page,
         pageSize: state.pageSize,
@@ -144,7 +152,7 @@ class _PriceListPageState extends State<PriceListPage> with FieldConfigLoader {
       );
 }
 
-/// Form da tabela de preço (SetesFormShell, coluna única).
+/// Form da tabela de preço (SetesFormShell, grade responsiva).
 class _PriceListFormView extends StatefulWidget {
   const _PriceListFormView({
     required this.title,
@@ -327,9 +335,17 @@ class _PriceListFormViewState extends State<_PriceListFormView> {
   Widget build(BuildContext context) {
     // Tabulação: Tab só nos campos editáveis na ordem declarada; o radio
     // fica fora da sequência (regra dos checkboxes).
+    // Grade responsiva (densidade, 2026-10-20): descrição em meia linha,
+    // vigência e modalidade (1 caractere) em um quarto.
     var order = 0;
-    Widget field(Widget child) => FocusTraversalOrder(
-        order: NumericFocusOrder((++order).toDouble()), child: child);
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(
+          size: size,
+          child: FocusTraversalOrder(
+              order: NumericFocusOrder((++order).toDouble()), child: child),
+        );
+    const small = SetesFieldSize.small;
 
     return SetesFormShell(
       title: widget.title,
@@ -342,49 +358,51 @@ class _PriceListFormViewState extends State<_PriceListFormView> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            field(SetesTextField(
-              label: _label('description', 'forms.priceLists.description'),
-              controller: _description,
-              focusNode: _focus['description'],
-              fieldKey: _keys['description'],
-              autofocus: true,
-              textInputAction: TextInputAction.next,
-              validator: _validateDescription,
-              inputFormatters: _formatters(
-                  'description', LengthLimitingTextInputFormatter(45)),
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('validity', 'forms.priceLists.validity'),
-              hint: 'register.dateHint'.tr(),
-              controller: _validity,
-              focusNode: _focus['validity'],
-              fieldKey: _keys['validity'],
-              textInputAction: TextInputAction.next,
-              validator: _validateValidity,
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('modality', 'forms.priceLists.modality'),
-              hint: 'forms.priceLists.modalityHint'.tr(),
-              controller: _modality,
-              focusNode: _focus['modality'],
-              fieldKey: _keys['modality'],
-              textInputAction: TextInputAction.done,
-              validator: _validateModality,
-              inputFormatters: _formatters(
-                  'modality', LengthLimitingTextInputFormatter(1)),
-            )),
-            const SizedBox(height: 16),
-            SetesRadioGroup<String>(
-              label: _label('published', 'forms.priceLists.published'),
-              value: _published,
-              options: [
-                SetesRadioOption(value: 'S', label: 'register.yes'.tr()),
-                SetesRadioOption(value: 'N', label: 'register.no'.tr()),
-              ],
-              onChanged: (v) => setState(() => _published = v ?? 'S'),
-            ),
+            SetesFormGrid(items: [
+              field(SetesTextField(
+                label: _label('description', 'forms.priceLists.description'),
+                controller: _description,
+                focusNode: _focus['description'],
+                fieldKey: _keys['description'],
+                autofocus: true,
+                textInputAction: TextInputAction.next,
+                validator: _validateDescription,
+                inputFormatters: _formatters(
+                    'description', LengthLimitingTextInputFormatter(45)),
+              )),
+              field(SetesTextField(
+                label: _label('validity', 'forms.priceLists.validity'),
+                hint: 'register.dateHint'.tr(),
+                controller: _validity,
+                focusNode: _focus['validity'],
+                fieldKey: _keys['validity'],
+                textInputAction: TextInputAction.next,
+                validator: _validateValidity,
+              ), size: small),
+              field(SetesTextField(
+                label: _label('modality', 'forms.priceLists.modality'),
+                hint: 'forms.priceLists.modalityHint'.tr(),
+                controller: _modality,
+                focusNode: _focus['modality'],
+                fieldKey: _keys['modality'],
+                textInputAction: TextInputAction.done,
+                validator: _validateModality,
+                inputFormatters: _formatters(
+                    'modality', LengthLimitingTextInputFormatter(1)),
+              ), size: small),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: SetesRadioGroup<String>(
+                  label: _label('published', 'forms.priceLists.published'),
+                  value: _published,
+                  options: [
+                    SetesRadioOption(value: 'S', label: 'register.yes'.tr()),
+                    SetesRadioOption(value: 'N', label: 'register.no'.tr()),
+                  ],
+                  onChanged: (v) => setState(() => _published = v ?? 'S'),
+                ),
+              ),
+            ]),
           ],
         ),
       ),

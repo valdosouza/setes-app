@@ -113,98 +113,123 @@ class _InstitutionTabState extends State<InstitutionTab> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            FocusTraversalOrder(
-              order: const NumericFocusOrder(0),
-              child: SetesTextField(
-                label: 'forms.institution.schemaName'.tr(),
-                hint: 'forms.institution.schemaNameHint'.tr(),
-                controller: _schemaName,
-                focusNode: widget.schemaNameFocus,
-                fieldKey: widget.schemaNameKey,
-                readOnly: !widget.creating,
-                autofocus: widget.creating,
-                textInputAction: TextInputAction.done,
-                validator: widget.creating ? _validateSchemaName : null,
-                onChanged: (t) =>
-                    widget.onChanged(widget.value.copyWith(schemaName: t)),
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Na inclusão o checkbox é somente leitura (ativação = migração).
-            ExcludeFocusTraversal(
-              child: AbsorbPointer(
-                absorbing: widget.creating,
-                child: Opacity(
-                  opacity: widget.creating ? 0.6 : 1,
-                  child: SetesCheckbox(
-                    label: 'forms.institution.active'.tr(),
-                    value: widget.value.active,
-                    onChanged: (v) => widget.onChanged(
-                        widget.value.copyWith(active: v ?? false)),
+            // Grade responsiva (densidade, 2026-10-20): schema, e-mail e
+            // senha em um terço, nomes do administrador em meia linha;
+            // checkbox e cabeçalho da seção em linha inteira.
+            SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: FocusTraversalOrder(
+                  order: const NumericFocusOrder(0),
+                  child: SetesTextField(
+                    label: 'forms.institution.schemaName'.tr(),
+                    hint: 'forms.institution.schemaNameHint'.tr(),
+                    controller: _schemaName,
+                    focusNode: widget.schemaNameFocus,
+                    fieldKey: widget.schemaNameKey,
+                    readOnly: !widget.creating,
+                    autofocus: widget.creating,
+                    textInputAction: TextInputAction.done,
+                    validator: widget.creating ? _validateSchemaName : null,
+                    onChanged: (t) => widget
+                        .onChanged(widget.value.copyWith(schemaName: t)),
                   ),
                 ),
               ),
-            ),
-            // Administrador inicial: SÓ na inclusão (A2 — o cliente nasce
-            // com dono; depois a manutenção é da aba Usuários).
-            if (widget.creating) ...[
-              const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 8),
-              Text('forms.institution.adminSection'.tr(),
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text('forms.institution.adminHint'.tr(),
-                  style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 8),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(1),
-                child: SetesTextField(
-                  label: 'forms.institution.adminName'.tr(),
-                  controller: _adminName,
-                  validator: _requiredAdmin,
-                  onChanged: (t) => widget.onChanged(widget.value.copyWith(
-                      admin: widget.value.admin.copyWith(nameCompany: t))),
+              // Na inclusão o checkbox é somente leitura (ativação = migração).
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: ExcludeFocusTraversal(
+                  child: AbsorbPointer(
+                    absorbing: widget.creating,
+                    child: Opacity(
+                      opacity: widget.creating ? 0.6 : 1,
+                      child: SetesCheckbox(
+                        label: 'forms.institution.active'.tr(),
+                        value: widget.value.active,
+                        onChanged: (v) => widget.onChanged(
+                            widget.value.copyWith(active: v ?? false)),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(2),
-                child: SetesTextField(
-                  label: 'forms.institution.adminNick'.tr(),
-                  controller: _adminNick,
-                  validator: _requiredAdmin,
-                  onChanged: (t) => widget.onChanged(widget.value.copyWith(
-                      admin: widget.value.admin.copyWith(nickTrade: t))),
+              // Administrador inicial: SÓ na inclusão (A2 — o cliente nasce
+              // com dono; depois a manutenção é da aba Usuários).
+              if (widget.creating) ...[
+                SetesFormGridItem(
+                  size: SetesFieldSize.full,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Divider(),
+                      const SizedBox(height: 8),
+                      Text('forms.institution.adminSection'.tr(),
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text('forms.institution.adminHint'.tr(),
+                          style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(3),
-                child: SetesTextField(
-                  label: 'forms.institution.adminEmail'.tr(),
-                  hint: 'forms.institution.adminEmailHint'.tr(),
-                  controller: _adminEmail,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: _validateAdminEmail,
-                  onChanged: (t) => widget.onChanged(widget.value.copyWith(
-                      admin: widget.value.admin.copyWith(email: t))),
+                SetesFormGridItem(
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(1),
+                    child: SetesTextField(
+                      label: 'forms.institution.adminName'.tr(),
+                      controller: _adminName,
+                      validator: _requiredAdmin,
+                      onChanged: (t) => widget.onChanged(widget.value.copyWith(
+                          admin: widget.value.admin.copyWith(nameCompany: t))),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(4),
-                child: SetesTextField(
-                  label: 'forms.institution.adminPassword'.tr(),
-                  hint: 'forms.institution.adminPasswordHint'.tr(),
-                  controller: _adminPassword,
-                  obscureText: true,
-                  validator: _validateAdminPassword,
-                  onChanged: (t) => widget.onChanged(widget.value.copyWith(
-                      admin: widget.value.admin.copyWith(password: t))),
+                SetesFormGridItem(
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(2),
+                    child: SetesTextField(
+                      label: 'forms.institution.adminNick'.tr(),
+                      controller: _adminNick,
+                      validator: _requiredAdmin,
+                      onChanged: (t) => widget.onChanged(widget.value.copyWith(
+                          admin: widget.value.admin.copyWith(nickTrade: t))),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(3),
+                    child: SetesTextField(
+                      label: 'forms.institution.adminEmail'.tr(),
+                      hint: 'forms.institution.adminEmailHint'.tr(),
+                      controller: _adminEmail,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: _validateAdminEmail,
+                      onChanged: (t) => widget.onChanged(widget.value.copyWith(
+                          admin: widget.value.admin.copyWith(email: t))),
+                    ),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(4),
+                    child: SetesTextField(
+                      label: 'forms.institution.adminPassword'.tr(),
+                      hint: 'forms.institution.adminPasswordHint'.tr(),
+                      controller: _adminPassword,
+                      obscureText: true,
+                      validator: _validateAdminPassword,
+                      onChanged: (t) => widget.onChanged(widget.value.copyWith(
+                          admin: widget.value.admin.copyWith(password: t))),
+                    ),
+                  ),
+                ),
+              ],
+            ]),
+            // Chave de Sincronização: campo único num Row com o botão de
+            // copiar — fica fora da grade (seção própria).
             if (widget.institutionId != null && widget.datasource != null) ...[
               const SizedBox(height: 16),
               const Divider(),

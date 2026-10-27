@@ -244,10 +244,17 @@ class _CfopPageState extends State<CfopPage> with FieldConfigLoader {
         items: state.items,
         loading: state.loading,
         avatarBuilder: (c) => c.id,
+        // Célula em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (c) => [
           c.description ?? '',
-          if ((c.concise ?? '').isNotEmpty) c.concise!,
+          c.concise ?? '',
           c.way == 'E' ? 'forms.cfop.wayIn'.tr() : 'forms.cfop.wayOut'.tr(),
+        ],
+        columns: [
+          SetesListColumn('forms.cfop.description'.tr()),
+          SetesListColumn('forms.cfop.concise'.tr(), flex: 2),
+          SetesListColumn('forms.cfop.way'.tr(), kind: SetesColumnKind.status),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1

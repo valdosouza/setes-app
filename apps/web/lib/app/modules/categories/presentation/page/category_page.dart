@@ -343,47 +343,58 @@ class _CategoryFormViewState extends State<_CategoryFormView> {
       onBack: widget.onBack,
       onSave: _save,
       onDelete: widget.onDelete != null ? _confirmDelete : null,
+      // Grade responsiva (densidade, 2026-10-20): código em um quarto,
+      // descrição em meia linha, nível superior em um terço.
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (!_creating) ...[
-            SetesTextField(
-              label: 'forms.category.code'.tr(),
-              controller: TextEditingController(text: '${_editing!.id}'),
-              readOnly: true,
+          SetesFormGrid(items: [
+            if (!_creating)
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.category.code'.tr(),
+                  controller: TextEditingController(text: '${_editing!.id}'),
+                  readOnly: true,
+                ),
+              ),
+            SetesFormGridItem(
+              child: SetesTextField(
+                label: 'forms.category.description'.tr(),
+                controller: _description,
+                autofocus: true,
+                focusNode: _descriptionFocus,
+                fieldKey: _descriptionKey,
+                // marca SÓ este campo após o OK do dialog de pendência (R3)
+                validator: (_) => _validateDescription(),
+              ),
             ),
-            const SizedBox(height: 16),
-          ],
-          SetesTextField(
-            label: 'forms.category.description'.tr(),
-            controller: _description,
-            autofocus: true,
-            focusNode: _descriptionFocus,
-            fieldKey: _descriptionKey,
-            // marca SÓ este campo após o OK do dialog de pendência (R3)
-            validator: (_) => _validateDescription(),
-          ),
-          const SizedBox(height: 16),
-          // Nível superior (lookup da mesma árvore) — trocar = MOVER;
-          // limpar = virar nível raiz.
-          SetesLookupField(
-            label: 'forms.category.parent'.tr(),
-            display: _parentName ?? 'forms.category.rootLevel'.tr(),
-            onSearch: _pickParent,
-            onClear: () => setState(() {
-              _parentId = null;
-              _parentName = null;
-            }),
-          ),
-          const SizedBox(height: 8),
-          ExcludeFocusTraversal(
-            child: SetesCheckbox(
-              label: 'forms.category.active'.tr(),
-              value: _active,
-              onChanged: (checked) =>
-                  setState(() => _active = checked ?? true),
+            // Nível superior (lookup da mesma árvore) — trocar = MOVER;
+            // limpar = virar nível raiz.
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: SetesLookupField(
+                label: 'forms.category.parent'.tr(),
+                display: _parentName ?? 'forms.category.rootLevel'.tr(),
+                onSearch: _pickParent,
+                onClear: () => setState(() {
+                  _parentId = null;
+                  _parentName = null;
+                }),
+              ),
             ),
-          ),
+            SetesFormGridItem(
+              size: SetesFieldSize.full,
+              child: ExcludeFocusTraversal(
+                child: SetesCheckbox(
+                  label: 'forms.category.active'.tr(),
+                  value: _active,
+                  onChanged: (checked) =>
+                      setState(() => _active = checked ?? true),
+                ),
+              ),
+            ),
+          ]),
         ],
       ),
     );

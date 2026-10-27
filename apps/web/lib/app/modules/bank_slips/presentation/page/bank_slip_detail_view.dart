@@ -248,26 +248,36 @@ class BankSlipDetailView extends StatelessWidget {
                   _row('forms.bankSlip.bankRequestCodeRow'.tr(args: [reg.requestCode!])),
                 if (reg.bankOurNumber != null)
                   _row('forms.bankSlip.bankOurNumberRow'.tr(args: [reg.bankOurNumber!])),
-                if (reg.digitableLine != null)
-                  SetesTextField(
-                    label: 'forms.bankSlip.digitableLine'.tr(),
-                    controller: TextEditingController(text: reg.digitableLine),
-                    readOnly: true,
-                    suffixIcon: Icons.copy,
-                    onSuffixPressed: () =>
-                        _copy(context, reg.digitableLine!, 'forms.bankSlip.copied'),
-                  ),
-                if (reg.pixCopyPaste != null) ...[
-                  const SizedBox(height: 8),
-                  SetesTextField(
-                    label: 'forms.bankSlip.pixCopyPaste'.tr(),
-                    controller: TextEditingController(text: reg.pixCopyPaste),
-                    readOnly: true,
-                    suffixIcon: Icons.copy,
-                    onSuffixPressed: () =>
-                        _copy(context, reg.pixCopyPaste!, 'forms.bankSlip.copied'),
-                  ),
-                ],
+                // Grade responsiva (densidade, 2026-10-20): linha digitável
+                // em meia linha; o Pix copia-e-cola (texto longo) inteiro.
+                if (reg.digitableLine != null || reg.pixCopyPaste != null)
+                  SetesFormGrid(items: [
+                    if (reg.digitableLine != null)
+                      SetesFormGridItem(
+                        child: SetesTextField(
+                          label: 'forms.bankSlip.digitableLine'.tr(),
+                          controller:
+                              TextEditingController(text: reg.digitableLine),
+                          readOnly: true,
+                          suffixIcon: Icons.copy,
+                          onSuffixPressed: () => _copy(context,
+                              reg.digitableLine!, 'forms.bankSlip.copied'),
+                        ),
+                      ),
+                    if (reg.pixCopyPaste != null)
+                      SetesFormGridItem(
+                        size: SetesFieldSize.full,
+                        child: SetesTextField(
+                          label: 'forms.bankSlip.pixCopyPaste'.tr(),
+                          controller:
+                              TextEditingController(text: reg.pixCopyPaste),
+                          readOnly: true,
+                          suffixIcon: Icons.copy,
+                          onSuffixPressed: () => _copy(context,
+                              reg.pixCopyPaste!, 'forms.bankSlip.copied'),
+                        ),
+                      ),
+                  ]),
               ],
               // Pendências (D-I10): voz R/C/V sem efeito aqui. Cada uma tem o
               // seu "Reaplicar" (D-I25) — nunca automático; a recusa da regra
@@ -537,25 +547,35 @@ class _SettleDialogState extends State<_SettleDialog> {
               SetesText('forms.bankSlip.settleHint'
                   .tr(args: [widget.slip.ourNumber])),
               const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.bankSlip.paidValue'.tr(),
-                controller: _paidValue,
-                focusNode: _paidFocus,
-                fieldKey: _paidKey,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                validator: (_) => _validatePaid()?.tr(),
-              ),
-              const SizedBox(height: 12),
-              SetesTextField(
-                label: 'forms.bankSlip.dtPayment'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _dtPayment,
-                focusNode: _dtFocus,
-                fieldKey: _dtKey,
-                validator: (_) => _validateDate()?.tr(),
-                onSubmitted: (_) => _confirm(),
-              ),
+              // Grade responsiva (densidade, 2026-10-20): valor e data em um
+              // quarto — nesta largura de dialog (faixa compacta), um por
+              // linha.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.bankSlip.paidValue'.tr(),
+                    controller: _paidValue,
+                    focusNode: _paidFocus,
+                    fieldKey: _paidKey,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    validator: (_) => _validatePaid()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.bankSlip.dtPayment'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtPayment,
+                    focusNode: _dtFocus,
+                    fieldKey: _dtKey,
+                    validator: (_) => _validateDate()?.tr(),
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),

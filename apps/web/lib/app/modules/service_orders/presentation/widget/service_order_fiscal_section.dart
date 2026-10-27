@@ -97,18 +97,24 @@ class ServiceOrderFiscalSection extends StatelessWidget {
               color: theme.colorScheme.error, fontWeight: FontWeight.w600),
         ),
       ),
-      SetesTextField(
-        label: 'forms.serviceOrder.fiscalSubstituteAccessKey'.tr(),
-        controller: TextEditingController(
-            text: substitution.hasSubstituteKey
-                ? key
-                : 'forms.serviceOrder.fiscalSubstituteUnavailable'.tr()),
-        readOnly: true,
-        suffixIcon: substitution.hasSubstituteKey ? Icons.copy : null,
-        onSuffixPressed: substitution.hasSubstituteKey
-            ? () => _copy(context, key!)
-            : null,
-      ),
+      // Grade responsiva (densidade, 2026-10-20): a chave da substituta em
+      // meia linha (no celular, linha inteira), como a chave da NFS-e acima.
+      SetesFormGrid(items: [
+        SetesFormGridItem(
+          child: SetesTextField(
+            label: 'forms.serviceOrder.fiscalSubstituteAccessKey'.tr(),
+            controller: TextEditingController(
+                text: substitution.hasSubstituteKey
+                    ? key
+                    : 'forms.serviceOrder.fiscalSubstituteUnavailable'.tr()),
+            readOnly: true,
+            suffixIcon: substitution.hasSubstituteKey ? Icons.copy : null,
+            onSuffixPressed: substitution.hasSubstituteKey
+                ? () => _copy(context, key!)
+                : null,
+          ),
+        ),
+      ]),
     ];
   }
 
@@ -190,24 +196,35 @@ class ServiceOrderFiscalSection extends StatelessWidget {
                 if (tx.lastQueriedAt != null)
                   _row('forms.serviceOrder.fiscalQueriedRow'
                       .tr(args: [fiscalDateTimeToDisplay(tx.lastQueriedAt)])),
-                if (tx.nfseNumber != null)
-                  SetesTextField(
-                    label: 'forms.serviceOrder.fiscalNfseNumber'.tr(),
-                    controller: TextEditingController(text: tx.nfseNumber),
-                    readOnly: true,
-                    suffixIcon: Icons.copy,
-                    onSuffixPressed: () => _copy(context, tx.nfseNumber!),
-                  ),
-                if (tx.accessKey != null) ...[
-                  const SizedBox(height: 8),
-                  SetesTextField(
-                    label: 'forms.serviceOrder.fiscalAccessKey'.tr(),
-                    controller: TextEditingController(text: tx.accessKey),
-                    readOnly: true,
-                    suffixIcon: Icons.copy,
-                    onSuffixPressed: () => _copy(context, tx.accessKey!),
-                  ),
-                ],
+                // Grade responsiva (densidade, 2026-10-20): número da NFS-e
+                // em um quarto e chave de acesso (50 dígitos) em meia linha,
+                // lado a lado; espaço vertical de 8 como era no cartão.
+                if (tx.nfseNumber != null || tx.accessKey != null)
+                  SetesFormGrid(runSpacing: 8, items: [
+                    if (tx.nfseNumber != null)
+                      SetesFormGridItem(
+                        size: SetesFieldSize.small,
+                        child: SetesTextField(
+                          label: 'forms.serviceOrder.fiscalNfseNumber'.tr(),
+                          controller:
+                              TextEditingController(text: tx.nfseNumber),
+                          readOnly: true,
+                          suffixIcon: Icons.copy,
+                          onSuffixPressed: () =>
+                              _copy(context, tx.nfseNumber!),
+                        ),
+                      ),
+                    if (tx.accessKey != null)
+                      SetesFormGridItem(
+                        child: SetesTextField(
+                          label: 'forms.serviceOrder.fiscalAccessKey'.tr(),
+                          controller: TextEditingController(text: tx.accessKey),
+                          readOnly: true,
+                          suffixIcon: Icons.copy,
+                          onSuffixPressed: () => _copy(context, tx.accessKey!),
+                        ),
+                      ),
+                  ]),
               ],
               // D-F139: a 2ª fonte — o EFEITO na nota (ERP). Indisponível é
               // dito como tal, nunca "nada pendente" (D-F79)

@@ -79,14 +79,25 @@ class _PaymentTypePageState extends State<PaymentTypePage>
         items: state.items,
         loading: state.loading,
         avatarBuilder: (p) => p.idNfce ?? '${p.id}',
+        // Células em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (p) => [
           p.description ?? '',
-          if (p.idNfce != null)
-            '${'forms.paymentType.idNfce'.tr()}: ${NfceCode.displayOf(p.idNfce)}',
+          p.idNfce != null
+              ? '${'forms.paymentType.idNfce'.tr()}: ${NfceCode.displayOf(p.idNfce)}'
+              : '',
           p.attrs.enable
               ? 'forms.paymentType.enabledRow'.tr()
               : 'forms.paymentType.disabledRow'.tr(),
-          if (p.attrs.appMobile) 'forms.paymentType.appMobile'.tr(),
+          p.attrs.appMobile ? 'forms.paymentType.appMobile'.tr() : '',
+        ],
+        columns: [
+          SetesListColumn('forms.paymentType.description'.tr()),
+          SetesListColumn('forms.paymentType.idNfce'.tr(), flex: 2),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+          SetesListColumn('forms.paymentType.appMobile'.tr(),
+              kind: SetesColumnKind.status, flex: 2),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
@@ -425,97 +436,118 @@ class _PaymentTypeFormViewState extends State<_PaymentTypeFormView> {
       onBack: widget.onBack,
       onSave: _save,
       onDelete: widget.onDelete != null ? _confirmDelete : null,
+      // Grade responsiva (densidade, 2026-10-20): descrição em meia linha,
+      // código NF-e e planos em um terço, parcelas em um quarto; os
+      // checkboxes seguem juntos na linha inteira.
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SetesTextField(
-            label: _label('description', 'forms.paymentType.description'),
-            hint: _creating ? 'forms.paymentType.descriptionHint'.tr() : null,
-            controller: _description,
-            focusNode: _descriptionFocus,
-            readOnly: catalogLocked,
-            autofocus: _creating,
-            suffixIcon: _creating ? Icons.search : null,
-            onSuffixPressed: _creating
-                ? (_catalogId == null
-                    ? _pickFromCatalog
-                    : () => setState(() {
-                          _catalogId = null;
-                          _description.clear();
-                          _idNfceCode = '';
-                        }))
-                : null,
-          ),
-          const SizedBox(height: 16),
-          _buildIdNfce(_catalogId != null),
-          const SizedBox(height: 16),
-          SetesTextField(
-            label: _label('maxParcels', 'forms.paymentType.maxParcels'),
-            hint: 'forms.paymentType.maxParcelsHint'.tr(),
-            controller: _maxParcels,
-            focusNode: _maxParcelsFocus,
-            keyboardType: TextInputType.number,
-          ),
-          const SizedBox(height: 16),
-          SetesLookupField(
-            label: _label('tbFinancialPlansIdCre', 'forms.paymentType.planCre'),
-            display: _planCreDescription,
-            onSearch: () => _pickFinancialPlan('R'),
-            onClear: () => setState(() {
-              _planCreId = 0;
-              _planCreDescription = '';
-            }),
-          ),
-          const SizedBox(height: 16),
-          SetesLookupField(
-            label: _label('tbFinancialPlansIdDeb', 'forms.paymentType.planDeb'),
-            display: _planDebDescription,
-            onSearch: () => _pickFinancialPlan('C'),
-            onClear: () => setState(() {
-              _planDebId = 0;
-              _planDebDescription = '';
-            }),
-          ),
-          const SizedBox(height: 8),
-          ExcludeFocusTraversal(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SetesCheckbox(
-                  label: _label('enable', 'forms.paymentType.enable'),
-                  value: _enable,
-                  onChanged: (checked) =>
-                      setState(() => _enable = checked ?? true),
-                ),
-                SetesCheckbox(
-                  label: _label('appMobile', 'forms.paymentType.appMobile'),
-                  value: _appMobile,
-                  onChanged: (checked) =>
-                      setState(() => _appMobile = checked ?? false),
-                ),
-                SetesCheckbox(
-                  label: _label('tef', 'forms.paymentType.tef'),
-                  value: _tef,
-                  onChanged: (checked) =>
-                      setState(() => _tef = checked ?? false),
-                ),
-                SetesCheckbox(
-                  label: _label('blockForCustomerBlocked',
-                      'forms.paymentType.blockForCustomerBlocked'),
-                  value: _blockForCustomerBlocked,
-                  onChanged: (checked) => setState(
-                      () => _blockForCustomerBlocked = checked ?? false),
-                ),
-                SetesCheckbox(
-                  label: _label('blockForCustomerNoLimit',
-                      'forms.paymentType.blockForCustomerNoLimit'),
-                  value: _blockForCustomerNoLimit,
-                  onChanged: (checked) => setState(
-                      () => _blockForCustomerNoLimit = checked ?? false),
-                ),
-              ],
+          SetesFormGrid(items: [
+            SetesFormGridItem(
+              child: SetesTextField(
+                label: _label('description', 'forms.paymentType.description'),
+                hint:
+                    _creating ? 'forms.paymentType.descriptionHint'.tr() : null,
+                controller: _description,
+                focusNode: _descriptionFocus,
+                readOnly: catalogLocked,
+                autofocus: _creating,
+                suffixIcon: _creating ? Icons.search : null,
+                onSuffixPressed: _creating
+                    ? (_catalogId == null
+                        ? _pickFromCatalog
+                        : () => setState(() {
+                              _catalogId = null;
+                              _description.clear();
+                              _idNfceCode = '';
+                            }))
+                    : null,
+              ),
             ),
-          ),
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: _buildIdNfce(_catalogId != null),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: SetesTextField(
+                label: _label('maxParcels', 'forms.paymentType.maxParcels'),
+                hint: 'forms.paymentType.maxParcelsHint'.tr(),
+                controller: _maxParcels,
+                focusNode: _maxParcelsFocus,
+                keyboardType: TextInputType.number,
+              ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: SetesLookupField(
+                label: _label(
+                    'tbFinancialPlansIdCre', 'forms.paymentType.planCre'),
+                display: _planCreDescription,
+                onSearch: () => _pickFinancialPlan('R'),
+                onClear: () => setState(() {
+                  _planCreId = 0;
+                  _planCreDescription = '';
+                }),
+              ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: SetesLookupField(
+                label: _label(
+                    'tbFinancialPlansIdDeb', 'forms.paymentType.planDeb'),
+                display: _planDebDescription,
+                onSearch: () => _pickFinancialPlan('C'),
+                onClear: () => setState(() {
+                  _planDebId = 0;
+                  _planDebDescription = '';
+                }),
+              ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.full,
+              child: ExcludeFocusTraversal(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SetesCheckbox(
+                      label: _label('enable', 'forms.paymentType.enable'),
+                      value: _enable,
+                      onChanged: (checked) =>
+                          setState(() => _enable = checked ?? true),
+                    ),
+                    SetesCheckbox(
+                      label:
+                          _label('appMobile', 'forms.paymentType.appMobile'),
+                      value: _appMobile,
+                      onChanged: (checked) =>
+                          setState(() => _appMobile = checked ?? false),
+                    ),
+                    SetesCheckbox(
+                      label: _label('tef', 'forms.paymentType.tef'),
+                      value: _tef,
+                      onChanged: (checked) =>
+                          setState(() => _tef = checked ?? false),
+                    ),
+                    SetesCheckbox(
+                      label: _label('blockForCustomerBlocked',
+                          'forms.paymentType.blockForCustomerBlocked'),
+                      value: _blockForCustomerBlocked,
+                      onChanged: (checked) => setState(
+                          () => _blockForCustomerBlocked = checked ?? false),
+                    ),
+                    SetesCheckbox(
+                      label: _label('blockForCustomerNoLimit',
+                          'forms.paymentType.blockForCustomerNoLimit'),
+                      value: _blockForCustomerNoLimit,
+                      onChanged: (checked) => setState(
+                          () => _blockForCustomerNoLimit = checked ?? false),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ]),
         ],
       ),
     );

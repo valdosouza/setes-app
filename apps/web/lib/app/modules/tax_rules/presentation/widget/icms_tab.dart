@@ -70,8 +70,14 @@ class _IcmsTabState extends State<IcmsTab> {
     final v = widget.value;
     final on = v != null;
 
-    Widget field(Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 16), child: child);
+    // Grade responsiva (densidade, 2026-10-20): combos do catálogo fiscal
+    // ("código - descrição") em meia linha, alíquotas/reduções em um quarto,
+    // radios na linha inteira. O toggle de presença fica fora, no topo.
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(size: size, child: child);
+    const small = SetesFieldSize.small;
+    const full = SetesFieldSize.full;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -89,9 +95,8 @@ class _IcmsTabState extends State<IcmsTab> {
         if (on)
           FocusTraversalGroup(
             policy: OrderedTraversalPolicy(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+            child: SetesFormGrid(
+              items: [
                 // D39.3 — o form se adapta ao regime do estabelecimento:
                 // Simples (CRT 1/2) só CSOSN; Normal (CRT 3) só CST;
                 // regime não configurado (null) mostra os dois (fallback).
@@ -137,7 +142,7 @@ class _IcmsTabState extends State<IcmsTab> {
                     textInputAction: TextInputAction.next,
                     onChanged: (t) => _emit(v.copyWith(aliq: t)),
                   ),
-                )),
+                ), size: small),
                 field(FocusTraversalOrder(
                   order: const NumericFocusOrder(1),
                   child: SetesTextField(
@@ -149,7 +154,7 @@ class _IcmsTabState extends State<IcmsTab> {
                     onChanged: (t) =>
                         _emit(v.copyWith(aliqReduction: t)),
                   ),
-                )),
+                ), size: small),
                 field(FocusTraversalOrder(
                   order: const NumericFocusOrder(2),
                   child: SetesTextField(
@@ -161,14 +166,14 @@ class _IcmsTabState extends State<IcmsTab> {
                     onChanged: (t) =>
                         _emit(v.copyWith(baseReduction: t)),
                   ),
-                )),
+                ), size: small),
                 field(SetesRadioGroup<String>(
                   label: 'forms.taxRules.icmsDeferred'.tr(),
                   value: v.deferred,
                   options: _yesNo,
                   onChanged: (sel) =>
                       _emit(v.copyWith(deferred: sel ?? 'N')),
-                )),
+                ), size: full),
                 if (v.deferred == 'S')
                   field(FocusTraversalOrder(
                     order: const NumericFocusOrder(3),
@@ -181,14 +186,14 @@ class _IcmsTabState extends State<IcmsTab> {
                       onChanged: (t) =>
                           _emit(v.copyWith(deferredAliq: t)),
                     ),
-                  )),
+                  ), size: small),
                 field(SetesRadioGroup<String>(
                   label: 'forms.taxRules.icmsHighlight'.tr(),
                   value: v.highlight,
                   options: _yesNo,
                   onChanged: (sel) =>
                       _emit(v.copyWith(highlight: sel ?? 'N')),
-                )),
+                ), size: full),
               ],
             ),
           ),

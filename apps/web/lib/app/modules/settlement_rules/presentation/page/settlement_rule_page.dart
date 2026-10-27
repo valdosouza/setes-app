@@ -90,6 +90,8 @@ class _SettlementRulePageState extends State<SettlementRulePage>
         items: state.items,
         loading: state.loading,
         avatarBuilder: (c) => c.isCashier ? 'C' : 'B',
+        // Célula em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (c) => [
           c.paymentTypeDescription ?? '${c.paymentTypeId}',
           'forms.settlementRule.destinationRow'
@@ -98,9 +100,17 @@ class _SettlementRulePageState extends State<SettlementRulePage>
             _formatRate(c.feeRate),
             '${c.paymentTerm}',
           ]),
-          if (c.expirationDate != null && c.expirationDate!.isNotEmpty)
-            'forms.settlementRule.expirationRow'
-                .tr(args: [isoDateToDisplay(c.expirationDate)]),
+          c.expirationDate != null && c.expirationDate!.isNotEmpty
+              ? 'forms.settlementRule.expirationRow'
+                  .tr(args: [isoDateToDisplay(c.expirationDate)])
+              : '',
+        ],
+        columns: [
+          SetesListColumn('forms.settlementRule.paymentType'.tr()),
+          SetesListColumn('forms.settlementRule.destination'.tr(), flex: 2),
+          SetesListColumn('forms.settlementRule.feeRate'.tr(), flex: 2),
+          SetesListColumn('forms.settlementRule.expirationDate'.tr(),
+              kind: SetesColumnKind.date, flex: 2),
         ],
         page: state.page,
         pageSize: state.pageSize,
@@ -486,6 +496,12 @@ class _SettlementRuleFormViewState
     var order = 0;
     Widget field(Widget child) => FocusTraversalOrder(
         order: NumericFocusOrder((++order).toDouble()), child: child);
+    // Grade responsiva (densidade, 2026-10-20): forma e conta (listas de
+    // apoio) em um terço; taxa, prazo e validade em um quarto; o rádio e a
+    // observação em linha inteira — no celular, um campo por linha.
+    const small = SetesFieldSize.small;
+    const medium = SetesFieldSize.medium;
+    const full = SetesFieldSize.full;
 
     return SetesFormShell(
       title: widget.title,
@@ -498,128 +514,142 @@ class _SettlementRuleFormViewState
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Forma de pagamento = PK: lookup na criação, somente-leitura
-            // na edição.
-            if (_creating)
-              SetesLookupField(
-                label: _label(
-                    'tb_payment_types_id', 'forms.settlementRule.paymentType'),
-                display: _paymentTypeDisplay,
-                onSearch: _pickPaymentType,
-                onClear: () => setState(() {
-                  _paymentTypeId = null;
-                  _paymentTypeDisplay = '';
-                }),
-              )
-            else
-              SetesTextField(
-                label: _label(
-                    'tb_payment_types_id', 'forms.settlementRule.paymentType'),
-                controller: _paymentTypeText,
-                readOnly: true,
+            SetesFormGrid(items: [
+              // Forma de pagamento = PK: lookup na criação, somente-leitura
+              // na edição.
+              SetesFormGridItem(
+                size: medium,
+                child: _creating
+                    ? SetesLookupField(
+                        label: _label('tb_payment_types_id',
+                            'forms.settlementRule.paymentType'),
+                        display: _paymentTypeDisplay,
+                        onSearch: _pickPaymentType,
+                        onClear: () => setState(() {
+                          _paymentTypeId = null;
+                          _paymentTypeDisplay = '';
+                        }),
+                      )
+                    : SetesTextField(
+                        label: _label('tb_payment_types_id',
+                            'forms.settlementRule.paymentType'),
+                        controller: _paymentTypeText,
+                        readOnly: true,
+                      ),
               ),
-            const SizedBox(height: 16),
-            SetesRadioGroup<String>(
-              label: _label(
-                  'tb_bank_account_id', 'forms.settlementRule.destination'),
-              helperText: 'forms.settlementRule.destinationHelper'.tr(),
-              value: _destination,
-              options: [
-                SetesRadioOption(
-                    value: _destCashier,
-                    label: 'forms.settlementRule.destinationCashier'.tr()),
-                SetesRadioOption(
-                    value: _destBank,
-                    label: 'forms.settlementRule.destinationBank'.tr()),
-              ],
-              onChanged: (value) => setState(() {
-                _destination = value ?? _destCashier;
-                if (_destination == _destCashier) {
-                  _bankAccountId = null;
-                  _bankAccountDisplay = '';
-                }
-              }),
-            ),
-            if (_destination == _destBank) ...[
-              const SizedBox(height: 16),
-              SetesLookupField(
-                label: _label(
-                    'tb_bank_account_id', 'forms.settlementRule.bankAccount'),
-                display: _bankAccountDisplay,
-                onSearch: _pickBankAccount,
-                onClear: () => setState(() {
-                  _bankAccountId = null;
-                  _bankAccountDisplay = '';
-                }),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('fee_rate', 'forms.settlementRule.feeRate'),
-                    hint: 'forms.settlementRule.feeRateHint'.tr(),
-                    controller: _feeRate,
-                    focusNode: _focus['feeRate'],
-                    fieldKey: _keys['feeRate'],
-                    autofocus: true,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    validator: _validateFeeRate,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      LengthLimitingTextInputFormatter(7),
-                    ],
-                  )),
+              SetesFormGridItem(
+                size: full,
+                child: SetesRadioGroup<String>(
+                  label: _label(
+                      'tb_bank_account_id', 'forms.settlementRule.destination'),
+                  helperText: 'forms.settlementRule.destinationHelper'.tr(),
+                  value: _destination,
+                  options: [
+                    SetesRadioOption(
+                        value: _destCashier,
+                        label: 'forms.settlementRule.destinationCashier'.tr()),
+                    SetesRadioOption(
+                        value: _destBank,
+                        label: 'forms.settlementRule.destinationBank'.tr()),
+                  ],
+                  onChanged: (value) => setState(() {
+                    _destination = value ?? _destCashier;
+                    if (_destination == _destCashier) {
+                      _bankAccountId = null;
+                      _bankAccountDisplay = '';
+                    }
+                  }),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: field(SetesTextField(
+              ),
+              if (_destination == _destBank)
+                SetesFormGridItem(
+                  size: medium,
+                  child: SetesLookupField(
                     label: _label(
-                        'payment_term', 'forms.settlementRule.paymentTerm'),
-                    hint: 'forms.settlementRule.paymentTermHint'.tr(),
-                    controller: _paymentTerm,
-                    focusNode: _focus['paymentTerm'],
-                    fieldKey: _keys['paymentTerm'],
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    validator: _validatePaymentTerm,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(4),
-                    ],
-                  )),
+                        'tb_bank_account_id', 'forms.settlementRule.bankAccount'),
+                    display: _bankAccountDisplay,
+                    onSearch: _pickBankAccount,
+                    onClear: () => setState(() {
+                      _bankAccountId = null;
+                      _bankAccountDisplay = '';
+                    }),
+                  ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label(
-                  'expiration_date', 'forms.settlementRule.expirationDate'),
-              hint: 'register.dateHint'.tr(),
-              controller: _expirationDate,
-              focusNode: _focus['expirationDate'],
-              fieldKey: _keys['expirationDate'],
-              textInputAction: TextInputAction.next,
-              validator: _validateExpirationDate,
-            )),
-            // D11: vencido → avisa e o título nasce em aberto (nunca bloqueia).
-            _helper(
-                context, 'forms.settlementRule.expirationDateHelper'.tr()),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('note', 'forms.settlementRule.note'),
-              controller: _note,
-              focusNode: _focus['note'],
-              fieldKey: _keys['note'],
-              maxLines: 4,
-              textInputAction: TextInputAction.done,
-              validator: _validateNote,
-              inputFormatters: [LengthLimitingTextInputFormatter(2000)],
-            )),
+              SetesFormGridItem(
+                size: small,
+                child: field(SetesTextField(
+                  label: _label('fee_rate', 'forms.settlementRule.feeRate'),
+                  hint: 'forms.settlementRule.feeRateHint'.tr(),
+                  controller: _feeRate,
+                  focusNode: _focus['feeRate'],
+                  fieldKey: _keys['feeRate'],
+                  autofocus: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  validator: _validateFeeRate,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    LengthLimitingTextInputFormatter(7),
+                  ],
+                )),
+              ),
+              SetesFormGridItem(
+                size: small,
+                child: field(SetesTextField(
+                  label: _label(
+                      'payment_term', 'forms.settlementRule.paymentTerm'),
+                  hint: 'forms.settlementRule.paymentTermHint'.tr(),
+                  controller: _paymentTerm,
+                  focusNode: _focus['paymentTerm'],
+                  fieldKey: _keys['paymentTerm'],
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  validator: _validatePaymentTerm,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(4),
+                  ],
+                )),
+              ),
+              // Validade + texto de ajuda no MESMO item (logo abaixo do campo).
+              SetesFormGridItem(
+                size: small,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    field(SetesTextField(
+                      label: _label('expiration_date',
+                          'forms.settlementRule.expirationDate'),
+                      hint: 'register.dateHint'.tr(),
+                      controller: _expirationDate,
+                      focusNode: _focus['expirationDate'],
+                      fieldKey: _keys['expirationDate'],
+                      textInputAction: TextInputAction.next,
+                      validator: _validateExpirationDate,
+                    )),
+                    // D11: vencido → avisa e o título nasce em aberto (nunca
+                    // bloqueia).
+                    _helper(context,
+                        'forms.settlementRule.expirationDateHelper'.tr()),
+                  ],
+                ),
+              ),
+              SetesFormGridItem(
+                size: full,
+                child: field(SetesTextField(
+                  label: _label('note', 'forms.settlementRule.note'),
+                  controller: _note,
+                  focusNode: _focus['note'],
+                  fieldKey: _keys['note'],
+                  maxLines: 4,
+                  textInputAction: TextInputAction.done,
+                  validator: _validateNote,
+                  inputFormatters: [LengthLimitingTextInputFormatter(2000)],
+                )),
+              ),
+            ]),
           ],
         ),
       ),

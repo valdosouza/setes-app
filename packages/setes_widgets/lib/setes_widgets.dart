@@ -5,6 +5,7 @@ export 'src/setes_button.dart';
 export 'src/setes_card.dart';
 export 'src/setes_circular_progress_indicator.dart';
 export 'src/setes_checkbox.dart';
+export 'src/setes_data_list.dart';
 export 'src/setes_dropdown.dart';
 export 'src/setes_form_grid.dart';
 export 'src/setes_form_shell.dart';

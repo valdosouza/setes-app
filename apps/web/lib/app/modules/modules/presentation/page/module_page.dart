@@ -202,6 +202,10 @@ class _ModulePageState extends State<ModulePage> with FieldConfigLoader {
           'forms.module.linkedCount'
               .tr(args: ['${m.interfaceIds.length}']),
         ],
+        columns: [
+          SetesListColumn('forms.module.description'.tr()),
+          SetesListColumn('forms.module.screens'.tr(), flex: 2),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

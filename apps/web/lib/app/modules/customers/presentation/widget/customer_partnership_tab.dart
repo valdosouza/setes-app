@@ -357,27 +357,30 @@ class _PartnerDialogState extends State<_PartnerDialog> {
         title: SetesText(_editing
             ? 'forms.partnership.editPartner'.tr()
             : 'forms.partnership.addPartner'.tr()),
+        // Grade responsiva (densidade, 2026-10-20): com 3 itens o dialog
+        // segue estreito (420) — a grade cai para um campo por linha.
         content: SizedBox(
           width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_editing)
-                SetesTextField(
-                  key: ValueKey('collaborator-locked-$_collaboratorId'),
-                  label: 'forms.partnership.collaborator'.tr(),
-                  controller:
-                      TextEditingController(text: _collaboratorName),
-                  readOnly: true,
-                )
-              else
-                SetesLookupField(
-                  label: 'forms.partnership.collaborator'.tr(),
-                  display: _collaboratorName,
-                  onSearch: _pickCollaborator,
-                ),
-              const SizedBox(height: 16),
-              SetesTextField(
+          child: SetesFormGrid(items: [
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: _editing
+                  ? SetesTextField(
+                      key: ValueKey('collaborator-locked-$_collaboratorId'),
+                      label: 'forms.partnership.collaborator'.tr(),
+                      controller:
+                          TextEditingController(text: _collaboratorName),
+                      readOnly: true,
+                    )
+                  : SetesLookupField(
+                      label: 'forms.partnership.collaborator'.tr(),
+                      display: _collaboratorName,
+                      onSearch: _pickCollaborator,
+                    ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: SetesTextField(
                 label: 'forms.partnership.rate'.tr(),
                 controller: _rate,
                 focusNode: _rateFocus,
@@ -387,15 +390,17 @@ class _PartnerDialogState extends State<_PartnerDialog> {
                 validator: _validateRate,
                 onSubmitted: (_) => _confirm(),
               ),
-              const SizedBox(height: 8),
-              SetesCheckbox(
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.full,
+              child: SetesCheckbox(
                 label: 'forms.partnership.active'.tr(),
                 value: _active,
                 onChanged: (checked) =>
                     setState(() => _active = checked ?? true),
               ),
-            ],
-          ),
+            ),
+          ]),
         ),
         actions: [
           SetesButton(

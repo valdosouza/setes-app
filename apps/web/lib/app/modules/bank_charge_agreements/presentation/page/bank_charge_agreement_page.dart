@@ -87,14 +87,25 @@ class _BankChargeAgreementPageState extends State<BankChargeAgreementPage>
         items: state.items,
         loading: state.loading,
         avatarBuilder: (a) => '${a.id}',
+        // Células em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (a) => [
           a.agreement,
           'forms.bankChargeAgreement.bankAccountRow'
               .tr(args: [a.bankAccountDisplay]),
-          if (a.active == 'N') 'forms.bankChargeAgreement.inactiveRow'.tr(),
-          if (a.ourNumberNext != null)
-            'forms.bankChargeAgreement.ourNumberRow'
-                .tr(args: ['${a.ourNumberNext}']),
+          a.active == 'N' ? 'forms.bankChargeAgreement.inactiveRow'.tr() : '',
+          a.ourNumberNext != null
+              ? 'forms.bankChargeAgreement.ourNumberRow'
+                  .tr(args: ['${a.ourNumberNext}'])
+              : '',
+        ],
+        columns: [
+          SetesListColumn('forms.bankChargeAgreement.agreement'.tr()),
+          SetesListColumn('forms.bankChargeAgreement.bankAccount'.tr()),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+          SetesListColumn('forms.bankChargeAgreement.ourNumberNext'.tr(),
+              flex: 2),
         ],
         // Paginação: metadados do estado montam a barra da fábrica; filtro
         // novo volta à página 1; troca de tamanho recarrega na 1.
@@ -543,8 +554,15 @@ class _BankChargeAgreementFormViewState
     // Tabulação: Tab só nos campos editáveis na ordem declarada; lookup e
     // rádios ficam fora da sequência.
     var order = 0;
-    Widget field(Widget child) => FocusTraversalOrder(
+    Widget ordered(Widget child) => FocusTraversalOrder(
         order: NumericFocusOrder((++order).toDouble()), child: child);
+    // Grade responsiva (densidade, 2026-10-20): convênio, encargos e
+    // sequências em um quarto; conta em um terço; rádios, seção e
+    // instrução em linha inteira — no celular, um campo por linha.
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.small}) =>
+        SetesFormGridItem(size: size, child: ordered(child));
+    const full = SetesFieldSize.full;
 
     return SetesFormShell(
       title: widget.title,
@@ -557,214 +575,209 @@ class _BankChargeAgreementFormViewState
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // 1. Convênio + Conta corrente.
-            field(SetesTextField(
-              label: _label('agreement', 'forms.bankChargeAgreement.agreement'),
-              controller: _agreement,
-              focusNode: _focus['agreement'],
-              fieldKey: _keys['agreement'],
-              autofocus: true,
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validateAgreement(v),
-              inputFormatters: [LengthLimitingTextInputFormatter(30)],
-            )),
-            const SizedBox(height: 16),
-            SetesLookupField(
-              label: _label('tb_bank_account_id', 'forms.bankChargeAgreement.bankAccount'),
-              display: _bankAccountDisplay,
-              onSearch: _pickBankAccount,
-              onClear: () => setState(() {
-                _bankAccountId = null;
-                _bankAccountDisplay = '';
-              }),
-            ),
-            const SizedBox(height: 16),
-            // 2. Ativa.
-            SetesRadioGroup<String>(
-              label: _label('active', 'forms.bankChargeAgreement.active'),
-              helperText: 'forms.bankChargeAgreement.activeHelper'.tr(),
-              value: _active,
-              options: [
-                SetesRadioOption(value: _flagYes, label: 'register.yes'.tr()),
-                SetesRadioOption(value: _flagNo, label: 'register.no'.tr()),
-              ],
-              onChanged: (value) => setState(() => _active = value ?? _flagYes),
-            ),
-            const SizedBox(height: 16),
-            // 3. Aceite do título.
-            SetesRadioGroup<String>(
-              label: _label('accept', 'forms.bankChargeAgreement.accept'),
-              value: _accept,
-              options: [
-                SetesRadioOption(value: _flagYes, label: 'register.yes'.tr()),
-                SetesRadioOption(value: _flagNo, label: 'register.no'.tr()),
-              ],
-              onChanged: (value) => setState(() => _accept = value ?? _flagNo),
-            ),
-            const SizedBox(height: 20),
-            // 4. Encargos.
-            _sectionHeader(context, 'forms.bankChargeAgreement.sectionCharges'.tr()),
-            const SizedBox(height: 8),
-            field(SetesTextField(
-              label: _label('aliq_interest', 'forms.bankChargeAgreement.aliqInterest'),
-              controller: _aliqInterest,
-              focusNode: _focus['aliqInterest'],
-              fieldKey: _keys['aliqInterest'],
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validatePercent(
-                  'aliq_interest', 'forms.bankChargeAgreement.aliqInterest', v),
-              inputFormatters: _decimalFormatters,
-            )),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('aliq_late', 'forms.bankChargeAgreement.aliqLate'),
-                    controller: _aliqLate,
-                    focusNode: _focus['aliqLate'],
-                    fieldKey: _keys['aliqLate'],
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validatePercent(
-                        'aliq_late', 'forms.bankChargeAgreement.aliqLate', v),
-                    inputFormatters: _decimalFormatters,
-                  )),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('value_late_min', 'forms.bankChargeAgreement.valueLateMin'),
-                    controller: _valueLateMin,
-                    focusNode: _focus['valueLateMin'],
-                    fieldKey: _keys['valueLateMin'],
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validateMoney(
-                        'value_late_min', 'forms.bankChargeAgreement.valueLateMin', v),
-                    inputFormatters: _decimalFormatters,
-                  )),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('aliq_fine', 'forms.bankChargeAgreement.aliqFine'),
-                    controller: _aliqFine,
-                    focusNode: _focus['aliqFine'],
-                    fieldKey: _keys['aliqFine'],
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validatePercent(
-                        'aliq_fine', 'forms.bankChargeAgreement.aliqFine', v),
-                    inputFormatters: _decimalFormatters,
-                  )),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: field(SetesTextField(
-                    label: _label('value_fine', 'forms.bankChargeAgreement.valueFine'),
-                    controller: _valueFine,
-                    focusNode: _focus['valueFine'],
-                    fieldKey: _keys['valueFine'],
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => _validateMoney(
-                        'value_fine', 'forms.bankChargeAgreement.valueFine', v),
-                    inputFormatters: _decimalFormatters,
-                  )),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('aliq_discount', 'forms.bankChargeAgreement.aliqDiscount'),
-              controller: _aliqDiscount,
-              focusNode: _focus['aliqDiscount'],
-              fieldKey: _keys['aliqDiscount'],
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validatePercent(
-                  'aliq_discount', 'forms.bankChargeAgreement.aliqDiscount', v),
-              inputFormatters: _decimalFormatters,
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('value_rate', 'forms.bankChargeAgreement.valueRate'),
-              controller: _valueRate,
-              focusNode: _focus['valueRate'],
-              fieldKey: _keys['valueRate'],
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validateMoney(
-                  'value_rate', 'forms.bankChargeAgreement.valueRate', v),
-              inputFormatters: _decimalFormatters,
-            )),
-            const SizedBox(height: 20),
-            // 5. Instrução.
-            field(SetesTextField(
-              label: _label('instruction', 'forms.bankChargeAgreement.instruction'),
-              hint: 'forms.bankChargeAgreement.instructionHint'.tr(),
-              controller: _instruction,
-              focusNode: _focus['instruction'],
-              fieldKey: _keys['instruction'],
-              maxLines: 3,
-              textInputAction: TextInputAction.next,
-              validator: (v) => _validateInstruction(v),
-              inputFormatters: [LengthLimitingTextInputFormatter(500)],
-            )),
-            const SizedBox(height: 16),
-            // 6. Protesto (revela "dias para protesto" só quando marcado).
-            SetesRadioGroup<String>(
-              label: _label('protest', 'forms.bankChargeAgreement.protest'),
-              value: _protest,
-              options: [
-                SetesRadioOption(value: _flagYes, label: 'register.yes'.tr()),
-                SetesRadioOption(value: _flagNo, label: 'register.no'.tr()),
-              ],
-              onChanged: (value) => setState(() {
-                _protest = value ?? _flagNo;
-                if (_protest == _flagNo) _dayProtest.clear();
-              }),
-            ),
-            if (_protest == _flagYes) ...[
-              const SizedBox(height: 16),
+            SetesFormGrid(items: [
+              // 1. Convênio + Conta corrente.
               field(SetesTextField(
-                label: _label('day_protest', 'forms.bankChargeAgreement.dayProtest'),
-                controller: _dayProtest,
-                focusNode: _focus['dayProtest'],
-                fieldKey: _keys['dayProtest'],
-                keyboardType: TextInputType.number,
+                label: _label('agreement', 'forms.bankChargeAgreement.agreement'),
+                controller: _agreement,
+                focusNode: _focus['agreement'],
+                fieldKey: _keys['agreement'],
+                autofocus: true,
                 textInputAction: TextInputAction.next,
-                validator: (v) => _validateDayProtest(v),
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(4),
-                ],
+                validator: (v) => _validateAgreement(v),
+                inputFormatters: [LengthLimitingTextInputFormatter(30)],
               )),
-            ],
-            const SizedBox(height: 16),
-            // 7. Nosso número — próxima sequência.
-            field(SetesTextField(
-              label: _label('our_number_next', 'forms.bankChargeAgreement.ourNumberNext'),
-              controller: _ourNumberNext,
-              focusNode: _focus['ourNumberNext'],
-              fieldKey: _keys['ourNumberNext'],
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              validator: (v) => _validateOurNumberNext(v),
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(9),
-              ],
-            )),
-            _helper(context, 'forms.bankChargeAgreement.ourNumberNextHelper'.tr()),
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesLookupField(
+                  label: _label('tb_bank_account_id', 'forms.bankChargeAgreement.bankAccount'),
+                  display: _bankAccountDisplay,
+                  onSearch: _pickBankAccount,
+                  onClear: () => setState(() {
+                    _bankAccountId = null;
+                    _bankAccountDisplay = '';
+                  }),
+                ),
+              ),
+              // 2. Ativa.
+              SetesFormGridItem(
+                size: full,
+                child: SetesRadioGroup<String>(
+                  label: _label('active', 'forms.bankChargeAgreement.active'),
+                  helperText: 'forms.bankChargeAgreement.activeHelper'.tr(),
+                  value: _active,
+                  options: [
+                    SetesRadioOption(value: _flagYes, label: 'register.yes'.tr()),
+                    SetesRadioOption(value: _flagNo, label: 'register.no'.tr()),
+                  ],
+                  onChanged: (value) => setState(() => _active = value ?? _flagYes),
+                ),
+              ),
+              // 3. Aceite do título.
+              SetesFormGridItem(
+                size: full,
+                child: SetesRadioGroup<String>(
+                  label: _label('accept', 'forms.bankChargeAgreement.accept'),
+                  value: _accept,
+                  options: [
+                    SetesRadioOption(value: _flagYes, label: 'register.yes'.tr()),
+                    SetesRadioOption(value: _flagNo, label: 'register.no'.tr()),
+                  ],
+                  onChanged: (value) => setState(() => _accept = value ?? _flagNo),
+                ),
+              ),
+              // 4. Encargos.
+              SetesFormGridItem(
+                size: full,
+                child: _sectionHeader(
+                    context, 'forms.bankChargeAgreement.sectionCharges'.tr()),
+              ),
+              field(SetesTextField(
+                label: _label('aliq_interest', 'forms.bankChargeAgreement.aliqInterest'),
+                controller: _aliqInterest,
+                focusNode: _focus['aliqInterest'],
+                fieldKey: _keys['aliqInterest'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validatePercent(
+                    'aliq_interest', 'forms.bankChargeAgreement.aliqInterest', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              field(SetesTextField(
+                label: _label('aliq_late', 'forms.bankChargeAgreement.aliqLate'),
+                controller: _aliqLate,
+                focusNode: _focus['aliqLate'],
+                fieldKey: _keys['aliqLate'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validatePercent(
+                    'aliq_late', 'forms.bankChargeAgreement.aliqLate', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              field(SetesTextField(
+                label: _label('value_late_min', 'forms.bankChargeAgreement.valueLateMin'),
+                controller: _valueLateMin,
+                focusNode: _focus['valueLateMin'],
+                fieldKey: _keys['valueLateMin'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateMoney(
+                    'value_late_min', 'forms.bankChargeAgreement.valueLateMin', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              field(SetesTextField(
+                label: _label('aliq_fine', 'forms.bankChargeAgreement.aliqFine'),
+                controller: _aliqFine,
+                focusNode: _focus['aliqFine'],
+                fieldKey: _keys['aliqFine'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validatePercent(
+                    'aliq_fine', 'forms.bankChargeAgreement.aliqFine', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              field(SetesTextField(
+                label: _label('value_fine', 'forms.bankChargeAgreement.valueFine'),
+                controller: _valueFine,
+                focusNode: _focus['valueFine'],
+                fieldKey: _keys['valueFine'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateMoney(
+                    'value_fine', 'forms.bankChargeAgreement.valueFine', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              field(SetesTextField(
+                label: _label('aliq_discount', 'forms.bankChargeAgreement.aliqDiscount'),
+                controller: _aliqDiscount,
+                focusNode: _focus['aliqDiscount'],
+                fieldKey: _keys['aliqDiscount'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validatePercent(
+                    'aliq_discount', 'forms.bankChargeAgreement.aliqDiscount', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              field(SetesTextField(
+                label: _label('value_rate', 'forms.bankChargeAgreement.valueRate'),
+                controller: _valueRate,
+                focusNode: _focus['valueRate'],
+                fieldKey: _keys['valueRate'],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateMoney(
+                    'value_rate', 'forms.bankChargeAgreement.valueRate', v),
+                inputFormatters: _decimalFormatters,
+              )),
+              // 5. Instrução.
+              field(SetesTextField(
+                label: _label('instruction', 'forms.bankChargeAgreement.instruction'),
+                hint: 'forms.bankChargeAgreement.instructionHint'.tr(),
+                controller: _instruction,
+                focusNode: _focus['instruction'],
+                fieldKey: _keys['instruction'],
+                maxLines: 3,
+                textInputAction: TextInputAction.next,
+                validator: (v) => _validateInstruction(v),
+                inputFormatters: [LengthLimitingTextInputFormatter(500)],
+              ), size: full),
+              // 6. Protesto (revela "dias para protesto" só quando marcado).
+              SetesFormGridItem(
+                size: full,
+                child: SetesRadioGroup<String>(
+                  label: _label('protest', 'forms.bankChargeAgreement.protest'),
+                  value: _protest,
+                  options: [
+                    SetesRadioOption(value: _flagYes, label: 'register.yes'.tr()),
+                    SetesRadioOption(value: _flagNo, label: 'register.no'.tr()),
+                  ],
+                  onChanged: (value) => setState(() {
+                    _protest = value ?? _flagNo;
+                    if (_protest == _flagNo) _dayProtest.clear();
+                  }),
+                ),
+              ),
+              if (_protest == _flagYes)
+                field(SetesTextField(
+                  label: _label('day_protest', 'forms.bankChargeAgreement.dayProtest'),
+                  controller: _dayProtest,
+                  focusNode: _focus['dayProtest'],
+                  fieldKey: _keys['dayProtest'],
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => _validateDayProtest(v),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(4),
+                  ],
+                )),
+              // 7. Nosso número — próxima sequência (o texto de ajuda fica
+              // no MESMO item, logo abaixo do campo).
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ordered(SetesTextField(
+                      label: _label('our_number_next', 'forms.bankChargeAgreement.ourNumberNext'),
+                      controller: _ourNumberNext,
+                      focusNode: _focus['ourNumberNext'],
+                      fieldKey: _keys['ourNumberNext'],
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      validator: (v) => _validateOurNumberNext(v),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(9),
+                      ],
+                    )),
+                    _helper(context,
+                        'forms.bankChargeAgreement.ourNumberNextHelper'.tr()),
+                  ],
+                ),
+              ),
+            ]),
           ],
         ),
       ),

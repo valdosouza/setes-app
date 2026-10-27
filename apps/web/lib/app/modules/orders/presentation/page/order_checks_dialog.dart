@@ -525,50 +525,51 @@ class _CheckItemDialogState extends State<_CheckItemDialog> {
         title: SetesText(_editing
             ? 'forms.order.editCheck'.tr()
             : 'forms.order.addCheck'.tr()),
+        // Grade responsiva (densidade, 2026-10-20): 7 campos → dialog mais
+        // largo; banco em meia linha, códigos/valor/data em um terço,
+        // emitente na linha dele (as linhas lado a lado viraram a grade).
         content: SizedBox(
-          width: 460,
+          width: 640,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SetesLookupField(
+            child: SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesLookupField(
                   label: 'forms.order.checkBank'.tr(),
                   display: _bankLabel,
                   onSearch: _pickBank,
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SetesTextField(
-                        label: 'forms.order.checkAgency'.tr(),
-                        controller: _agency,
-                        focusNode: _agencyFocus,
-                        fieldKey: _agencyKey,
-                        autofocus: true,
-                        textInputAction: TextInputAction.next,
-                        validator: (value) => _validateText(
-                            value, 'forms.order.checkAgency', 10),
-                        onChanged: (_) => _revalidateIfMarked(_agencyKey),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SetesTextField(
-                        label: 'forms.order.checkAccount'.tr(),
-                        controller: _account,
-                        focusNode: _accountFocus,
-                        fieldKey: _accountKey,
-                        textInputAction: TextInputAction.next,
-                        validator: (value) => _validateText(
-                            value, 'forms.order.checkAccount', 15),
-                        onChanged: (_) => _revalidateIfMarked(_accountKey),
-                      ),
-                    ),
-                  ],
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.checkAgency'.tr(),
+                  controller: _agency,
+                  focusNode: _agencyFocus,
+                  fieldKey: _agencyKey,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) =>
+                      _validateText(value, 'forms.order.checkAgency', 10),
+                  onChanged: (_) => _revalidateIfMarked(_agencyKey),
                 ),
-                const SizedBox(height: 12),
-                SetesTextField(
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.checkAccount'.tr(),
+                  controller: _account,
+                  focusNode: _accountFocus,
+                  fieldKey: _accountKey,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) =>
+                      _validateText(value, 'forms.order.checkAccount', 15),
+                  onChanged: (_) => _revalidateIfMarked(_accountKey),
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
                   label: 'forms.order.checkNumber'.tr(),
                   controller: _number,
                   focusNode: _numberFocus,
@@ -578,8 +579,9 @@ class _CheckItemDialogState extends State<_CheckItemDialog> {
                       _validateText(value, 'forms.order.checkNumber', 20),
                   onChanged: (_) => _revalidateIfMarked(_numberKey),
                 ),
-                const SizedBox(height: 12),
-                SetesTextField(
+              ),
+              SetesFormGridItem(
+                child: SetesTextField(
                   label: 'forms.order.checkIssuer'.tr(),
                   controller: _issuer,
                   focusNode: _issuerFocus,
@@ -589,43 +591,41 @@ class _CheckItemDialogState extends State<_CheckItemDialog> {
                       _validateText(value, 'forms.order.checkIssuer', 100),
                   onChanged: (_) => _revalidateIfMarked(_issuerKey),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SetesTextField(
-                        label: 'forms.order.checkValue'.tr(),
-                        controller: _value,
-                        focusNode: _valueFocus,
-                        fieldKey: _valueKey,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        textInputAction: TextInputAction.next,
-                        validator: (value) => _validateValue(value)?.tr(),
-                        onChanged: (_) => _revalidateIfMarked(_valueKey),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SetesTextField(
-                        label: 'forms.order.checkDate'.tr(),
-                        hint: 'register.dateHint'.tr(),
-                        controller: _dtCheck,
-                        focusNode: _dtCheckFocus,
-                        fieldKey: _dtCheckKey,
-                        keyboardType: TextInputType.datetime,
-                        textInputAction: TextInputAction.done,
-                        suffixIcon: Icons.calendar_today_outlined,
-                        onSuffixPressed: _pickDate,
-                        validator: (value) => _validateDate(value)?.tr(),
-                        onChanged: (_) => _revalidateIfMarked(_dtCheckKey),
-                        onSubmitted: (_) => _confirm(),
-                      ),
-                    ),
-                  ],
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.checkValue'.tr(),
+                  controller: _value,
+                  focusNode: _valueFocus,
+                  fieldKey: _valueKey,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  validator: (value) => _validateValue(value)?.tr(),
+                  onChanged: (_) => _revalidateIfMarked(_valueKey),
                 ),
-                const SizedBox(height: 12),
-                SetesRadioGroup<String>(
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.small,
+                child: SetesTextField(
+                  label: 'forms.order.checkDate'.tr(),
+                  hint: 'register.dateHint'.tr(),
+                  controller: _dtCheck,
+                  focusNode: _dtCheckFocus,
+                  fieldKey: _dtCheckKey,
+                  keyboardType: TextInputType.datetime,
+                  textInputAction: TextInputAction.done,
+                  suffixIcon: Icons.calendar_today_outlined,
+                  onSuffixPressed: _pickDate,
+                  validator: (value) => _validateDate(value)?.tr(),
+                  onChanged: (_) => _revalidateIfMarked(_dtCheckKey),
+                  onSubmitted: (_) => _confirm(),
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: SetesRadioGroup<String>(
                   label: 'forms.order.checkKindLabel'.tr(),
                   value: _kind,
                   options: [
@@ -639,8 +639,8 @@ class _CheckItemDialogState extends State<_CheckItemDialog> {
                   onChanged: (kind) =>
                       setState(() => _kind = kind ?? OrderCheckKind.own),
                 ),
-              ],
-            ),
+              ),
+            ]),
           ),
         ),
         actions: [

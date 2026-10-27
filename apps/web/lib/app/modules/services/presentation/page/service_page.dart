@@ -93,6 +93,12 @@ class _ServicePageState extends State<ServicePage> with FieldConfigLoader {
               ? 'forms.services.activeRow'.tr()
               : 'forms.services.inactiveRow'.tr(),
         ],
+        columns: [
+          SetesListColumn('forms.services.description'.tr()),
+          SetesListColumn('forms.services.identifier'.tr()),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         page: state.page,
         pageSize: state.pageSize,
         total: state.total,
@@ -707,94 +713,127 @@ class _ServiceFormViewState extends State<_ServiceFormView>
   Widget _buildMainTab() {
     // Tabulação: Tab só nos campos editáveis na ordem declarada; lookups
     // e radios ficam fora da sequência.
+    // Grade responsiva (densidade, 2026-10-20): identificador e listas de
+    // apoio em um terço, descrição em meia linha; radios e observação na
+    // linha inteira.
     var order = 0;
-    Widget field(Widget child) => FocusTraversalOrder(
-        order: NumericFocusOrder((++order).toDouble()), child: child);
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(
+          size: size,
+          child: FocusTraversalOrder(
+              order: NumericFocusOrder((++order).toDouble()), child: child),
+        );
+    const medium = SetesFieldSize.medium;
+    const full = SetesFieldSize.full;
 
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          field(SetesTextField(
-            label: _label('identifier', 'forms.services.identifier'),
-            hint: 'forms.services.identifierHint'.tr(),
-            controller: _identifier,
-            focusNode: _focus['identifier'],
-            fieldKey: _keys['identifier'],
-            autofocus: true,
-            textInputAction: TextInputAction.next,
-            validator: (v) => _validateOptionalText(
-                'identifier', 'forms.services.identifier', v),
-            inputFormatters: _formatters(
-                'identifier', LengthLimitingTextInputFormatter(50)),
-          )),
-          const SizedBox(height: 16),
-          field(SetesTextField(
-            label: _label('description', 'forms.services.description'),
-            controller: _description,
-            focusNode: _focus['description'],
-            fieldKey: _keys['description'],
-            textInputAction: TextInputAction.next,
-            validator: (v) => _validateRequiredText(
-                'description', 'forms.services.description', v),
-            inputFormatters: _formatters(
-                'description', LengthLimitingTextInputFormatter(100)),
-          )),
-          const SizedBox(height: 16),
-          SetesLookupField(
-            label: _label('tb_category_id', 'forms.services.category'),
-            display: _categoryDisplay,
-            onSearch: _pickCategory,
-          ),
-          const SizedBox(height: 16),
-          SetesLookupField(
-            label: _label(
-                'tb_financial_plans_id', 'forms.services.financialPlan'),
-            display: _financialPlansDisplay,
-            onSearch: _pickFinancialPlan,
-            onClear: () => setState(() {
-              _financialPlansId = null;
-              _financialPlansDisplay = '';
-            }),
-          ),
-          const SizedBox(height: 16),
-          SetesLookupField(
-            label: _label(
-                'tb_service_tax_rule_id', 'forms.services.serviceTaxRule'),
-            display: _serviceTaxRuleDisplay,
-            onSearch: _pickServiceTaxRule,
-            onClear: () => setState(() {
-              _serviceTaxRuleId = null;
-              _serviceTaxRuleDisplay = '';
-            }),
-          ),
-          const SizedBox(height: 16),
-          _snRadio('active', 'forms.services.active', _active,
-              (v) => setState(() => _active = v)),
-          const SizedBox(height: 16),
-          _snRadio('promotion', 'forms.services.promotion', _promotion,
-              (v) => setState(() => _promotion = v)),
-          const SizedBox(height: 16),
-          _snRadio('highlights', 'forms.services.highlights', _highlights,
-              (v) => setState(() => _highlights = v)),
-          const SizedBox(height: 16),
-          _snRadio('published', 'forms.services.published', _published,
-              (v) => setState(() => _published = v)),
-          const SizedBox(height: 16),
-          field(SetesTextField(
-            label: _label('note', 'forms.services.note'),
-            controller: _note,
-            focusNode: _focus['note'],
-            fieldKey: _keys['note'],
-            maxLines: 4,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            validator: (v) =>
-                _validateOptionalText('note', 'forms.services.note', v),
-            inputFormatters: _formatters(
-                'note', LengthLimitingTextInputFormatter(4000)),
-          )),
+          SetesFormGrid(items: [
+            field(SetesTextField(
+              label: _label('identifier', 'forms.services.identifier'),
+              hint: 'forms.services.identifierHint'.tr(),
+              controller: _identifier,
+              focusNode: _focus['identifier'],
+              fieldKey: _keys['identifier'],
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              validator: (v) => _validateOptionalText(
+                  'identifier', 'forms.services.identifier', v),
+              inputFormatters: _formatters(
+                  'identifier', LengthLimitingTextInputFormatter(50)),
+            ), size: medium),
+            field(SetesTextField(
+              label: _label('description', 'forms.services.description'),
+              controller: _description,
+              focusNode: _focus['description'],
+              fieldKey: _keys['description'],
+              textInputAction: TextInputAction.next,
+              validator: (v) => _validateRequiredText(
+                  'description', 'forms.services.description', v),
+              inputFormatters: _formatters(
+                  'description', LengthLimitingTextInputFormatter(100)),
+            )),
+            SetesFormGridItem(
+              size: medium,
+              child: SetesLookupField(
+                label: _label('tb_category_id', 'forms.services.category'),
+                display: _categoryDisplay,
+                onSearch: _pickCategory,
+              ),
+            ),
+            SetesFormGridItem(
+              size: medium,
+              child: SetesLookupField(
+                label: _label(
+                    'tb_financial_plans_id', 'forms.services.financialPlan'),
+                display: _financialPlansDisplay,
+                onSearch: _pickFinancialPlan,
+                onClear: () => setState(() {
+                  _financialPlansId = null;
+                  _financialPlansDisplay = '';
+                }),
+              ),
+            ),
+            SetesFormGridItem(
+              size: medium,
+              child: SetesLookupField(
+                label: _label(
+                    'tb_service_tax_rule_id', 'forms.services.serviceTaxRule'),
+                display: _serviceTaxRuleDisplay,
+                onSearch: _pickServiceTaxRule,
+                onClear: () => setState(() {
+                  _serviceTaxRuleId = null;
+                  _serviceTaxRuleDisplay = '';
+                }),
+              ),
+            ),
+            SetesFormGridItem(
+              size: full,
+              child: _snRadio('active', 'forms.services.active', _active,
+                  (v) => setState(() => _active = v)),
+            ),
+            SetesFormGridItem(
+              size: full,
+              child: _snRadio(
+                  'promotion',
+                  'forms.services.promotion',
+                  _promotion,
+                  (v) => setState(() => _promotion = v)),
+            ),
+            SetesFormGridItem(
+              size: full,
+              child: _snRadio(
+                  'highlights',
+                  'forms.services.highlights',
+                  _highlights,
+                  (v) => setState(() => _highlights = v)),
+            ),
+            SetesFormGridItem(
+              size: full,
+              child: _snRadio(
+                  'published',
+                  'forms.services.published',
+                  _published,
+                  (v) => setState(() => _published = v)),
+            ),
+            field(SetesTextField(
+              label: _label('note', 'forms.services.note'),
+              controller: _note,
+              focusNode: _focus['note'],
+              fieldKey: _keys['note'],
+              maxLines: 4,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              validator: (v) =>
+                  _validateOptionalText('note', 'forms.services.note', v),
+              inputFormatters: _formatters(
+                  'note', LengthLimitingTextInputFormatter(4000)),
+            ), size: full),
+          ]),
         ],
       ),
     );
@@ -887,82 +926,121 @@ class _ServiceFormViewState extends State<_ServiceFormView>
     final validity = _classificationCode == null
         ? null
         : ibscbsValidity(_classificationValidFrom, _classificationValidUntil);
+    // Grade responsiva (densidade, 2026-10-20): listas de apoio em um terço
+    // (cada uma com o selo/vigência embaixo), CST derivado em um quarto;
+    // os textos de ajuda na linha inteira.
+    const medium = SetesFieldSize.medium;
+    const full = SetesFieldSize.full;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline,
-                size: 18, color: theme.colorScheme.primary),
-            const SizedBox(width: 8),
-            Flexible(
-              child: SetesText('forms.services.ibscbsHelp'.tr(),
-                  style: theme.textTheme.bodySmall),
+        SetesFormGrid(items: [
+          SetesFormGridItem(
+            size: full,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline,
+                    size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: SetesText('forms.services.ibscbsHelp'.tr(),
+                      style: theme.textTheme.bodySmall),
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SetesLookupField(
-          label: _label('nbs', 'forms.services.nbs'),
-          display: _nbsDisplay,
-          onSearch: _pickNbs,
-          onClear: () => setState(() {
-            _nbs = null;
-            _nbsDisplay = '';
-            _nbsAcceptedToday = null;
-          }),
-        ),
-        if (_nbs != null && _nbsAcceptedToday == false)
-          _notAcceptedSeal(theme, 'forms.services.ibscbsNbsNotAccepted'),
-        const SizedBox(height: 16),
-        SetesLookupField(
-          label: _label(
-              'classification_code', 'forms.services.ibscbsClassification'),
-          display: _classificationDisplay,
-          onSearch: _pickClassification,
-          onClear: () => setState(() {
-            _classificationCode = null;
-            _classificationDisplay = '';
-            _classificationValidFrom = null;
-            _classificationValidUntil = null;
-            _classificationAcceptedToday = null;
-            _cst.clear();
-          }),
-        ),
-        if (validity != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 12),
-            child: SetesText(validity.key.tr(args: validity.args),
+          ),
+          SetesFormGridItem(
+            size: medium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SetesLookupField(
+                  label: _label('nbs', 'forms.services.nbs'),
+                  display: _nbsDisplay,
+                  onSearch: _pickNbs,
+                  onClear: () => setState(() {
+                    _nbs = null;
+                    _nbsDisplay = '';
+                    _nbsAcceptedToday = null;
+                  }),
+                ),
+                if (_nbs != null && _nbsAcceptedToday == false)
+                  _notAcceptedSeal(
+                      theme, 'forms.services.ibscbsNbsNotAccepted'),
+              ],
+            ),
+          ),
+          SetesFormGridItem(
+            size: medium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SetesLookupField(
+                  label: _label('classification_code',
+                      'forms.services.ibscbsClassification'),
+                  display: _classificationDisplay,
+                  onSearch: _pickClassification,
+                  onClear: () => setState(() {
+                    _classificationCode = null;
+                    _classificationDisplay = '';
+                    _classificationValidFrom = null;
+                    _classificationValidUntil = null;
+                    _classificationAcceptedToday = null;
+                    _cst.clear();
+                  }),
+                ),
+                if (validity != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 12),
+                    child: SetesText(validity.key.tr(args: validity.args),
+                        style: theme.textTheme.bodySmall),
+                  ),
+                // D-IB37: selo — o código gravado deixou de ser aceito na NFS-e
+                if (_classificationCode != null &&
+                    _classificationAcceptedToday == false)
+                  _notAcceptedSeal(theme, 'forms.services.ibscbsNotAccepted'),
+              ],
+            ),
+          ),
+          SetesFormGridItem(
+            size: SetesFieldSize.small,
+            child: SetesTextField(
+              label: 'forms.services.ibscbsCst'.tr(),
+              hint: 'forms.services.ibscbsCstHint'.tr(),
+              controller: _cst,
+              readOnly: true,
+            ),
+          ),
+          SetesFormGridItem(
+            size: medium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SetesLookupField(
+                  label: _label('place_indicator_code',
+                      'forms.services.ibscbsPlaceIndicator'),
+                  display: _placeIndicatorDisplay,
+                  onSearch: _pickPlaceIndicator,
+                  onClear: () => setState(() {
+                    _placeIndicatorCode = null;
+                    _placeIndicatorDisplay = '';
+                    _placeIndicatorAcceptedToday = null;
+                  }),
+                ),
+                if (_placeIndicatorCode != null &&
+                    _placeIndicatorAcceptedToday == false)
+                  _notAcceptedSeal(
+                      theme, 'forms.services.ibscbsPlaceIndicatorNotAccepted'),
+              ],
+            ),
+          ),
+          SetesFormGridItem(
+            size: full,
+            child: SetesText('forms.services.ibscbsPairHint'.tr(),
                 style: theme.textTheme.bodySmall),
           ),
-        // D-IB37: selo — o código gravado deixou de ser aceito na NFS-e
-        if (_classificationCode != null && _classificationAcceptedToday == false)
-          _notAcceptedSeal(theme, 'forms.services.ibscbsNotAccepted'),
-        const SizedBox(height: 16),
-        SetesTextField(
-          label: 'forms.services.ibscbsCst'.tr(),
-          hint: 'forms.services.ibscbsCstHint'.tr(),
-          controller: _cst,
-          readOnly: true,
-        ),
-        const SizedBox(height: 16),
-        SetesLookupField(
-          label: _label('place_indicator_code',
-              'forms.services.ibscbsPlaceIndicator'),
-          display: _placeIndicatorDisplay,
-          onSearch: _pickPlaceIndicator,
-          onClear: () => setState(() {
-            _placeIndicatorCode = null;
-            _placeIndicatorDisplay = '';
-            _placeIndicatorAcceptedToday = null;
-          }),
-        ),
-        if (_placeIndicatorCode != null && _placeIndicatorAcceptedToday == false)
-          _notAcceptedSeal(theme, 'forms.services.ibscbsPlaceIndicatorNotAccepted'),
-        const SizedBox(height: 8),
-        SetesText('forms.services.ibscbsPairHint'.tr(),
-            style: theme.textTheme.bodySmall),
+        ]),
       ],
     );
   }

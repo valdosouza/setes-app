@@ -82,12 +82,20 @@ class _InterfaceFieldsPageState extends State<InterfaceFieldsPage> {
         items: state.items,
         loading: state.loading,
         avatarBuilder: (i) => '${i.id}',
+        // Células em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (i) => [
           i.displayName,
-          if ((i.moduleNames ?? '').isNotEmpty) i.moduleNames!,
+          i.moduleNames ?? '',
           i.acquired
               ? 'forms.interfaceFields.acquired'.tr()
               : 'forms.interfaceFields.available'.tr(),
+        ],
+        columns: [
+          SetesListColumn('forms.interface.description'.tr()),
+          SetesListColumn('register.colModules'.tr(), flex: 2),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status, flex: 2),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1.
@@ -265,12 +273,13 @@ class _FieldConfigDialogState extends State<_FieldConfigDialog> {
     final field = widget.field;
     return AlertDialog(
       title: SetesText(field.fieldNameCamel),
+      // Grade responsiva (densidade, 2026-10-20): com 3 itens o dialog
+      // segue estreito (420) — a grade cai para um campo por linha.
       content: SizedBox(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SetesTextField(
+        child: SetesFormGrid(items: [
+          SetesFormGridItem(
+            child: SetesTextField(
               label: 'forms.interfaceFields.caption'.tr(),
               hint: 'forms.interfaceFields.captionHint'.tr(),
               controller: _caption,
@@ -279,8 +288,10 @@ class _FieldConfigDialogState extends State<_FieldConfigDialog> {
               fieldKey: _captionKey,
               validator: (_) => _validateCaption(),
             ),
-            const SizedBox(height: 16),
-            SetesTextField(
+          ),
+          SetesFormGridItem(
+            size: SetesFieldSize.small,
+            child: SetesTextField(
               label: 'forms.interfaceFields.mask'.tr(),
               hint: 'forms.interfaceFields.maskHint'.tr(),
               controller: _mask,
@@ -288,8 +299,10 @@ class _FieldConfigDialogState extends State<_FieldConfigDialog> {
               fieldKey: _maskKey,
               validator: (_) => _validateMask(),
             ),
-            const SizedBox(height: 8),
-            SetesCheckbox(
+          ),
+          SetesFormGridItem(
+            size: SetesFieldSize.full,
+            child: SetesCheckbox(
               label: field.requiredTech
                   ? 'forms.interfaceFields.requiredTech'.tr()
                   : 'forms.interfaceFields.required'.tr(),
@@ -298,8 +311,8 @@ class _FieldConfigDialogState extends State<_FieldConfigDialog> {
               onChanged: (checked) =>
                   setState(() => _required = checked ?? false),
             ),
-          ],
-        ),
+          ),
+        ]),
       ),
       actions: [
         SetesButton(

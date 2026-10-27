@@ -94,16 +94,28 @@ class _ServiceTaxRulePageState extends State<ServiceTaxRulePage>
         items: state.items,
         loading: state.loading,
         avatarBuilder: (r) => '${r.id}',
+        // Célula em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (r) => [
           r.serviceListDisplay,
           r.cityDisplay,
-          if (r.effectiveNationalCode != null)
-            'forms.serviceTaxRules.nationalCodeRow'
-                .tr(args: [r.effectiveNationalCode!]),
+          r.effectiveNationalCode != null
+              ? 'forms.serviceTaxRules.nationalCodeRow'
+                  .tr(args: [r.effectiveNationalCode!])
+              : '',
           'forms.serviceTaxRules.aliqRow'.tr(args: [_formatDecimal(r.aliq)]),
           r.active == 'S'
               ? 'forms.serviceTaxRules.activeRow'.tr()
               : 'forms.serviceTaxRules.inactiveRow'.tr(),
+        ],
+        columns: [
+          SetesListColumn('forms.serviceTaxRules.serviceList'.tr()),
+          SetesListColumn('forms.serviceTaxRules.city'.tr(), flex: 2),
+          SetesListColumn('forms.serviceTaxRules.nationalCode'.tr(), flex: 2),
+          SetesListColumn('forms.serviceTaxRules.aliq'.tr(),
+              kind: SetesColumnKind.number),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
         ],
         page: state.page,
         pageSize: state.pageSize,
@@ -679,9 +691,19 @@ class _ServiceTaxRuleFormViewState extends State<_ServiceTaxRuleFormView> {
   Widget build(BuildContext context) {
     // Tabulação: Tab só nos campos editáveis na ordem declarada; lookups e
     // radio ficam fora da sequência.
+    // Grade responsiva (densidade, 2026-10-20): estado/cidade e código
+    // nacional em um terço, item da LC 116 em meia linha (descrição longa),
+    // alíquota e código municipal em um quarto.
     var order = 0;
-    Widget field(Widget child) => FocusTraversalOrder(
-        order: NumericFocusOrder((++order).toDouble()), child: child);
+    SetesFormGridItem field(Widget child,
+            {SetesFieldSize size = SetesFieldSize.large}) =>
+        SetesFormGridItem(
+          size: size,
+          child: FocusTraversalOrder(
+              order: NumericFocusOrder((++order).toDouble()), child: child),
+        );
+    const small = SetesFieldSize.small;
+    const medium = SetesFieldSize.medium;
 
     return SetesFormShell(
       title: widget.title,
@@ -694,60 +716,74 @@ class _ServiceTaxRuleFormViewState extends State<_ServiceTaxRuleFormView> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            SetesLookupField(
-              label: 'forms.serviceTaxRules.state'.tr(),
-              display: _stateDisplay,
-              onSearch: _pickState,
-            ),
-            const SizedBox(height: 16),
-            SetesLookupField(
-              label: _label('tb_city_id', 'forms.serviceTaxRules.city'),
-              display: _cityDisplay,
-              onSearch: _pickCity,
-            ),
-            const SizedBox(height: 16),
-            SetesLookupField(
-              label: _label(
-                  'tb_service_list_id', 'forms.serviceTaxRules.serviceList'),
-              display: _serviceListDisplay,
-              onSearch: _pickServiceList,
-            ),
-            const SizedBox(height: 16),
-            ..._nationalCodeField(context),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label('aliq', 'forms.serviceTaxRules.aliq'),
-              controller: _aliq,
-              focusNode: _focus['aliq'],
-              fieldKey: _keys['aliq'],
-              autofocus: true,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.next,
-              validator: _validateAliq,
-            )),
-            const SizedBox(height: 16),
-            field(SetesTextField(
-              label: _label(
-                  'municipal_code', 'forms.serviceTaxRules.municipalCode'),
-              controller: _municipalCode,
-              focusNode: _focus['municipalCode'],
-              fieldKey: _keys['municipalCode'],
-              textInputAction: TextInputAction.done,
-              validator: _validateMunicipalCode,
-              inputFormatters: _formatters(
-                  'municipal_code', LengthLimitingTextInputFormatter(20)),
-            )),
-            const SizedBox(height: 16),
-            SetesRadioGroup<String>(
-              label: _label('active', 'forms.serviceTaxRules.active'),
-              value: _active,
-              options: [
-                SetesRadioOption(value: 'S', label: 'register.yes'.tr()),
-                SetesRadioOption(value: 'N', label: 'register.no'.tr()),
-              ],
-              onChanged: (v) => setState(() => _active = v ?? 'S'),
-            ),
+            SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: medium,
+                child: SetesLookupField(
+                  label: 'forms.serviceTaxRules.state'.tr(),
+                  display: _stateDisplay,
+                  onSearch: _pickState,
+                ),
+              ),
+              SetesFormGridItem(
+                size: medium,
+                child: SetesLookupField(
+                  label: _label('tb_city_id', 'forms.serviceTaxRules.city'),
+                  display: _cityDisplay,
+                  onSearch: _pickCity,
+                ),
+              ),
+              SetesFormGridItem(
+                child: SetesLookupField(
+                  label: _label('tb_service_list_id',
+                      'forms.serviceTaxRules.serviceList'),
+                  display: _serviceListDisplay,
+                  onSearch: _pickServiceList,
+                ),
+              ),
+              // Campo + textos de apoio dele (derivado / escolha) juntos.
+              SetesFormGridItem(
+                size: medium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _nationalCodeField(context),
+                ),
+              ),
+              field(SetesTextField(
+                label: _label('aliq', 'forms.serviceTaxRules.aliq'),
+                controller: _aliq,
+                focusNode: _focus['aliq'],
+                fieldKey: _keys['aliq'],
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: _validateAliq,
+              ), size: small),
+              field(SetesTextField(
+                label: _label(
+                    'municipal_code', 'forms.serviceTaxRules.municipalCode'),
+                controller: _municipalCode,
+                focusNode: _focus['municipalCode'],
+                fieldKey: _keys['municipalCode'],
+                textInputAction: TextInputAction.done,
+                validator: _validateMunicipalCode,
+                inputFormatters: _formatters(
+                    'municipal_code', LengthLimitingTextInputFormatter(20)),
+              ), size: small),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: SetesRadioGroup<String>(
+                  label: _label('active', 'forms.serviceTaxRules.active'),
+                  value: _active,
+                  options: [
+                    SetesRadioOption(value: 'S', label: 'register.yes'.tr()),
+                    SetesRadioOption(value: 'N', label: 'register.no'.tr()),
+                  ],
+                  onChanged: (v) => setState(() => _active = v ?? 'S'),
+                ),
+              ),
+            ]),
           ],
         ),
       ),

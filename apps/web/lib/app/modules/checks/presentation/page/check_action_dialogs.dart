@@ -158,22 +158,33 @@ class _DepositDialogState extends State<_DepositDialog> {
               SetesText('forms.checks.depositHint'
                   .tr(args: [widget.check.number])),
               const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.checks.dtRecord'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _dtRecord,
-                focusNode: _dtFocus,
-                fieldKey: _dtKey,
-                autofocus: true,
-                validator: (_) => _validateDate()?.tr(),
-              ),
-              const SizedBox(height: 12),
-              SetesLookupField(
-                label: 'forms.checks.bankAccount'.tr(),
-                display: _account == null ? '' : checkAccountLabel(_account!),
-                validatorMessage: 'register.required'.tr(),
-                onSearch: _pickAccount,
-              ),
+              // Grade responsiva (densidade, 2026-10-20): data em um quarto,
+              // conta (lista de apoio) em um terço — nesta largura de
+              // dialog (faixa compacta), um por linha.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.checks.dtRecord'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtRecord,
+                    focusNode: _dtFocus,
+                    fieldKey: _dtKey,
+                    autofocus: true,
+                    validator: (_) => _validateDate()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.checks.bankAccount'.tr(),
+                    display:
+                        _account == null ? '' : checkAccountLabel(_account!),
+                    validatorMessage: 'register.required'.tr(),
+                    onSearch: _pickAccount,
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -308,7 +319,9 @@ class _DiscountDialogState extends State<_DiscountDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: SetesText('forms.checks.discountTitle'.tr()),
         content: SizedBox(
-          width: 420,
+          // 4 campos: largura da faixa média da grade (densidade,
+          // 2026-10-20) — data + factoring e conta + taxa por linha.
+          width: 640,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,39 +329,53 @@ class _DiscountDialogState extends State<_DiscountDialog> {
               SetesText('forms.checks.discountHint'
                   .tr(args: [widget.check.number])),
               const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.checks.dtRecord'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _dtRecord,
-                focusNode: _dtFocus,
-                fieldKey: _dtKey,
-                autofocus: true,
-                validator: (_) => _validateDate()?.tr(),
-              ),
-              const SizedBox(height: 12),
-              SetesLookupField(
-                label: 'forms.checks.factoringEntity'.tr(),
-                display: _factoring?.name ?? '',
-                validatorMessage: 'register.required'.tr(),
-                onSearch: _pickFactoring,
-              ),
-              const SizedBox(height: 12),
-              SetesLookupField(
-                label: 'forms.checks.bankAccount'.tr(),
-                display: _account == null ? '' : checkAccountLabel(_account!),
-                validatorMessage: 'register.required'.tr(),
-                onSearch: _pickAccount,
-              ),
-              const SizedBox(height: 12),
-              SetesTextField(
-                label: 'forms.checks.feeValue'.tr(),
-                controller: _feeValue,
-                focusNode: _feeFocus,
-                fieldKey: _feeKey,
-                keyboardType: TextInputType.number,
-                validator: (_) => _validateFee()?.tr(),
-                onSubmitted: (_) => _confirm(),
-              ),
+              // Grade responsiva: data e taxa em um terço, listas de apoio
+              // em meia linha — no celular, um por linha.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.checks.dtRecord'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtRecord,
+                    focusNode: _dtFocus,
+                    fieldKey: _dtKey,
+                    autofocus: true,
+                    validator: (_) => _validateDate()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.checks.factoringEntity'.tr(),
+                    display: _factoring?.name ?? '',
+                    validatorMessage: 'register.required'.tr(),
+                    onSearch: _pickFactoring,
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.checks.bankAccount'.tr(),
+                    display:
+                        _account == null ? '' : checkAccountLabel(_account!),
+                    validatorMessage: 'register.required'.tr(),
+                    onSearch: _pickAccount,
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.checks.feeValue'.tr(),
+                    controller: _feeValue,
+                    focusNode: _feeFocus,
+                    fieldKey: _feeKey,
+                    keyboardType: TextInputType.number,
+                    validator: (_) => _validateFee()?.tr(),
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -446,22 +473,32 @@ class _ReturnRefundDialogState extends State<_ReturnRefundDialog> {
               SetesText('forms.checks.returnRefundHint'
                   .tr(args: [widget.check.number])),
               const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.checks.dtRecord'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _dtRecord,
-                focusNode: _dtFocus,
-                fieldKey: _dtKey,
-                autofocus: true,
-                validator: (_) => _validateDate()?.tr(),
-              ),
-              const SizedBox(height: 12),
-              SetesLookupField(
-                label: 'forms.checks.bankAccount'.tr(),
-                display: _account == null ? '' : checkAccountLabel(_account!),
-                validatorMessage: 'register.required'.tr(),
-                onSearch: _pickAccount,
-              ),
+              // Grade responsiva (densidade, 2026-10-20) — mesma do
+              // Depositar: data em um quarto, conta em um terço.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.checks.dtRecord'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtRecord,
+                    focusNode: _dtFocus,
+                    fieldKey: _dtKey,
+                    autofocus: true,
+                    validator: (_) => _validateDate()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.checks.bankAccount'.tr(),
+                    display:
+                        _account == null ? '' : checkAccountLabel(_account!),
+                    validatorMessage: 'register.required'.tr(),
+                    onSearch: _pickAccount,
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -666,22 +703,32 @@ class _PayDialogState extends State<_PayDialog> {
               SetesText('forms.checks.payHint'
                   .tr(args: [widget.check.number, setesMoney(widget.check.value)])),
               const SizedBox(height: 16),
-              SetesLookupField(
-                label: 'forms.checks.openPayable'.tr(),
-                display: _payable == null ? '' : _payableLabel(_payable!),
-                validatorMessage: 'register.required'.tr(),
-                onSearch: _pickPayable,
-              ),
-              const SizedBox(height: 12),
-              SetesTextField(
-                label: 'forms.checks.dtRecord'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _dtRecord,
-                focusNode: _dtFocus,
-                fieldKey: _dtKey,
-                validator: (_) => _validateDate()?.tr(),
-                onSubmitted: (_) => _confirm(),
-              ),
+              // Grade responsiva (densidade, 2026-10-20): título a pagar
+              // (lista de apoio) em um terço, data em um quarto — nesta
+              // largura de dialog (faixa compacta), um por linha.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.checks.openPayable'.tr(),
+                    display: _payable == null ? '' : _payableLabel(_payable!),
+                    validatorMessage: 'register.required'.tr(),
+                    onSearch: _pickPayable,
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.checks.dtRecord'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtRecord,
+                    focusNode: _dtFocus,
+                    fieldKey: _dtKey,
+                    validator: (_) => _validateDate()?.tr(),
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),
@@ -789,24 +836,33 @@ class _ReturnDialogState extends State<_ReturnDialog> {
               SetesText('forms.checks.returnConfirm'
                   .tr(args: [widget.check.number, widget.check.entityName ?? ''])),
               const SizedBox(height: 16),
-              SetesTextField(
-                label: 'forms.checks.dtRecord'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _dtRecord,
-                focusNode: _dtFocus,
-                fieldKey: _dtKey,
-                autofocus: true,
-                validator: (_) => _validateDate()?.tr(),
-              ),
-              const SizedBox(height: 12),
-              SetesTextField(
-                label: 'forms.checks.note'.tr(),
-                controller: _note,
-                focusNode: _noteFocus,
-                fieldKey: _noteKey,
-                validator: (_) => _validateNote()?.tr(),
-                onSubmitted: (_) => _confirm(),
-              ),
+              // Grade responsiva (densidade, 2026-10-20): data em um quarto,
+              // observação em linha inteira.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.checks.dtRecord'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtRecord,
+                    focusNode: _dtFocus,
+                    fieldKey: _dtKey,
+                    autofocus: true,
+                    validator: (_) => _validateDate()?.tr(),
+                  ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.full,
+                  child: SetesTextField(
+                    label: 'forms.checks.note'.tr(),
+                    controller: _note,
+                    focusNode: _noteFocus,
+                    fieldKey: _noteKey,
+                    validator: (_) => _validateNote()?.tr(),
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),

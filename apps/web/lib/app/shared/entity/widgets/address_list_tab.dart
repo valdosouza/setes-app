@@ -292,7 +292,9 @@ class _AddressDialogState extends State<_AddressDialog> {
   @override
   Widget build(BuildContext context) => Dialog(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+          // 640 (era 520): a grade do miolo entra na faixa média — dois
+          // campos médios ou três pequenos por linha.
+          constraints: const BoxConstraints(maxWidth: 640, maxHeight: 680),
           child: Form(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -320,75 +322,101 @@ class _AddressDialogState extends State<_AddressDialog> {
                     shrinkWrap: true,
                     padding: const EdgeInsets.all(16),
                     children: [
-                      SetesTextField(
-                        label: 'forms.address.kind'.tr(),
-                        controller: _kind,
-                        focusNode: _kindFocus,
-                        fieldKey: _kindKey,
-                        autofocus: true,
-                        textInputAction: TextInputAction.next,
-                        validator: kindValidator(widget.takenKinds),
-                      ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.address.street'.tr(),
-                        controller: _street,
-                        focusNode: _streetFocus,
-                        fieldKey: _streetKey,
-                        textInputAction: TextInputAction.next,
-                        validator: _validateRequired,
-                      ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.address.nmbr'.tr(),
-                        controller: _nmbr,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.address.complement'.tr(),
-                        controller: _complement,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.address.neighborhood'.tr(),
-                        controller: _neighborhood,
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
-                        label: 'forms.address.zipCode'.tr(),
-                        controller: _zipCode,
-                        textInputAction: TextInputAction.done,
-                      ),
-                      const SizedBox(height: 16),
-                      SetesLookupField(
-                        label: 'forms.address.country'.tr(),
-                        display: _countryName,
-                        onSearch: _pickCountry,
-                        validatorMessage: 'register.required'.tr(),
-                      ),
-                      const SizedBox(height: 16),
-                      SetesLookupField(
-                        label: 'forms.address.state'.tr(),
-                        display: _stateName,
-                        onSearch: _pickState,
-                        validatorMessage: 'register.required'.tr(),
-                      ),
-                      const SizedBox(height: 16),
-                      SetesLookupField(
-                        label: 'forms.address.city'.tr(),
-                        display: _cityName,
-                        onSearch: _pickCity,
-                        validatorMessage: 'register.required'.tr(),
-                      ),
-                      const SizedBox(height: 8),
-                      SetesCheckbox(
-                        label: 'forms.address.main'.tr(),
-                        value: _main,
-                        onChanged: (v) => setState(() => _main = v ?? false),
-                      ),
+                      // Grade responsiva (densidade, 2026-10-20): número e
+                      // CEP em um terço, logradouro na linha inteira, demais
+                      // textos e listas de apoio em meia linha.
+                      SetesFormGrid(items: [
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesTextField(
+                            label: 'forms.address.kind'.tr(),
+                            controller: _kind,
+                            focusNode: _kindFocus,
+                            fieldKey: _kindKey,
+                            autofocus: true,
+                            textInputAction: TextInputAction.next,
+                            validator: kindValidator(widget.takenKinds),
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          child: SetesTextField(
+                            label: 'forms.address.street'.tr(),
+                            controller: _street,
+                            focusNode: _streetFocus,
+                            fieldKey: _streetKey,
+                            textInputAction: TextInputAction.next,
+                            validator: _validateRequired,
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: SetesTextField(
+                            label: 'forms.address.nmbr'.tr(),
+                            controller: _nmbr,
+                            textInputAction: TextInputAction.next,
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesTextField(
+                            label: 'forms.address.complement'.tr(),
+                            controller: _complement,
+                            textInputAction: TextInputAction.next,
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesTextField(
+                            label: 'forms.address.neighborhood'.tr(),
+                            controller: _neighborhood,
+                            textInputAction: TextInputAction.next,
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.small,
+                          child: SetesTextField(
+                            label: 'forms.address.zipCode'.tr(),
+                            controller: _zipCode,
+                            textInputAction: TextInputAction.done,
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesLookupField(
+                            label: 'forms.address.country'.tr(),
+                            display: _countryName,
+                            onSearch: _pickCountry,
+                            validatorMessage: 'register.required'.tr(),
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesLookupField(
+                            label: 'forms.address.state'.tr(),
+                            display: _stateName,
+                            onSearch: _pickState,
+                            validatorMessage: 'register.required'.tr(),
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.medium,
+                          child: SetesLookupField(
+                            label: 'forms.address.city'.tr(),
+                            display: _cityName,
+                            onSearch: _pickCity,
+                            validatorMessage: 'register.required'.tr(),
+                          ),
+                        ),
+                        SetesFormGridItem(
+                          size: SetesFieldSize.full,
+                          child: SetesCheckbox(
+                            label: 'forms.address.main'.tr(),
+                            value: _main,
+                            onChanged: (v) =>
+                                setState(() => _main = v ?? false),
+                          ),
+                        ),
+                      ]),
                     ],
                   ),
                 ),

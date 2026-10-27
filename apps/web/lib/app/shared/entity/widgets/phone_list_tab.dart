@@ -160,10 +160,12 @@ class _PhoneDialogState extends State<_PhoneDialog> {
                 ),
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SetesTextField(
+                  // Grade responsiva (densidade, 2026-10-20): com 3 campos o
+                  // dialog segue com 520 — a grade cai para um por linha.
+                  child: SetesFormGrid(items: [
+                    SetesFormGridItem(
+                      size: SetesFieldSize.medium,
+                      child: SetesTextField(
                         label: 'forms.phone.kind'.tr(),
                         controller: _kind,
                         focusNode: _kindFocus,
@@ -172,14 +174,17 @@ class _PhoneDialogState extends State<_PhoneDialog> {
                         textInputAction: TextInputAction.next,
                         validator: kindValidator(widget.takenKinds),
                       ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
+                    ),
+                    SetesFormGridItem(
+                      child: SetesTextField(
                         label: 'forms.phone.contact'.tr(),
                         controller: _contact,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
+                    ),
+                    SetesFormGridItem(
+                      size: SetesFieldSize.medium,
+                      child: SetesTextField(
                         label: 'forms.phone.number'.tr(),
                         controller: _number,
                         focusNode: _numberFocus,
@@ -189,8 +194,8 @@ class _PhoneDialogState extends State<_PhoneDialog> {
                         validator: _validateRequired,
                         onSubmitted: (_) => _confirm(),
                       ),
-                    ],
-                  ),
+                    ),
+                  ]),
                 ),
               ],
             ),

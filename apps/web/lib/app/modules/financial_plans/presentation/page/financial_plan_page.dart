@@ -324,94 +324,104 @@ class _FinancialPlanFormViewState extends State<_FinancialPlanFormView> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (!_creating) ...[
-              SetesTextField(
-                label: 'forms.financialPlan.code'.tr(),
-                controller: TextEditingController(text: '${_editing!.id}'),
-                readOnly: true,
+            // Grade responsiva (densidade, 2026-10-20): código em um quarto,
+            // descrição em meia linha, nível superior (lista de apoio) em um
+            // terço; o bloco de opções em linha inteira.
+            SetesFormGrid(items: [
+              if (!_creating)
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.financialPlan.code'.tr(),
+                    controller: TextEditingController(text: '${_editing!.id}'),
+                    readOnly: true,
+                  ),
+                ),
+              SetesFormGridItem(
+                child: SetesTextField(
+                  label: 'forms.financialPlan.description'.tr(),
+                  controller: _description,
+                  autofocus: true,
+                  focusNode: _descriptionFocus,
+                  fieldKey: _descriptionKey,
+                  // marca SÓ este campo após o OK do dialog de pendência (R3)
+                  validator: (_) => _validateDescription(),
+                ),
               ),
-              const SizedBox(height: 16),
-            ],
-            SetesTextField(
-              label: 'forms.financialPlan.description'.tr(),
-              controller: _description,
-              autofocus: true,
-              focusNode: _descriptionFocus,
-              fieldKey: _descriptionKey,
-              // marca SÓ este campo após o OK do dialog de pendência (R3)
-              validator: (_) => _validateDescription(),
-            ),
-            const SizedBox(height: 16),
-            // Nível superior (lookup da árvore) — trocar = MOVER;
-            // limpar = virar nível raiz.
-            SetesLookupField(
-              label: 'forms.financialPlan.parent'.tr(),
-              display: _parentName ?? 'forms.financialPlan.rootLevel'.tr(),
-              onSearch: _pickParent,
-              onClear: () => setState(() {
-                _parentId = null;
-                _parentName = null;
-              }),
-            ),
-            const SizedBox(height: 16),
-            ExcludeFocusTraversal(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Natureza (Rg_Natureza do Delphi): Credora × Devedora
-                  SetesRadioGroup<String>(
-                    label: 'forms.financialPlan.source'.tr(),
-                    value: _source,
-                    options: [
-                      SetesRadioOption(
-                          value: 'C',
-                          label: 'forms.financialPlan.sourceCredit'.tr()),
-                      SetesRadioOption(
-                          value: 'D',
-                          label: 'forms.financialPlan.sourceDebit'.tr()),
-                    ],
-                    onChanged: (v) => setState(() => _source = v ?? 'C'),
-                  ),
-                  const SizedBox(height: 8),
-                  // Tipo da Conta (Rg_Tipo): Centro de Custo × Resultado
-                  SetesRadioGroup<String>(
-                    label: 'forms.financialPlan.kind'.tr(),
-                    value: _kind,
-                    options: [
-                      SetesRadioOption(
-                          value: 'C',
-                          label: 'forms.financialPlan.kindCost'.tr()),
-                      SetesRadioOption(
-                          value: 'R',
-                          label: 'forms.financialPlan.kindResult'.tr()),
-                    ],
-                    onChanged: (v) => setState(() => _kind = v ?? 'C'),
-                  ),
-                  const SizedBox(height: 8),
-                  // Nível de Visualização (Rg_Nivel): Sintética × Analítica
-                  SetesRadioGroup<String>(
-                    label: 'forms.financialPlan.cluster'.tr(),
-                    value: _cluster,
-                    options: [
-                      SetesRadioOption(
-                          value: 'S',
-                          label:
-                              'forms.financialPlan.clusterSynthetic'.tr()),
-                      SetesRadioOption(
-                          value: 'A',
-                          label: 'forms.financialPlan.clusterAnalytic'.tr()),
-                    ],
-                    onChanged: (v) => setState(() => _cluster = v ?? 'S'),
-                  ),
-                  const SizedBox(height: 8),
-                  SetesCheckbox(
-                    label: 'forms.financialPlan.active'.tr(),
-                    value: _active,
-                    onChanged: (checked) =>
-                        setState(() => _active = checked ?? true),
-                  ),
-                ],
+              // Nível superior (lookup da árvore) — trocar = MOVER;
+              // limpar = virar nível raiz.
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesLookupField(
+                  label: 'forms.financialPlan.parent'.tr(),
+                  display: _parentName ?? 'forms.financialPlan.rootLevel'.tr(),
+                  onSearch: _pickParent,
+                  onClear: () => setState(() {
+                    _parentId = null;
+                    _parentName = null;
+                  }),
+                ),
               ),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: _buildOptions(),
+              ),
+            ]),
+          ],
+        ),
+      );
+
+  /// Natureza/Tipo/Nível + ativo — fora da sequência de Tab, em linha
+  /// inteira da grade.
+  Widget _buildOptions() => ExcludeFocusTraversal(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Natureza (Rg_Natureza do Delphi): Credora × Devedora
+            SetesRadioGroup<String>(
+              label: 'forms.financialPlan.source'.tr(),
+              value: _source,
+              options: [
+                SetesRadioOption(
+                    value: 'C', label: 'forms.financialPlan.sourceCredit'.tr()),
+                SetesRadioOption(
+                    value: 'D', label: 'forms.financialPlan.sourceDebit'.tr()),
+              ],
+              onChanged: (v) => setState(() => _source = v ?? 'C'),
+            ),
+            const SizedBox(height: 8),
+            // Tipo da Conta (Rg_Tipo): Centro de Custo × Resultado
+            SetesRadioGroup<String>(
+              label: 'forms.financialPlan.kind'.tr(),
+              value: _kind,
+              options: [
+                SetesRadioOption(
+                    value: 'C', label: 'forms.financialPlan.kindCost'.tr()),
+                SetesRadioOption(
+                    value: 'R', label: 'forms.financialPlan.kindResult'.tr()),
+              ],
+              onChanged: (v) => setState(() => _kind = v ?? 'C'),
+            ),
+            const SizedBox(height: 8),
+            // Nível de Visualização (Rg_Nivel): Sintética × Analítica
+            SetesRadioGroup<String>(
+              label: 'forms.financialPlan.cluster'.tr(),
+              value: _cluster,
+              options: [
+                SetesRadioOption(
+                    value: 'S',
+                    label: 'forms.financialPlan.clusterSynthetic'.tr()),
+                SetesRadioOption(
+                    value: 'A',
+                    label: 'forms.financialPlan.clusterAnalytic'.tr()),
+              ],
+              onChanged: (v) => setState(() => _cluster = v ?? 'S'),
+            ),
+            const SizedBox(height: 8),
+            SetesCheckbox(
+              label: 'forms.financialPlan.active'.tr(),
+              value: _active,
+              onChanged: (checked) => setState(() => _active = checked ?? true),
             ),
           ],
         ),

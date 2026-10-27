@@ -98,6 +98,12 @@ class _CarrierPageState extends State<CarrierPage> {
               ? 'forms.carrier.active'.tr()
               : 'forms.carrier.inactive'.tr(),
         ],
+        columns: [
+          SetesListColumn('register.colName'.tr()),
+          SetesListColumn('forms.entity.nameCompany'.tr()),
+          SetesListColumn('register.colStatus'.tr(),
+              kind: SetesColumnKind.status),
+        ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).

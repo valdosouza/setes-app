@@ -44,6 +44,7 @@ class RegisterSearchPage<T> extends StatefulWidget {
     this.onCriteriaChanged,
     this.searchDatasource,
     this.filter = '',
+    this.columns,
     super.key,
   });
 
@@ -74,8 +75,18 @@ class RegisterSearchPage<T> extends StatefulWidget {
   /// true enquanto o bloc carrega — mostra o indicador de progresso.
   final bool loading;
 
-  /// Primeira célula = título da linha; demais = subtítulo (' · ').
+  /// Células da linha. No celular: a primeira é o título e as demais (não
+  /// vazias) o subtítulo (' · '); no desktop (área ≥ 840 px — onda C da
+  /// densidade, 2026-10-20) cada uma é uma COLUNA da tabela
+  /// ([SetesDataList]). A fábrica decide a forma: tela nenhuma muda para
+  /// ganhar a tabela.
   final List<String> Function(T item) rowBuilder;
+
+  /// Colunas da tabela do desktop (rótulo + tipo → alinhamento), na ordem
+  /// das células do [rowBuilder]. null = tabela sem cabeçalho (as colunas
+  /// saem da maior linha da página). O código do [avatarBuilder] vira uma
+  /// coluna estreita à parte, antes destas.
+  final List<SetesListColumn>? columns;
 
   /// Dispara a pesquisa no bloc (Enter ou clique na lupa).
   final void Function(String filter) onFilterChanged;
@@ -178,22 +189,15 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
     if (widget.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
-    return ListView.separated(
-      itemCount: widget.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final item = widget.items[index];
-        final cells = widget.rowBuilder(item);
-        return SetesListTile(
-          leading: widget.avatarBuilder != null
-              ? CircleAvatar(child: SetesText(widget.avatarBuilder!(item)))
-              : null,
-          title: SetesText(cells.isNotEmpty ? cells.first : ''),
-          subtitle:
-              cells.length > 1 ? SetesText(cells.skip(1).join(' · ')) : null,
-          onTap: widget.canView ? () => widget.onView(item) : null,
-        );
-      },
+    // Onda C da densidade (2026-10-20): tabela no desktop, item no celular —
+    // a peça decide pela largura disponível (mesmo corte do menu, D-DL7).
+    return SetesDataList<T>(
+      items: widget.items,
+      cellsOf: widget.rowBuilder,
+      columns: widget.columns,
+      codeOf: widget.avatarBuilder,
+      codeLabel: 'register.colCode'.tr(),
+      onTap: widget.canView ? widget.onView : null,
     );
   }
 

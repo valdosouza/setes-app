@@ -200,27 +200,38 @@ class _BankAccountChannelSectionState extends State<BankAccountChannelSection> {
           const SizedBox(height: 4),
           SetesText('forms.bankAccount.channelHelp'.tr()),
           const SizedBox(height: 16),
-          SetesDropdown<String>(
-            label: 'forms.bankAccount.channelEnvironment'.tr(),
-            value: _environment,
-            items: const ['S', 'P'],
-            itemLabel: (v) => v == 'P'
-                ? 'forms.bankAccount.channelProduction'.tr()
-                : 'forms.bankAccount.channelSandbox'.tr(),
-            onChanged: (v) => setState(() => _environment = v ?? 'S'),
-          ),
-          const SizedBox(height: 16),
-          SetesTextField(
-            label: 'forms.bankAccount.channelClientId'.tr(),
-            controller: _clientId,
-          ),
-          const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _active == 'S',
-            onChanged: (v) => setState(() => _active = v ? 'S' : 'N'),
-            title: SetesText('forms.bankAccount.channelActive'.tr()),
-          ),
+          // Grade responsiva (densidade, 2026-10-20): ambiente e client_id
+          // em um terço cada; o interruptor em linha inteira.
+          SetesFormGrid(items: [
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: SetesDropdown<String>(
+                label: 'forms.bankAccount.channelEnvironment'.tr(),
+                value: _environment,
+                items: const ['S', 'P'],
+                itemLabel: (v) => v == 'P'
+                    ? 'forms.bankAccount.channelProduction'.tr()
+                    : 'forms.bankAccount.channelSandbox'.tr(),
+                onChanged: (v) => setState(() => _environment = v ?? 'S'),
+              ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: SetesTextField(
+                label: 'forms.bankAccount.channelClientId'.tr(),
+                controller: _clientId,
+              ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.full,
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _active == 'S',
+                onChanged: (v) => setState(() => _active = v ? 'S' : 'N'),
+                title: SetesText('forms.bankAccount.channelActive'.tr()),
+              ),
+            ),
+          ]),
           Align(
             alignment: Alignment.centerRight,
             child: SetesButton(
@@ -238,26 +249,37 @@ class _BankAccountChannelSectionState extends State<BankAccountChannelSection> {
             const SizedBox(height: 8),
             _secretsStatus(context),
             const SizedBox(height: 12),
-            SetesTextField(
-              label: 'forms.bankAccount.channelCertificate'.tr(),
-              hint: '-----BEGIN CERTIFICATE-----',
-              controller: _certificate,
-              maxLines: 3,
-            ),
-            const SizedBox(height: 12),
-            SetesTextField(
-              label: 'forms.bankAccount.channelPrivateKey'.tr(),
-              hint: '-----BEGIN PRIVATE KEY-----',
-              controller: _privateKey,
-              maxLines: 3,
-              obscureText: false,
-            ),
-            const SizedBox(height: 12),
-            SetesTextField(
-              label: 'forms.bankAccount.channelClientSecret'.tr(),
-              controller: _clientSecret,
-              obscureText: true,
-            ),
+            // Grade responsiva (densidade, 2026-10-20): PEMs (texto longo)
+            // em linha inteira; o client_secret em um terço.
+            SetesFormGrid(items: [
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: SetesTextField(
+                  label: 'forms.bankAccount.channelCertificate'.tr(),
+                  hint: '-----BEGIN CERTIFICATE-----',
+                  controller: _certificate,
+                  maxLines: 3,
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.full,
+                child: SetesTextField(
+                  label: 'forms.bankAccount.channelPrivateKey'.tr(),
+                  hint: '-----BEGIN PRIVATE KEY-----',
+                  controller: _privateKey,
+                  maxLines: 3,
+                  obscureText: false,
+                ),
+              ),
+              SetesFormGridItem(
+                size: SetesFieldSize.medium,
+                child: SetesTextField(
+                  label: 'forms.bankAccount.channelClientSecret'.tr(),
+                  controller: _clientSecret,
+                  obscureText: true,
+                ),
+              ),
+            ]),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

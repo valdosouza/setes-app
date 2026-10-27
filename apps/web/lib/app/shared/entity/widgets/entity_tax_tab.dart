@@ -74,112 +74,142 @@ class _EntityTaxTabState extends State<EntityTaxTab> {
   Widget build(BuildContext context) {
     final v = widget.value;
 
-    Widget field(Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 16), child: child);
+    // Grade responsiva (densidade, 2026-10-20): radios e checkboxes em
+    // linha inteira; regime e indicador de IE (rótulos longos) em meia
+    // linha; exigibilidade em um terço e nº do processo em um quarto.
+    const full = SetesFieldSize.full;
 
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Consumidor final: radiobox Sim/Não
-          field(SetesRadioGroup<String>(
-            label: 'forms.entityTax.consumer'.tr(),
-            value: v.consumer,
-            options: _yesNo,
-            onChanged: (sel) => _emit(v.copyWith(consumer: sel ?? 'N')),
-          )),
-          // Regime tributário: dropdown canônico (grava o rótulo completo)
-          field(SetesDropdown<String>(
-            label: 'forms.entityTax.regime'.tr(),
-            value: _known(v.taxRegime, kTaxRegimes),
-            items: kTaxRegimes,
-            itemLabel: (regime) => _regimeLabels[regime]!.tr(),
-            onChanged: (sel) => _emit(v.copyWith(taxRegime: () => sel)),
-          )),
-          // Ignorar ST: checkbox (fora da sequência de Tab, contrato item 8)
-          // com texto explicativo (pedido do Valdo, 2026-07-18)
-          ExcludeFocusTraversal(
-            child: field(Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SetesCheckbox(
-                  label: 'forms.entityTax.byPassSt'.tr(),
-                  value: v.byPassSt,
-                  onChanged: (sel) => _emit(v.copyWith(byPassSt: sel ?? false)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: SetesText(
-                    'forms.entityTax.byPassStHelp'.tr(),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            )),
-          ),
-          // Indicador de IE do destinatário (NFe)
-          field(SetesDropdown<String>(
-            label: 'forms.entityTax.indIeDest'.tr(),
-            value: _known(v.indIeDest, kIndIeDestCodes),
-            items: kIndIeDestCodes,
-            itemLabel: (code) => 'forms.entityTax.indIeDest$code'.tr(),
-            onChanged: (sel) => _emit(v.copyWith(indIeDest: () => sel)),
-          )),
-          // Exigibilidade do ISS (códigos 01..07 do legado)
-          field(SetesDropdown<String>(
-            label: 'forms.entityTax.issExigibilidade'.tr(),
-            value: _known(v.issExigibilidade, kIssExigibilidadeCodes),
-            items: kIssExigibilidadeCodes,
-            itemLabel: (code) => 'forms.entityTax.issExig$code'.tr(),
-            onChanged: (sel) =>
-                _emit(v.copyWith(issExigibilidade: () => sel)),
-          )),
-          field(FocusTraversalOrder(
-            order: const NumericFocusOrder(0),
-            child: SetesTextField(
-              label: 'forms.entityTax.issProcessNr'.tr(),
-              controller: _issProcessNr,
-              textInputAction: TextInputAction.done,
-              inputFormatters: [LengthLimitingTextInputFormatter(25)],
-              onChanged: (t) =>
-                  _emit(v.copyWith(issProcessNr: () => t.trim())),
+          SetesFormGrid(items: [
+            // Consumidor final: radiobox Sim/Não
+            SetesFormGridItem(
+              size: full,
+              child: SetesRadioGroup<String>(
+                label: 'forms.entityTax.consumer'.tr(),
+                value: v.consumer,
+                options: _yesNo,
+                onChanged: (sel) => _emit(v.copyWith(consumer: sel ?? 'N')),
+              ),
             ),
-          )),
-          // ISS retido: radiobox Sim/Não
-          field(SetesRadioGroup<String>(
-            label: 'forms.entityTax.issRetido'.tr(),
-            value: v.issRetido,
-            options: _yesNo,
-            onChanged: (sel) => _emit(v.copyWith(issRetido: sel ?? 'N')),
-          )),
-          // Incentivo fiscal ISS: radiobox Sim/Não
-          field(SetesRadioGroup<String>(
-            label: 'forms.entityTax.issIndIncFiscal'.tr(),
-            value: v.issIndIncFiscal,
-            options: _yesNo,
-            onChanged: (sel) =>
-                _emit(v.copyWith(issIndIncFiscal: sel ?? 'N')),
-          )),
-          // Checkboxes de envio (fora da sequência de Tab)
-          ExcludeFocusTraversal(
-            child: Column(
-              children: [
-                SetesCheckbox(
-                  label: 'forms.entityTax.autoSendInvoice'.tr(),
-                  value: v.autoSendInvoice,
-                  onChanged: (sel) =>
-                      _emit(v.copyWith(autoSendInvoice: sel ?? false)),
-                ),
-                SetesCheckbox(
-                  label: 'forms.entityTax.autoSendInvoiceJustXml'.tr(),
-                  value: v.autoSendInvoiceJustXml,
-                  onChanged: (sel) => _emit(
-                      v.copyWith(autoSendInvoiceJustXml: sel ?? false)),
-                ),
-              ],
+            // Regime tributário: dropdown canônico (grava o rótulo completo)
+            SetesFormGridItem(
+              child: SetesDropdown<String>(
+                label: 'forms.entityTax.regime'.tr(),
+                value: _known(v.taxRegime, kTaxRegimes),
+                items: kTaxRegimes,
+                itemLabel: (regime) => _regimeLabels[regime]!.tr(),
+                onChanged: (sel) => _emit(v.copyWith(taxRegime: () => sel)),
+              ),
             ),
-          ),
+            // Ignorar ST: checkbox (fora da sequência de Tab, contrato item 8)
+            // com texto explicativo (pedido do Valdo, 2026-07-18)
+            SetesFormGridItem(
+              size: full,
+              child: ExcludeFocusTraversal(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SetesCheckbox(
+                      label: 'forms.entityTax.byPassSt'.tr(),
+                      value: v.byPassSt,
+                      onChanged: (sel) =>
+                          _emit(v.copyWith(byPassSt: sel ?? false)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: SetesText(
+                        'forms.entityTax.byPassStHelp'.tr(),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Indicador de IE do destinatário (NFe)
+            SetesFormGridItem(
+              child: SetesDropdown<String>(
+                label: 'forms.entityTax.indIeDest'.tr(),
+                value: _known(v.indIeDest, kIndIeDestCodes),
+                items: kIndIeDestCodes,
+                itemLabel: (code) => 'forms.entityTax.indIeDest$code'.tr(),
+                onChanged: (sel) => _emit(v.copyWith(indIeDest: () => sel)),
+              ),
+            ),
+            // Exigibilidade do ISS (códigos 01..07 do legado)
+            SetesFormGridItem(
+              size: SetesFieldSize.medium,
+              child: SetesDropdown<String>(
+                label: 'forms.entityTax.issExigibilidade'.tr(),
+                value: _known(v.issExigibilidade, kIssExigibilidadeCodes),
+                items: kIssExigibilidadeCodes,
+                itemLabel: (code) => 'forms.entityTax.issExig$code'.tr(),
+                onChanged: (sel) =>
+                    _emit(v.copyWith(issExigibilidade: () => sel)),
+              ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: FocusTraversalOrder(
+                order: const NumericFocusOrder(0),
+                child: SetesTextField(
+                  label: 'forms.entityTax.issProcessNr'.tr(),
+                  controller: _issProcessNr,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [LengthLimitingTextInputFormatter(25)],
+                  onChanged: (t) =>
+                      _emit(v.copyWith(issProcessNr: () => t.trim())),
+                ),
+              ),
+            ),
+            // ISS retido: radiobox Sim/Não
+            SetesFormGridItem(
+              size: full,
+              child: SetesRadioGroup<String>(
+                label: 'forms.entityTax.issRetido'.tr(),
+                value: v.issRetido,
+                options: _yesNo,
+                onChanged: (sel) => _emit(v.copyWith(issRetido: sel ?? 'N')),
+              ),
+            ),
+            // Incentivo fiscal ISS: radiobox Sim/Não
+            SetesFormGridItem(
+              size: full,
+              child: SetesRadioGroup<String>(
+                label: 'forms.entityTax.issIndIncFiscal'.tr(),
+                value: v.issIndIncFiscal,
+                options: _yesNo,
+                onChanged: (sel) =>
+                    _emit(v.copyWith(issIndIncFiscal: sel ?? 'N')),
+              ),
+            ),
+            // Checkboxes de envio (fora da sequência de Tab)
+            SetesFormGridItem(
+              size: full,
+              child: ExcludeFocusTraversal(
+                child: Column(
+                  children: [
+                    SetesCheckbox(
+                      label: 'forms.entityTax.autoSendInvoice'.tr(),
+                      value: v.autoSendInvoice,
+                      onChanged: (sel) =>
+                          _emit(v.copyWith(autoSendInvoice: sel ?? false)),
+                    ),
+                    SetesCheckbox(
+                      label: 'forms.entityTax.autoSendInvoiceJustXml'.tr(),
+                      value: v.autoSendInvoiceJustXml,
+                      onChanged: (sel) => _emit(
+                          v.copyWith(autoSendInvoiceJustXml: sel ?? false)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ]),
         ],
       ),
     );

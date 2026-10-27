@@ -624,47 +624,46 @@ class _SettlementPageState extends State<SettlementPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 2,
-              child: SetesLookupField(
-                label: 'forms.settlement.statementAccount'.tr(),
-                display: _stAccount == null
-                    ? 'forms.settlement.cash'.tr()
-                    : _accountLabel(_stAccount!),
-                onSearch: _pickStatementAccount,
-              ),
+        // Grade responsiva (densidade, 2026-10-20): conta em um terço,
+        // datas em um quarto — no celular, um campo por linha.
+        SetesFormGrid(items: [
+          SetesFormGridItem(
+            size: SetesFieldSize.medium,
+            child: SetesLookupField(
+              label: 'forms.settlement.statementAccount'.tr(),
+              display: _stAccount == null
+                  ? 'forms.settlement.cash'.tr()
+                  : _accountLabel(_stAccount!),
+              onSearch: _pickStatementAccount,
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: SetesTextField(
-                label: 'forms.settlement.dtFrom'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _stFrom,
-                focusNode: _stFromFocus,
-                fieldKey: _stFromKey,
-                validator: validateOptionalDate,
-                onSubmitted: (_) => _searchStatements(),
-              ),
+          ),
+          SetesFormGridItem(
+            size: SetesFieldSize.small,
+            child: SetesTextField(
+              label: 'forms.settlement.dtFrom'.tr(),
+              hint: 'register.dateHint'.tr(),
+              controller: _stFrom,
+              focusNode: _stFromFocus,
+              fieldKey: _stFromKey,
+              validator: validateOptionalDate,
+              onSubmitted: (_) => _searchStatements(),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: SetesTextField(
-                label: 'forms.settlement.dtTo'.tr(),
-                hint: 'register.dateHint'.tr(),
-                controller: _stTo,
-                focusNode: _stToFocus,
-                fieldKey: _stToKey,
-                validator: validateOptionalDate,
-                suffixIcon: Icons.search,
-                onSuffixPressed: _searchStatements,
-                onSubmitted: (_) => _searchStatements(),
-              ),
+          ),
+          SetesFormGridItem(
+            size: SetesFieldSize.small,
+            child: SetesTextField(
+              label: 'forms.settlement.dtTo'.tr(),
+              hint: 'register.dateHint'.tr(),
+              controller: _stTo,
+              focusNode: _stToFocus,
+              fieldKey: _stToKey,
+              validator: validateOptionalDate,
+              suffixIcon: Icons.search,
+              onSuffixPressed: _searchStatements,
+              onSubmitted: (_) => _searchStatements(),
             ),
-          ],
-        ),
+          ),
+        ]),
         const SizedBox(height: 16),
         Expanded(
           child: state.loading
@@ -1073,57 +1072,58 @@ class _SettleDialogState extends State<_SettleDialog> {
           SetesText(header,
               style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: SetesTextField(
-                  label: 'forms.settlement.interest'.tr(),
-                  controller: title.interest,
-                  focusNode: title.interestFocus,
-                  fieldKey: title.interestKey,
-                  keyboardType: TextInputType.number,
-                  validator: (_) => title.validateInterest()?.tr(),
-                  onChanged: (_) => _recalc(title),
-                ),
+          // Grade responsiva (densidade, 2026-10-20): valores e alíquota em
+          // um quarto (um terço na faixa média) — no celular, um por linha.
+          SetesFormGrid(items: [
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: SetesTextField(
+                label: 'forms.settlement.interest'.tr(),
+                controller: title.interest,
+                focusNode: title.interestFocus,
+                fieldKey: title.interestKey,
+                keyboardType: TextInputType.number,
+                validator: (_) => title.validateInterest()?.tr(),
+                onChanged: (_) => _recalc(title),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SetesTextField(
-                  label: 'forms.settlement.late'.tr(),
-                  controller: title.late,
-                  focusNode: title.lateFocus,
-                  fieldKey: title.lateKey,
-                  keyboardType: TextInputType.number,
-                  validator: (_) => title.validateLate()?.tr(),
-                  onChanged: (_) => _recalc(title),
-                ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: SetesTextField(
+                label: 'forms.settlement.late'.tr(),
+                controller: title.late,
+                focusNode: title.lateFocus,
+                fieldKey: title.lateKey,
+                keyboardType: TextInputType.number,
+                validator: (_) => title.validateLate()?.tr(),
+                onChanged: (_) => _recalc(title),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SetesTextField(
-                  label: 'forms.settlement.discountAliquot'.tr(),
-                  controller: title.discount,
-                  focusNode: title.discountFocus,
-                  fieldKey: title.discountKey,
-                  keyboardType: TextInputType.number,
-                  validator: (_) => title.validateDiscount()?.tr(),
-                  onChanged: (_) => _recalc(title),
-                ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: SetesTextField(
+                label: 'forms.settlement.discountAliquot'.tr(),
+                controller: title.discount,
+                focusNode: title.discountFocus,
+                fieldKey: title.discountKey,
+                keyboardType: TextInputType.number,
+                validator: (_) => title.validateDiscount()?.tr(),
+                onChanged: (_) => _recalc(title),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SetesTextField(
-                  label: 'forms.settlement.paidValue'.tr(),
-                  controller: title.paid,
-                  focusNode: title.paidFocus,
-                  fieldKey: title.paidKey,
-                  keyboardType: TextInputType.number,
-                  validator: (_) => title.validatePaid()?.tr(),
-                  onChanged: (_) => setState(() {}),
-                ),
+            ),
+            SetesFormGridItem(
+              size: SetesFieldSize.small,
+              child: SetesTextField(
+                label: 'forms.settlement.paidValue'.tr(),
+                controller: title.paid,
+                focusNode: title.paidFocus,
+                fieldKey: title.paidKey,
+                keyboardType: TextInputType.number,
+                validator: (_) => title.validatePaid()?.tr(),
+                onChanged: (_) => setState(() {}),
               ),
-            ],
-          ),
+            ),
+          ]),
         ],
       ),
     );
@@ -1144,47 +1144,53 @@ class _SettleDialogState extends State<_SettleDialog> {
               for (final title in _titles) _buildTitleCard(title),
               const Divider(height: 1),
               const SizedBox(height: 16),
-              SetesLookupField(
-                label: 'forms.settlement.account'.tr(),
-                display: _account == null
-                    ? 'forms.settlement.cash'.tr()
-                    : _accountLabel(_account!),
-                onSearch: _pickBatchAccount,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: SetesTextField(
-                      label: 'forms.settlement.dtPayment'.tr(),
-                      hint: 'register.dateHint'.tr(),
-                      controller: _dtPayment,
-                      focusNode: _dtPaymentFocus,
-                      fieldKey: _dtPaymentKey,
-                      validator: (value) => _validateDtPayment(value)?.tr(),
-                    ),
+              // Grade responsiva (densidade, 2026-10-20): campos do LOTE —
+              // conta (lista de apoio) e datas lado a lado quando couber.
+              SetesFormGrid(items: [
+                SetesFormGridItem(
+                  size: SetesFieldSize.medium,
+                  child: SetesLookupField(
+                    label: 'forms.settlement.account'.tr(),
+                    display: _account == null
+                        ? 'forms.settlement.cash'.tr()
+                        : _accountLabel(_account!),
+                    onSearch: _pickBatchAccount,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SetesTextField(
-                      label: 'forms.settlement.dtRealPayment'.tr(),
-                      hint: 'register.dateHint'.tr(),
-                      controller: _dtRealPayment,
-                      focusNode: _dtRealPaymentFocus,
-                      fieldKey: _dtRealPaymentKey,
-                      validator: validateOptionalDate,
-                      onSubmitted: (_) => _confirm(),
-                    ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.settlement.dtPayment'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtPayment,
+                    focusNode: _dtPaymentFocus,
+                    fieldKey: _dtPaymentKey,
+                    validator: (value) => _validateDtPayment(value)?.tr(),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Total do LOTE ao vivo (a conferência final é da API).
-              SetesText(
-                'forms.settlement.batchTotal'.tr(args: [setesMoney(_total)]),
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
+                ),
+                SetesFormGridItem(
+                  size: SetesFieldSize.small,
+                  child: SetesTextField(
+                    label: 'forms.settlement.dtRealPayment'.tr(),
+                    hint: 'register.dateHint'.tr(),
+                    controller: _dtRealPayment,
+                    focusNode: _dtRealPaymentFocus,
+                    fieldKey: _dtRealPaymentKey,
+                    validator: validateOptionalDate,
+                    onSubmitted: (_) => _confirm(),
+                  ),
+                ),
+                // Total do LOTE ao vivo (a conferência final é da API).
+                SetesFormGridItem(
+                  size: SetesFieldSize.full,
+                  child: SetesText(
+                    'forms.settlement.batchTotal'
+                        .tr(args: [setesMoney(_total)]),
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ]),
             ],
           ),
         ),

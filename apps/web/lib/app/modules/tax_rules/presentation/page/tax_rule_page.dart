@@ -108,12 +108,21 @@ class _TaxRulePageState extends State<TaxRulePage> {
         items: state.items,
         loading: state.loading,
         avatarBuilder: (item) => '${item.id}',
+        // Célula em posição FIXA (onda C: cada célula é uma coluna da tabela
+        // do desktop; no celular a vazia some do subtítulo).
         rowBuilder: (item) => [
           _rowTitle(item),
           'forms.taxRules.rowOrigin'.tr(args: [item.origin]),
           'forms.taxRules.purpose${item.purpose}'.tr(),
-          if ((item.stateName ?? '').isNotEmpty) item.stateName!,
+          item.stateName ?? '',
           _rowPieces(item),
+        ],
+        columns: [
+          SetesListColumn('forms.taxRules.ncm'.tr()),
+          SetesListColumn('forms.taxRules.origin'.tr(), flex: 2),
+          SetesListColumn('forms.taxRules.purpose'.tr(), flex: 2),
+          SetesListColumn('forms.taxRules.state'.tr(), flex: 2),
+          SetesListColumn('forms.taxRules.colPieces'.tr(), flex: 2),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1

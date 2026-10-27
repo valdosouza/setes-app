@@ -154,10 +154,12 @@ class _SocialMediaDialogState extends State<_SocialMediaDialog> {
                 ),
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SetesTextField(
+                  // Grade responsiva (densidade, 2026-10-20): com 2 campos o
+                  // dialog segue com 520 — a grade cai para um por linha.
+                  child: SetesFormGrid(items: [
+                    SetesFormGridItem(
+                      size: SetesFieldSize.medium,
+                      child: SetesTextField(
                         label: 'forms.socialMedia.kind'.tr(),
                         controller: _kind,
                         focusNode: _kindFocus,
@@ -166,8 +168,9 @@ class _SocialMediaDialogState extends State<_SocialMediaDialog> {
                         textInputAction: TextInputAction.next,
                         validator: kindValidator(widget.takenKinds),
                       ),
-                      const SizedBox(height: 16),
-                      SetesTextField(
+                    ),
+                    SetesFormGridItem(
+                      child: SetesTextField(
                         label: 'forms.socialMedia.link'.tr(),
                         controller: _link,
                         focusNode: _linkFocus,
@@ -177,8 +180,8 @@ class _SocialMediaDialogState extends State<_SocialMediaDialog> {
                         validator: _validateRequired,
                         onSubmitted: (_) => _confirm(),
                       ),
-                    ],
-                  ),
+                    ),
+                  ]),
                 ),
               ],
             ),

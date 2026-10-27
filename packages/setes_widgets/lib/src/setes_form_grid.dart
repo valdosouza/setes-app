@@ -73,9 +73,17 @@ class SetesFormGrid extends StatelessWidget {
     };
   }
 
+  /// ⚠️ Conhecimento negativo (grade no resto do app, 2026-10-20):
+  /// - a grade mede a largura com `LayoutBuilder`, que NÃO responde largura
+  ///   intrínseca — dentro de um `AlertDialog` (que mede o conteúdo por
+  ///   `IntrinsicWidth`) ela precisa estar sob um `SizedBox(width: N)`;
+  /// - `heightFactor: 1` abaixo: sem ele o `Align` ocupa TODA a altura
+  ///   disponível quando ela é limitada (o dialog esticava até o teto da
+  ///   tela); com ele a grade tem a altura das suas linhas em qualquer pai.
   @override
   Widget build(BuildContext context) => Align(
         alignment: AlignmentDirectional.topStart,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: LayoutBuilder(builder: _buildRows),
