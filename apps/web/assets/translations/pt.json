@@ -2075,5 +2075,10 @@
     "atObligationOmitted": "A partir de {} a nota sairia SEM o grupo IBS/CBS: {}",
     "unavailable": "Declaração IBS/CBS indisponível no momento — o restante da ordem segue normal.",
     "sentWithoutGroup": "Atenção: a NFS-e autorizada NÃO leva o grupo IBS/CBS que a nota congelou."
+  },
+  "linked": {
+    "open": "Abrir",
+    "saveFirst": "Salve o registro para abrir",
+    "noCount": "—"
   }
 }

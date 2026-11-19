@@ -2075,5 +2075,10 @@
     "atObligationOmitted": "From {} the invoice would go WITHOUT the IBS/CBS group: {}",
     "unavailable": "IBS/CBS declaration unavailable right now — the rest of the order works normally.",
     "sentWithoutGroup": "Warning: the authorized NFS-e does NOT carry the IBS/CBS group frozen on the invoice."
+  },
+  "linked": {
+    "open": "Open",
+    "saveFirst": "Save the record to open",
+    "noCount": "—"
   }
 }

@@ -42,6 +42,8 @@ import '../users/users_module.dart';
 import 'presentation/bloc/menu_bloc.dart';
 import 'presentation/content/home_frames.dart';
 import 'presentation/page/home_page.dart';
+import '../../shared/linked/linked_routes.dart';
+import 'interface_routes.dart';
 
 /// Shell pós-login. Cada interface do menu é um módulo independente
 /// (ARQUITETURA_MODULOS.md, padrão weberpsetes): ModuleRoute filha da rota
@@ -49,6 +51,12 @@ import 'presentation/page/home_page.dart';
 /// faz Modular.to.navigate (interface_routes.dart) — binds de cada módulo
 /// só vivem enquanto sua rota está ativa.
 class HomeModule extends Module {
+  /// Telas vinculadas (D-PR25): a peça `shared/linked` resolve a rota pelo
+  /// registro de interfaces sem importar de `modules/`.
+  HomeModule() {
+    LinkedRoutes.routes = interfaceRoutes;
+  }
+
   @override
   List<Bind> get binds => [
         Bind.lazySingleton<MenuRemoteDatasource>(
