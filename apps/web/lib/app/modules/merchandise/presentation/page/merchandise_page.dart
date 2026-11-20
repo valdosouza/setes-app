@@ -17,9 +17,11 @@ import '../../../../shared/register/register_search_page.dart';
 import '../../../../shared/search/search_criteria_datasource.dart';
 import '../../../../shared/search/search_criterion.dart';
 import '../../data/datasource/merchandise_lookup_datasource.dart';
+import '../../domain/decimal_pt_br.dart';
 import '../../domain/entity/merchandise_entity.dart';
 import '../bloc/merchandise_bloc.dart';
 import '../widget/catalog_item_dialog.dart';
+import '../widget/gtin_taken.dart';
 
 /// Tela de Produtos — interface 'merchandise' (prompt_modulo_products.md
 /// §10.1/§16.4, D-PR3; PROD.E2.P2). Lista paginada com Pesquisa Avançada
@@ -37,10 +39,14 @@ import '../widget/catalog_item_dialog.dart';
 /// Catálogo de campos da interface pelo FieldConfigLoader (caption,
 /// obrigatório e máscara do cliente, pelos nomes das colunas).
 class MerchandisePage extends StatefulWidget {
-  const MerchandisePage({required this.title, super.key});
+  const MerchandisePage({required this.title, this.initialId, super.key});
 
   /// Nome da interface no menu (trCatalog) — título das duas telas.
   final String title;
+
+  /// Deep link `?id=N` (PROD.E2.P3): abre direto a ficha desse produto —
+  /// a volta da sub-rota "Unidades e GTIN" e o F5 da ficha.
+  final int? initialId;
 
   @override
   State<MerchandisePage> createState() => _MerchandisePageState();
@@ -60,8 +66,14 @@ class _MerchandisePageState extends State<MerchandisePage>
   @override
   void initState() {
     super.initState();
+    // Com deep link, SÓ a ficha (o bloc trata tipos de evento em paralelo:
+    // a lista pedida junto poderia chegar depois e cobrir a ficha); a volta
+    // à lista recarrega pelo MerchandiseBackToListPressed.
+    final initialId = widget.initialId;
     _bloc = Modular.get<MerchandiseBloc>()
-      ..add(const MerchandiseListRequested(''));
+      ..add(initialId == null
+          ? const MerchandiseListRequested('')
+          : MerchandiseEditPressed(initialId));
     _lookup = Modular.get<MerchandiseLookupDatasource>();
     _searchDatasource = Modular.get<SearchCriteriaDatasource>();
     _loadSearchCriteria();
@@ -156,12 +168,6 @@ class _MerchandisePageState extends State<MerchandisePage>
       );
 }
 
-/// Valor decimal digitado no padrão pt-BR ("1.234,56") → double.
-double? _parseDecimal(String text) {
-  final t = text.trim();
-  if (t.isEmpty) return null;
-  return double.tryParse(t.replaceAll('.', '').replaceAll(',', '.'));
-}
 
 /// double → texto pt-BR com 2 casas ('' para null).
 String _formatDecimal(double? value) =>
@@ -180,10 +186,6 @@ class _CodeOption {
   final String label;
 }
 
-/// GTIN só na FORMA (8, 12, 13 ou 14 dígitos); o dígito verificador GS1 é
-/// conferido pela API (o espelho Dart é o PROD.E2.P3.T1).
-bool _gtinShapeOk(String value) =>
-    RegExp(r'^\d+$').hasMatch(value) && const {8, 12, 13, 14}.contains(value.length);
 
 /// Ficha do produto (RegisterFormShell + TabBar): Principal × Fiscal × Preços.
 class _MerchandiseFormView extends StatefulWidget {
@@ -562,13 +564,14 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
       'forms.merchandise.cestInvalid');
 
   String? _validateGtin(String? v) => _validateShaped('gtin',
-      'forms.merchandise.gtin', v, _gtinShapeOk,
+      // forma + DV pelo espelho Dart da API (PROD.E2.P3.T1; RF-NFE-10)
+      'forms.merchandise.gtin', v, SetesValidators.isGtin,
       'forms.merchandise.gtinInvalid');
 
   String? _validatePrice(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
-    final parsed = _parseDecimal(text);
+    final parsed = parseDecimalPtBr(text);
     return parsed == null || parsed < 0
         ? 'forms.merchandise.priceInvalid'.tr()
         : null;
@@ -577,7 +580,7 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
   String? _validateCommission(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
-    final parsed = _parseDecimal(text);
+    final parsed = parseDecimalPtBr(text);
     return parsed == null || parsed < 0 || parsed > 100
         ? 'forms.merchandise.commissionInvalid'.tr()
         : null;
@@ -657,9 +660,10 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
             name: 'prices', beforeFocus: _toPrices, validate: () => null),
       ];
 
-  /// Ancora o fields[] do envelope 400/409 no campo.
-  Future<void> showServerFieldError(Failure failure) =>
-      showServerFieldFeedback(context, failure, _pendencyFields);
+  /// Ancora o fields[] do envelope 400/409 no campo (409 `GTIN_TAKEN` com
+  /// o id do outro produto na frase — PROD.E2.P3).
+  Future<void> showServerFieldError(Failure failure) => showServerFieldFeedback(
+      context, gtinTakenFailure(failure), _pendencyFields);
 
   Future<void> _save() async {
     if (!await ensureNoPendency(context, _pendencyFields)) return;
@@ -688,9 +692,9 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
           for (final row in _priceRows)
             MerchandisePriceInput(
               priceListId:  row.priceListId,
-              priceTag:     _parseDecimal(
+              priceTag:     parseDecimalPtBr(
                   _priceControllers[row.priceListId]!.text),
-              aliqKickback: _parseDecimal(
+              aliqKickback: parseDecimalPtBr(
                   _commissionControllers[row.priceListId]!.text),
             ),
         ],

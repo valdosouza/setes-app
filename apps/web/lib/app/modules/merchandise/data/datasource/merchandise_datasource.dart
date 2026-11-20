@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 
 import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/merchandise_entity.dart';
+import '../../domain/entity/trade_unit_entity.dart';
 
 /// Datasource remoto de Produtos (mercadoria): /api/merchandise na
 /// setes-api (módulo gêmeo, D-PR3 — escopo por institution vem do JWT; o
@@ -31,6 +32,12 @@ abstract class MerchandiseDatasource {
 
   /// Soft delete (D-PR11).
   Future<void> delete(int id);
+
+  /// Sub-rota "Unidades e GTIN" (§12.1): níveis vivos + designações.
+  Future<MerchandiseTradeUnits> getTradeUnits(int id);
+
+  /// Grava a grade INTEIRA + as designações num PUT (uma transação).
+  Future<void> putTradeUnits(int id, MerchandiseTradeUnitsInput input);
 }
 
 class MerchandiseDatasourceImpl implements MerchandiseDatasource {
@@ -84,5 +91,17 @@ class MerchandiseDatasourceImpl implements MerchandiseDatasource {
   @override
   Future<void> delete(int id) async {
     await client.delete('/api/merchandise/$id');
+  }
+
+  @override
+  Future<MerchandiseTradeUnits> getTradeUnits(int id) async {
+    final json = await client.get('/api/merchandise/$id/trade-units');
+    return MerchandiseTradeUnits.fromJson(
+        json['data'] as Map<String, dynamic>? ?? const {});
+  }
+
+  @override
+  Future<void> putTradeUnits(int id, MerchandiseTradeUnitsInput input) async {
+    await client.put('/api/merchandise/$id/trade-units', input.toJson());
   }
 }

@@ -82,7 +82,7 @@ late _SearchMock _search;
 late _FieldsMock _fields;
 
 /// Monta a tela; devolve o bloc. [config] = catálogo de campos do cliente.
-Future<MerchandiseBloc> _pump(WidgetTester tester, {List<FieldConfigEntity> config = const []}) async {
+Future<MerchandiseBloc> _pump(WidgetTester tester, {List<FieldConfigEntity> config = const [], int? initialId}) async {
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1;
   when(() => _fields.byModule('merchandise')).thenAnswer((_) async => config);
@@ -102,7 +102,7 @@ Future<MerchandiseBloc> _pump(WidgetTester tester, {List<FieldConfigEntity> conf
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
-  await tester.pumpWidget(const MaterialApp(home: MerchandisePage(title: 'Produtos')));
+  await tester.pumpWidget(MaterialApp(home: MerchandisePage(title: 'Produtos', initialId: initialId)));
   await _settle(tester);
   return bloc;
 }
@@ -394,6 +394,49 @@ void main() {
     await _save(tester);
     expect(await _dismissDialog(tester), contains('Unidade'));
     verifyNever(() => _repo.put(any(), any()));
+    await _close(tester, bloc);
+  });
+
+  // PROD.E2.P3 (ficha `ficha-prod-e2-p3-unidades-gtin.md`, ordem item 4): deep link `?id=N` (a volta da sub-rota "Unidades e GTIN")
+  // e o GTIN da unidade-base pelo espelho Dart com DV (RF-NFE-10) + o 409 GTIN_TAKEN com o id do outro produto (D-PR19).
+  const legacyFull = MerchandiseFull(
+      id: 7, identifier: 'A-7', description: 'Arruela', categoryId: 3, categoryDescription: 'Ferragens', brandId: 5,
+      brandDescription: 'Acme', prices: _prices,
+      baseUnit: MerchandiseBaseUnit(measureId: 1, measureAbbreviation: 'UN', measureDescription: 'Unidade'));
+
+  testWidgets('(P3-a) initialId 7 abre direto a ficha do 7, sem pedir a lista', (tester) async {
+    when(() => _repo.getById(7)).thenAnswer((_) async => const Right(legacyFull));
+    final bloc = await _pump(tester, initialId: 7);
+    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.descendant(of: find.byType(SetesTextField), matching: find.text('Arruela')), findsOneWidget);
+    verify(() => _repo.getById(7)).called(1);
+    verifyNever(() => _repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'),
+        criteria: any(named: 'criteria')));
+    await _close(tester, bloc);
+  });
+
+  testWidgets('(P3-b) GTIN com DV errado barra o salvar com a frase do dígito verificador', (tester) async {
+    final bloc = await _pump(tester);
+    await _fillMinimum(tester);
+    await _type(tester, 'GTIN (código de barras)', '7891234567894');
+    await _save(tester);
+    expect(await _dismissDialog(tester), contains('dígito verificador GS1'));
+    verifyNever(() => _repo.post(any()));
+    await _close(tester, bloc);
+  });
+
+  testWidgets('(P3-c) 409 GTIN_TAKEN em baseUnit.gtin nomeia o produto 42', (tester) async {
+    when(() => _repo.post(any())).thenAnswer((_) async => const Left(Failure(
+        message: 'O GTIN 7891234567895 já é do produto 42', statusCode: 409, code: 'GTIN_TAKEN',
+        fields: [
+          FailureField(field: 'baseUnit.gtin', message: 'GTIN já usado pelo produto 42'),
+          FailureField(field: 'id', message: '42'),
+        ])));
+    final bloc = await _pump(tester);
+    await _fillMinimum(tester);
+    await _type(tester, 'GTIN (código de barras)', '7891234567895');
+    await _save(tester);
+    expect(await _dismissDialog(tester), contains('GTIN já usado pelo produto 42'));
     await _close(tester, bloc);
   });
 }

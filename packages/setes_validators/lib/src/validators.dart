@@ -131,4 +131,32 @@ class SetesValidators {
   /// NCM pleno: exatamente 8 dígitos ASCII — mesma regra do `isNcm` de
   /// setes-api/src/shared/validation/validators.ts (sem canonizar aqui).
   static bool isNcm(String value) => RegExp(r'^\d{8}$').hasMatch(value);
+
+  /// GTIN GS1 (cEAN/cEANTrib — RF-NFE-10; D-PR15/D-PR19): 8, 12, 13 ou 14
+  /// dígitos ASCII com o dígito verificador do módulo 10 da GS1 (pesos 3 e
+  /// 1 alternados a partir do dígito à esquerda do DV); todo zero é
+  /// recusado (fecha o DV mas não é GTIN de ninguém). Só forma + DV: o
+  /// prefixo GS1 é dado versionado da emissão (D-NE116). Espelho do
+  /// `isGtin` de setes-api/src/shared/validation/validators.ts — o MESMO
+  /// vetor de casos (`gtin.vector.json`) prova os dois lados.
+  static bool isGtin(String value) {
+    if (!RegExp(r'^(\d{8}|\d{12}|\d{13}|\d{14})$').hasMatch(value)) {
+      return false;
+    }
+    if (RegExp(r'^0+$').hasMatch(value)) return false;
+    final digits = value.codeUnits.map((c) => c - 48).toList();
+    final check = digits.removeLast();
+    var sum = 0;
+    var weight = 3;
+    for (var i = digits.length - 1; i >= 0; i--) {
+      sum += digits[i] * weight;
+      weight = weight == 3 ? 1 : 3;
+    }
+    return (10 - (sum % 10)) % 10 == check;
+  }
+
+  /// IDENTIDADE GS1 do GTIN: a forma de 14 dígitos com zeros à esquerda
+  /// (A-PR3 — o GTIN-13 7891234567895 e o GTIN-14 07891234567895 são o
+  /// mesmo código). Espelho do `gtinIdentity` da API.
+  static String gtinIdentity(String gtin) => gtin.padLeft(14, '0');
 }

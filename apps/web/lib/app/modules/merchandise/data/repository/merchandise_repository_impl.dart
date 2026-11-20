@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 
 import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/merchandise_entity.dart';
+import '../../domain/entity/trade_unit_entity.dart';
 import '../../domain/repository/merchandise_repository.dart';
 import '../datasource/merchandise_datasource.dart';
 
@@ -52,6 +53,18 @@ class MerchandiseRepositoryImpl implements MerchandiseRepository {
   @override
   Future<Either<Failure, Unit>> delete(int id) => _guard(() async {
         await datasource.delete(id);
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, MerchandiseTradeUnits>> getTradeUnits(int id) =>
+      _guard(() => datasource.getTradeUnits(id));
+
+  @override
+  Future<Either<Failure, Unit>> putTradeUnits(
+          int id, MerchandiseTradeUnitsInput input) =>
+      _guard(() async {
+        await datasource.putTradeUnits(id, input);
         return unit;
       });
 }
