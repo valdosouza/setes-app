@@ -92,6 +92,14 @@ class SetesValidators {
           ? null
           : (message ?? 'forms.validation.email'));
 
+  /// NCM PLENO (exatamente 8 dígitos, sem máscara) — SE preenchido. D-PR13
+  /// (frente do cadastro de produtos, 2026-10-17): o motor casa por igualdade
+  /// exata (D36); NCM parcial nunca casaria. Espelho de `isNcm` da API.
+  static SetesValidator ncm({String? message}) =>
+      _ifFilled((value) => isNcm(value.trim())
+          ? null
+          : (message ?? 'forms.validation.ncm'));
+
   /// Valor completo casa com a máscara `#`/`A` (decisão 16) — SE preenchido.
   static SetesValidator mask(String mask, {String? message}) =>
       _ifFilled((value) => matchesMask(mask, value)
@@ -109,9 +117,18 @@ class SetesValidators {
   // Funções puras (mesmos algoritmos do validators.ts da API)
   // -------------------------------------------------------------------
 
+  /// CEST: exatamente 7 dígitos ASCII — mesma regra do `isCest` de
+  /// setes-api/src/shared/validation/validators.ts (D-PR6; RF-NFE-08: só a
+  /// FORMA — o CEST indica mercadoria PASSÍVEL de ST, não a operação com ST).
+  static bool isCest(String value) => RegExp(r'^\d{7}$').hasMatch(value);
+
   /// CPF com DV — a regra é a da inscrição federal (D-CJ2: espelho da peça `fiscal-api/federal-id`, mesmo vetor de casos).
   static bool isValidCpf(String cpf) => FederalIdRules.isValidCpf(cpf);
 
   /// CNPJ com DV — forma canônica `[0-9A-Z]{12}[0-9]{2}` (letras MAIÚSCULAS; DV ASCII − 48). Delega à regra única (D-CJ2).
   static bool isValidCnpj(String cnpj) => FederalIdRules.isValidCnpj(cnpj);
+
+  /// NCM pleno: exatamente 8 dígitos ASCII — mesma regra do `isNcm` de
+  /// setes-api/src/shared/validation/validators.ts (sem canonizar aqui).
+  static bool isNcm(String value) => RegExp(r'^\d{8}$').hasMatch(value);
 }

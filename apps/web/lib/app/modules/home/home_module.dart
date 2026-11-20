@@ -26,6 +26,7 @@ import '../price_lists/price_lists_module.dart';
 import '../service_list/service_list_module.dart';
 import '../interface_fields/interface_fields_module.dart';
 import '../interfaces/interfaces_module.dart';
+import '../merchandise/merchandise_module.dart';
 import '../modules/modules_module.dart';
 import '../order_returns/order_returns_module.dart';
 import '../orders/orders_module.dart';
@@ -147,6 +148,9 @@ class HomeModule extends Module {
             // tabela; telas irmãs do futuro cadastro de produtos — D6)
             ModuleRoute('/price-lists', module: PriceListsModule()),
             ModuleRoute('/services', module: ServicesModule()),
+            // Produtos — mercadoria (prompt_modulo_products.md D-PR3, §10.1:
+            // ficha de 3 abas no molde do services — PROD.E2.P2)
+            ModuleRoute('/merchandise', module: MerchandiseModule()),
             // Regras de Tributação de Serviço (ISS — D1–D14: cidade de
             // incidência × item LC 116 → alíquota + código municipal)
             ModuleRoute('/service-tax-rules', module: ServiceTaxRulesModule()),

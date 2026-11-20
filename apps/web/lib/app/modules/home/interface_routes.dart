@@ -74,6 +74,9 @@ const Map<String, String> interfaceRoutes = {
   // grupo Cadastros; serviço = tb_product kind='S' + grade de preços)
   'price-lists': '/home/price-lists/',
   'services': '/home/services/',
+  // Produtos — mercadoria (prompt_modulo_products.md D-PR3: nome da tabela;
+  // ficha de 3 abas Principal/Fiscal/Preços — §10.1, PROD.E2.P2)
+  'merchandise': '/home/merchandise/',
   // Regras de Tributação de Serviço (ISS — prompt_regra_tributacao_servico.md,
   // D1–D14: cidade de incidência × item LC 116 → alíquota + código municipal)
   'service-tax-rules': '/home/service-tax-rules/',

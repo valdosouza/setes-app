@@ -66,6 +66,25 @@ void main() {
       expect(SetesValidators.cep()('30130010'), isNull);
       expect(SetesValidators.cep()('301300'), 'forms.validation.cep');
     });
+    test('ncm: só 8 dígitos — mesmos casos do isNcm da API (D-PR13)', () {
+      expect(SetesValidators.isNcm('84713012'), isTrue);
+      expect(SetesValidators.isNcm('00000000'), isTrue);
+      for (final v in ['', '8471301', '847130120', '8471.30.12', ' 84713012',
+          '84713012 ', '8471301A', '８４７１３０１２']) {
+        expect(SetesValidators.isNcm(v), isFalse, reason: v);
+      }
+      expect(SetesValidators.ncm()(''), isNull); // válido SE preenchido
+      expect(SetesValidators.ncm()('84713012'), isNull);
+      expect(SetesValidators.ncm()('847130'), 'forms.validation.ncm');
+    });
+    test('cest: só 7 dígitos — mesmos casos do isCest da API (D-PR6, RF-NFE-08)', () {
+      expect(SetesValidators.isCest('1234567'), isTrue);
+      expect(SetesValidators.isCest('0100100'), isTrue);
+      for (final v in ['', '123456', '12345678', '12.345.67', '1234.567',
+          ' 1234567', '1234567 ', '123456A', '１２３４５６７']) {
+        expect(SetesValidators.isCest(v), isFalse, reason: v);
+      }
+    });
   });
 
   group('máscara #/A (decisão 16)', () {

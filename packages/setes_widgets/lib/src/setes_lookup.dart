@@ -13,6 +13,14 @@ import 'package:flutter/material.dart';
 /// NÃO é um inteiro curto — ex.: códigos oficiais com zeros à esquerda
 /// (CST '000' da classificação IBS/CBS) ou longos demais para o círculo
 /// (NBS de 9 dígitos → capítulo '1.01'). Ausente = avatar mostra [itemId].
+///
+/// [onCreate] (opcional — "criar na hora", D-PR5/D-PR28 do cadastro de
+/// produtos): com filtro digitado e nenhum item de rótulo IGUAL a ele, a
+/// lista mostra no topo a linha [createLabel] (texto JÁ traduzido, ex.
+/// 'Criar «Acme»'). O toque chama [onCreate] com o filtro; o item devolvido
+/// fecha a lista como se tivesse sido escolhido. null ou erro = a lista fica
+/// aberta (quem chama mostra o erro — o pacote não conhece a ponte de
+/// feedback do app). Ausente = nada muda.
 Future<T?> showSetesLookup<T>({
   required BuildContext context,
   required String title,
@@ -22,6 +30,8 @@ Future<T?> showSetesLookup<T>({
   required int Function(T item) itemId,
   required String Function(T item) itemLabel,
   String Function(T item)? itemAvatar,
+  Future<T?> Function(String filter)? onCreate,
+  String Function(String filter)? createLabel,
 }) =>
     showDialog<T>(
       context: context,
@@ -36,6 +46,8 @@ Future<T?> showSetesLookup<T>({
             itemId: itemId,
             itemLabel: itemLabel,
             itemAvatar: itemAvatar,
+            onCreate: onCreate,
+            createLabel: createLabel,
           ),
         ),
       ),
@@ -50,6 +62,8 @@ class _SetesLookupBody<T> extends StatefulWidget {
     required this.itemId,
     required this.itemLabel,
     this.itemAvatar,
+    this.onCreate,
+    this.createLabel,
   });
 
   final String title;
@@ -59,6 +73,8 @@ class _SetesLookupBody<T> extends StatefulWidget {
   final int Function(T item) itemId;
   final String Function(T item) itemLabel;
   final String Function(T item)? itemAvatar;
+  final Future<T?> Function(String filter)? onCreate;
+  final String Function(String filter)? createLabel;
 
   @override
   State<_SetesLookupBody<T>> createState() => _SetesLookupBodyState<T>();
@@ -69,6 +85,12 @@ class _SetesLookupBodyState<T> extends State<_SetesLookupBody<T>> {
   bool _loading = true;
   String? _error;
 
+  /// Filtro corrente (o "criar na hora" usa o texto digitado).
+  String _filter = '';
+
+  /// Trava de reentrância do "criar" (duplo toque não cria duas vezes).
+  bool _creating = false;
+
   @override
   void initState() {
     super.initState();
@@ -76,6 +98,7 @@ class _SetesLookupBodyState<T> extends State<_SetesLookupBody<T>> {
   }
 
   Future<void> _search(String filter) async {
+    _filter = filter;
     setState(() {
       _loading = true;
       _error = null;
@@ -98,6 +121,42 @@ class _SetesLookupBodyState<T> extends State<_SetesLookupBody<T>> {
       });
     }
   }
+
+  /// Linha "criar" visível: há [onCreate], filtro com texto e nenhum item
+  /// carregado cujo rótulo seja o próprio filtro (sem caixa nem espaços).
+  bool get _showCreate {
+    final text = _filter.trim();
+    if (widget.onCreate == null || text.isEmpty || _loading) return false;
+    final key = text.toLowerCase();
+    return !_items.any((i) => widget.itemLabel(i).trim().toLowerCase() == key);
+  }
+
+  Future<void> _create() async {
+    if (_creating) return;
+    final text = _filter.trim();
+    setState(() => _creating = true);
+    T? created;
+    try {
+      created = await widget.onCreate!(text);
+    } catch (_) {
+      created = null; // quem chama já mostrou o erro; a lista segue aberta
+    }
+    if (!mounted) return;
+    setState(() => _creating = false);
+    if (created != null) Navigator.of(context).pop(created);
+  }
+
+  Widget _buildCreate() => ListTile(
+        key: const ValueKey('setes-lookup-create'),
+        leading: _creating
+            ? const SizedBox(
+                width: 24, height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.add),
+        title: Text(widget.createLabel?.call(_filter.trim()) ??
+            '+ ${_filter.trim()}'),
+        onTap: _creating ? null : _create,
+      );
 
   Widget _buildList() {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -166,6 +225,7 @@ class _SetesLookupBodyState<T> extends State<_SetesLookupBody<T>> {
             ),
           ),
         ),
+        if (_showCreate) _buildCreate(),
         Expanded(child: _buildList()),
       ],
     );
