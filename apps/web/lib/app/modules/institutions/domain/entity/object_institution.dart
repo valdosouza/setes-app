@@ -84,6 +84,10 @@ class ObjectInstitution extends ObjectEntityFiscal {
     this.schemaName = '',
     this.active = false,
     this.admin = const InstitutionAdmin(),
+    this.sourceKind,
+    this.recordedSourceKind,
+    this.transitionEndedAt,
+    this.transitionEndedByName,
     super.nameCompany,
     super.nickTrade,
     super.aniversary,
@@ -105,12 +109,37 @@ class ObjectInstitution extends ObjectEntityFiscal {
   /// Só viaja na INCLUSÃO (o GET nunca devolve credencial).
   final InstitutionAdmin admin;
 
+  /// Letras da ORIGEM DOS CADASTROS (D-OI10) — o único lugar do app que as
+  /// conhece: W = a web é dona do catálogo · D = o ERP Desktop é dono.
+  static const sourceKindWeb = 'W';
+  static const sourceKindDesktop = 'D';
+
+  /// Origem dos cadastros ESCOLHIDA no rascunho (D-PR66). Obrigatória na
+  /// inclusão; na edição só troca de D para W, pelo salvar (D-PR73/D-PR76).
+  final String? sourceKind;
+
+  /// Origem GRAVADA na API — só o [fromJson] preenche e nunca viaja. É ela
+  /// (não a do rascunho) que diz o que a tela deixa trocar.
+  final String? recordedSourceKind;
+
+  /// Troca D → W já feita: quando (ISO, como a API manda) e por quem
+  /// (D-PR75 — sem motivo). Só leitura.
+  final String? transitionEndedAt;
+  final String? transitionEndedByName;
+
+  /// Gravado como ERP Desktop: o único caso em que a origem ainda troca.
+  bool get canSwitchToWeb => recordedSourceKind == sourceKindDesktop;
+
   factory ObjectInstitution.fromJson(Map<String, dynamic> json) {
     final entity = json['entity'] as Map<String, dynamic>? ?? const {};
     return ObjectInstitution(
       id:          (json['id'] as num?)?.toInt(),
       schemaName:  json['schemaName'] as String? ?? '',
       active:      (json['active'] as String?) == 'S',
+      sourceKind:            json['sourceKind'] as String?,
+      recordedSourceKind:    json['sourceKind'] as String?,
+      transitionEndedAt:     json['transitionEndedAt'] as String?,
+      transitionEndedByName: json['transitionEndedByName'] as String?,
       nameCompany: entity['nameCompany'] as String? ?? '',
       nickTrade:   entity['nickTrade'] as String? ?? '',
       aniversary:  entity['aniversary'] as String?,
@@ -145,6 +174,9 @@ class ObjectInstitution extends ObjectEntityFiscal {
         // Admin inicial: obrigatório no POST, inexistente no PUT (A2).
         if (creating) 'admin': admin.toJson(),
         if (!creating) 'active': active ? 'S' : 'N',
+        // Origem dos cadastros: obrigatória no POST; no PUT, igual ao gravado
+        // passa e D → W é a troca (D-PR76). Nula não viaja (o DTO recusa null).
+        if (sourceKind != null) 'sourceKind': sourceKind,
       };
 
   @override
@@ -162,12 +194,17 @@ class ObjectInstitution extends ObjectEntityFiscal {
     String? schemaName,
     bool? active,
     InstitutionAdmin? admin,
+    String? sourceKind,
   }) =>
       ObjectInstitution(
         id:          id,
         schemaName:  schemaName ?? this.schemaName,
         active:      active ?? this.active,
         admin:       admin ?? this.admin,
+        sourceKind:            sourceKind ?? this.sourceKind,
+        recordedSourceKind:    recordedSourceKind,
+        transitionEndedAt:     transitionEndedAt,
+        transitionEndedByName: transitionEndedByName,
         nameCompany: nameCompany ?? this.nameCompany,
         nickTrade:   nickTrade ?? this.nickTrade,
         aniversary:  aniversary != null ? aniversary() : this.aniversary,
@@ -188,6 +225,10 @@ class ObjectInstitution extends ObjectEntityFiscal {
         schemaName:  schemaName,
         active:      active,
         admin:       admin,
+        sourceKind:            sourceKind,
+        recordedSourceKind:    recordedSourceKind,
+        transitionEndedAt:     transitionEndedAt,
+        transitionEndedByName: transitionEndedByName,
         nameCompany: fiscal.nameCompany,
         nickTrade:   fiscal.nickTrade,
         aniversary:  fiscal.aniversary,
@@ -201,5 +242,15 @@ class ObjectInstitution extends ObjectEntityFiscal {
       );
 
   @override
-  List<Object?> get props => [...super.props, id, schemaName, active, admin];
+  List<Object?> get props => [
+        ...super.props,
+        id,
+        schemaName,
+        active,
+        admin,
+        sourceKind,
+        recordedSourceKind,
+        transitionEndedAt,
+        transitionEndedByName,
+      ];
 }

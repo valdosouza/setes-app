@@ -343,7 +343,19 @@
       "syncApiKeyGenerate": "Generate key",
       "syncApiKeyGenerated": "Synchronization key generated",
       "syncApiKeyCopy": "Copy key",
-      "syncApiKeyCopied": "Key copied"
+      "syncApiKeyCopied": "Key copied",
+      "sourceKind": "Records origin",
+      "sourceKindWeb": "Web",
+      "sourceKindDesktop": "ERP Desktop",
+      "sourceKindHint": "Can only change to Web, and only with the synchronizer key blocked for more than 5 minutes. Once changed, it cannot go back to ERP Desktop.",
+      "sourceKindSwitched": "Changed to Web on {} by {}",
+      "syncApiKeyActive": "Active",
+      "syncApiKeyBlocked": "Blocked",
+      "syncApiKeyBlock": "Block key",
+      "syncApiKeyUnblock": "Unblock key",
+      "syncApiKeyBlockConfirm": "Blocking the key stops ERP Desktop from sending data. Continue?",
+      "syncApiKeyBlockedDone": "Key blocked",
+      "syncApiKeyUnblockedDone": "Key unblocked"
     },
     "establishment": {
       "nameCompany": "Establishment Legal Name",

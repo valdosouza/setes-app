@@ -343,7 +343,19 @@
       "syncApiKeyGenerate": "Gerar chave",
       "syncApiKeyGenerated": "Chave de sincronização gerada",
       "syncApiKeyCopy": "Copiar chave",
-      "syncApiKeyCopied": "Chave copiada"
+      "syncApiKeyCopied": "Chave copiada",
+      "sourceKind": "Origem dos cadastros",
+      "sourceKindWeb": "Web",
+      "sourceKindDesktop": "ERP Desktop",
+      "sourceKindHint": "Só é possível trocar para Web, e apenas com a chave do sincronizador bloqueada há mais de 5 minutos. Depois de trocar, não volta para ERP Desktop.",
+      "sourceKindSwitched": "Trocada para Web em {} por {}",
+      "syncApiKeyActive": "Ativa",
+      "syncApiKeyBlocked": "Bloqueada",
+      "syncApiKeyBlock": "Bloquear chave",
+      "syncApiKeyUnblock": "Desbloquear chave",
+      "syncApiKeyBlockConfirm": "Bloquear a chave faz o ERP Desktop parar de enviar dados. Deseja continuar?",
+      "syncApiKeyBlockedDone": "Chave bloqueada",
+      "syncApiKeyUnblockedDone": "Chave desbloqueada"
     },
     "establishment": {
       "nameCompany": "Razão Social do Estabelecimento",

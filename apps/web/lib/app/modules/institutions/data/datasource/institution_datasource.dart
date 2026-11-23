@@ -44,6 +44,11 @@ abstract class InstitutionDatasource implements InstitutionInterfacesSource {
   /// Gera a chave quando não existe (409 se já houver — troca é
   /// intervenção manual no banco, nunca pela tela).
   Future<SyncApiKey> generateSyncApiKey(int institutionId);
+
+  /// Bloqueia ([active] false) ou desbloqueia a MESMA chave (D-PR43/D-PR48):
+  /// bloqueada, o ERP Desktop para de enviar — condição da troca D → W
+  /// (D-PR73). Devolve a chave no estado que a API gravou.
+  Future<SyncApiKey> setSyncApiKeyActive(int institutionId, bool active);
 }
 
 class InstitutionDatasourceImpl implements InstitutionDatasource {
@@ -121,6 +126,14 @@ class InstitutionDatasourceImpl implements InstitutionDatasource {
   Future<SyncApiKey> generateSyncApiKey(int institutionId) async {
     final json =
         await client.post('/api/institutions/$institutionId/sync-api-key', {});
+    return SyncApiKey.fromJson(json['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<SyncApiKey> setSyncApiKeyActive(int institutionId, bool active) async {
+    final json = await client.put(
+        '/api/institutions/$institutionId/sync-api-key/active',
+        {'active': active ? 'S' : 'N'});
     return SyncApiKey.fromJson(json['data'] as Map<String, dynamic>);
   }
 }
