@@ -17,8 +17,12 @@ import '../../domain/entity/sync_api_key.dart';
 ///   `setes_<nome>`;
 /// - active: readOnly na inclusão — quem ativa é a migração do schema no
 ///   backend (POST → commit → runMigrationsForSchema → active='S');
+/// - Origem dos cadastros (D-PR66): "Web" ou "ERP Desktop", obrigatória na
+///   inclusão; na edição só troca de ERP Desktop para Web, pelo salvar
+///   (D-PR73/D-PR76) — o que trava é a origem GRAVADA, nunca a do rascunho;
 /// - Chave de Sincronização (tb_sync_api_key): seção AUTÔNOMA via datasource
-///   (precedente da aba Interfaces) — só na edição; exibir/copiar/gerar.
+///   (precedente da aba Interfaces) — só na edição; exibir/copiar/gerar e
+///   bloquear/desbloquear (D-PR43/D-PR48: condição da troca D → W).
 class InstitutionTab extends StatefulWidget {
   const InstitutionTab({
     required this.value,
@@ -28,6 +32,8 @@ class InstitutionTab extends StatefulWidget {
     this.datasource,
     this.schemaNameFocus,
     this.schemaNameKey,
+    this.sourceKindFocus,
+    this.sourceKindKey,
     super.key,
   });
 
@@ -43,6 +49,8 @@ class InstitutionTab extends StatefulWidget {
   /// foco/marca dirigidos ao campo após o dialog da ponte.
   final FocusNode? schemaNameFocus;
   final GlobalKey<FormFieldState<String>>? schemaNameKey;
+  final FocusNode? sourceKindFocus;
+  final GlobalKey<FormFieldState<String>>? sourceKindKey;
 
   @override
   State<InstitutionTab> createState() => _InstitutionTabState();
@@ -110,6 +118,24 @@ class _InstitutionTabState extends State<InstitutionTab> {
     return null;
   }
 
+  String _sourceKindLabel(String kind) =>
+      (kind == ObjectInstitution.sourceKindWeb
+              ? 'forms.institution.sourceKindWeb'
+              : 'forms.institution.sourceKindDesktop')
+          .tr();
+
+  /// "Trocada para Web em {data} por {nome}" — a data vem ISO da API e é
+  /// mostrada na hora local; ilegível, mostra o texto como veio.
+  String _switchedLine() {
+    final raw = widget.value.transitionEndedAt!;
+    final parsed = DateTime.tryParse(raw);
+    final when = parsed == null
+        ? raw
+        : DateFormat('dd/MM/yyyy HH:mm').format(parsed.toLocal());
+    return 'forms.institution.sourceKindSwitched'
+        .tr(args: [when, widget.value.transitionEndedByName ?? '-']);
+  }
+
   @override
   Widget build(BuildContext context) => FocusTraversalGroup(
         policy: OrderedTraversalPolicy(),
@@ -132,6 +158,44 @@ class _InstitutionTabState extends State<InstitutionTab> {
                     widget.onChanged(widget.value.copyWith(schemaName: t)),
               ),
             ),
+            const SizedBox(height: 12),
+            // Origem dos cadastros (D-PR66): fato DECLARADO na inclusão (sem
+            // valor inicial); na edição só abre quando o gravado é ERP
+            // Desktop — a troca D → W vai no salvar (D-PR73/D-PR76).
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(0.5),
+              child: SetesDropdown<String>(
+                label: 'forms.institution.sourceKind'.tr(),
+                value: widget.value.sourceKind,
+                items: const [
+                  ObjectInstitution.sourceKindWeb,
+                  ObjectInstitution.sourceKindDesktop,
+                ],
+                itemLabel: _sourceKindLabel,
+                enabled: widget.creating || widget.value.canSwitchToWeb,
+                focusNode: widget.sourceKindFocus,
+                fieldKey: widget.sourceKindKey,
+                validator: widget.creating
+                    ? (v) => v == null ? 'register.required'.tr() : null
+                    : null,
+                onChanged: (v) {
+                  if (v != null) {
+                    widget.onChanged(widget.value.copyWith(sourceKind: v));
+                  }
+                },
+              ),
+            ),
+            if (!widget.creating && widget.value.canSwitchToWeb) ...[
+              const SizedBox(height: 4),
+              Text('forms.institution.sourceKindHint'.tr(),
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+            if (!widget.creating &&
+                widget.value.transitionEndedAt != null) ...[
+              const SizedBox(height: 4),
+              Text(_switchedLine(),
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
             const SizedBox(height: 8),
             // Na inclusão o checkbox é somente leitura (ativação = migração).
             ExcludeFocusTraversal(
@@ -215,6 +279,8 @@ class _InstitutionTabState extends State<InstitutionTab> {
               _SyncApiKeySection(
                 institutionId: widget.institutionId!,
                 datasource: widget.datasource!,
+                webOwned: widget.value.recordedSourceKind ==
+                    ObjectInstitution.sourceKindWeb,
               ),
             ],
           ],
@@ -227,14 +293,21 @@ class _InstitutionTabState extends State<InstitutionTab> {
 /// carrega no init; sem chave → botão Gerar (a API só cria quando não
 /// existe; trocar chave de instalação em produção é intervenção manual).
 /// Falhas/sucessos SEMPRE pela ponte de feedback (R1/R7).
+///
+/// Bloquear/desbloquear (D-PR43/D-PR48) age NA HORA, fora do salvar: com a
+/// chave bloqueada o ERP Desktop para de enviar — condição da troca D → W
+/// (D-PR73). Em estabelecimento gravado como Web ([webOwned]) não há
+/// sincronizador: nem "Gerar chave" nem "Desbloquear chave" (a API recusa).
 class _SyncApiKeySection extends StatefulWidget {
   const _SyncApiKeySection({
     required this.institutionId,
     required this.datasource,
+    required this.webOwned,
   });
 
   final int institutionId;
   final InstitutionDatasource datasource;
+  final bool webOwned;
 
   @override
   State<_SyncApiKeySection> createState() => _SyncApiKeySectionState();
@@ -245,6 +318,7 @@ class _SyncApiKeySectionState extends State<_SyncApiKeySection> {
   SyncApiKey? _key;
   bool _loading = false;
   bool _generating = false;
+  bool _switching = false;
 
   @override
   void initState() {
@@ -304,6 +378,38 @@ class _SyncApiKeySectionState extends State<_SyncApiKeySection> {
     }
   }
 
+  /// Bloquear pede confirmação (o ERP Desktop para de enviar); desbloquear
+  /// retoma a MESMA chave. A tela mostra o estado que a API devolveu.
+  Future<void> _setActive(bool active) async {
+    if (!active) {
+      final decision = await askDecision(
+        context,
+        message: 'forms.institution.syncApiKeyBlockConfirm'.tr(),
+        yesLabel: 'forms.institution.syncApiKeyBlock'.tr(),
+      );
+      if (decision != SetesDecision.yes || !mounted) return;
+    }
+    setState(() => _switching = true);
+    try {
+      final key = await widget.datasource
+          .setSyncApiKeyActive(widget.institutionId, active);
+      if (mounted) {
+        setState(() => _key = key);
+        await showSuccessFeedback(
+            context,
+            key.active
+                ? 'forms.institution.syncApiKeyUnblockedDone'
+                : 'forms.institution.syncApiKeyBlockedDone');
+      }
+    } on Failure catch (failure) {
+      _fail(failure);
+    } catch (_) {
+      _fail(const Failure(message: 'register.error'));
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
+  }
+
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: _key!.apiKey));
     if (mounted) {
@@ -319,12 +425,15 @@ class _SyncApiKeySectionState extends State<_SyncApiKeySection> {
         child: SetesCircularProgressIndicator(),
       );
     }
+    // Web sem chave: não há sincronizador — a seção não aparece.
+    if (_key == null && widget.webOwned) return const SizedBox.shrink();
+    final key = _key;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SetesText('forms.institution.syncApiKeySection'.tr()),
         const SizedBox(height: 8),
-        if (_key == null) ...[
+        if (key == null) ...[
           SetesText('forms.institution.syncApiKeyEmpty'.tr()),
           const SizedBox(height: 8),
           Align(
@@ -336,7 +445,7 @@ class _SyncApiKeySectionState extends State<_SyncApiKeySection> {
               onPressed: _generate,
             ),
           ),
-        ] else
+        ] else ...[
           Row(
             children: [
               Expanded(
@@ -354,6 +463,31 @@ class _SyncApiKeySectionState extends State<_SyncApiKeySection> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              SetesText((key.active
+                      ? 'forms.institution.syncApiKeyActive'
+                      : 'forms.institution.syncApiKeyBlocked')
+                  .tr()),
+              const SizedBox(width: 16),
+              if (key.active)
+                SetesButton(
+                  label: 'forms.institution.syncApiKeyBlock'.tr(),
+                  icon: Icons.lock_outline,
+                  loading: _switching,
+                  onPressed: () => _setActive(false),
+                )
+              else if (!widget.webOwned)
+                SetesButton(
+                  label: 'forms.institution.syncApiKeyUnblock'.tr(),
+                  icon: Icons.lock_open,
+                  loading: _switching,
+                  onPressed: () => _setActive(true),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

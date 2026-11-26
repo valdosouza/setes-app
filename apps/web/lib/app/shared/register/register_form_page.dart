@@ -137,6 +137,7 @@ class RegisterFormPage extends StatefulWidget {
     this.extraTabs = const <RegisterTab>[],
     this.mainTabLabel,
     this.deleteConfirmMessage,
+    this.linkedPanel,
     super.key,
   });
 
@@ -182,6 +183,13 @@ class RegisterFormPage extends StatefulWidget {
   /// consequência específica (ex.: Módulos de Menu — as telas voltam aos
   /// grupos padrão). null = 'register.confirmDelete' genérico.
   final String? deleteConfirmMessage;
+
+  /// Painel de cartões das TELAS VINCULADAS (D-PR25, `prompt_modulo_products.md`
+  /// §10.1 e §10.5 item 6): desenhado ABAIXO das abas (fora do TabBarView —
+  /// vale para qualquer aba aberta), nunca dentro da aba principal como o
+  /// [extraChildren]. null = layout de sempre. Quem monta o painel decide
+  /// quando mostrá-lo (só com o registro salvo e sem edição pendente).
+  final Widget? linkedPanel;
 
   @override
   State<RegisterFormPage> createState() => RegisterFormPageState();
@@ -389,7 +397,7 @@ class RegisterFormPageState extends State<RegisterFormPage> {
               CrudPrivileges.canDelete
           ? _confirmDelete
           : null,
-      child: widget.extraTabs.isEmpty
+      child: _withLinkedPanel(widget.extraTabs.isEmpty
           ? formContent
           : DefaultTabController(
               length: 1 + widget.extraTabs.length,
@@ -413,7 +421,21 @@ class RegisterFormPageState extends State<RegisterFormPage> {
                   ),
                 ],
               ),
-            ),
+            )),
+    );
+  }
+
+  /// [RegisterFormPage.linkedPanel] abaixo do conteúdo (abas ou aba única).
+  Widget _withLinkedPanel(Widget content) {
+    final panel = widget.linkedPanel;
+    if (panel == null) return content;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: content),
+        const Divider(height: 1),
+        panel,
+      ],
     );
   }
 

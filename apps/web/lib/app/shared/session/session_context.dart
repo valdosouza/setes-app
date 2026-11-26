@@ -18,14 +18,35 @@ class SessionContext extends ChangeNotifier {
   /// decisão 15; herança por PK tb_user.id = tb_entity.id = tb_salesman.id).
   bool get isSalesman => _isSalesman;
 
+  String? _sourceKind;
+  String? _catalogOwner;
+
+  /// Origem dos cadastros do estabelecimento da sessão: 'W' (Web) ou 'D'
+  /// (ERP Desktop) — D-OI10. null = a API não informou.
+  String? get sourceKind => _sourceKind;
+
+  /// Dono do catálogo de base, derivado da origem PELA API ('web' |
+  /// 'desktop' — D-PR70). null = a API não informou.
+  String? get catalogOwner => _catalogOwner;
+
+  /// O catálogo de base é do ERP Desktop. Só ORIENTA a tela: nada trava por
+  /// causa da origem (D-PR77 — a guarda saiu). Sai do dono, nunca da letra.
+  bool get isCatalogDesktopOwned => _catalogOwner == 'desktop';
+
   /// Aplica o bloco `context` vindo da API (login ou /api/core/me).
   void applyJson(Map<String, dynamic>? json) {
     _isSalesman = json?['isSalesman'] == true;
+    final sourceKind = json?['sourceKind'];
+    final catalogOwner = json?['catalogOwner'];
+    _sourceKind = sourceKind is String ? sourceKind : null;
+    _catalogOwner = catalogOwner is String ? catalogOwner : null;
     notifyListeners();
   }
 
   void clear() {
     _isSalesman = false;
+    _sourceKind = null;
+    _catalogOwner = null;
     notifyListeners();
   }
 }

@@ -26,6 +26,7 @@ import '../price_lists/price_lists_module.dart';
 import '../service_list/service_list_module.dart';
 import '../interface_fields/interface_fields_module.dart';
 import '../interfaces/interfaces_module.dart';
+import '../merchandise/merchandise_module.dart';
 import '../modules/modules_module.dart';
 import '../order_returns/order_returns_module.dart';
 import '../orders/orders_module.dart';
@@ -42,6 +43,8 @@ import '../users/users_module.dart';
 import 'presentation/bloc/menu_bloc.dart';
 import 'presentation/content/home_frames.dart';
 import 'presentation/page/home_page.dart';
+import '../../shared/linked/linked_routes.dart';
+import 'interface_routes.dart';
 
 /// Shell pós-login. Cada interface do menu é um módulo independente
 /// (ARQUITETURA_MODULOS.md, padrão weberpsetes): ModuleRoute filha da rota
@@ -49,6 +52,12 @@ import 'presentation/page/home_page.dart';
 /// faz Modular.to.navigate (interface_routes.dart) — binds de cada módulo
 /// só vivem enquanto sua rota está ativa.
 class HomeModule extends Module {
+  /// Telas vinculadas (D-PR25): a peça `shared/linked` resolve a rota pelo
+  /// registro de interfaces sem importar de `modules/`.
+  HomeModule() {
+    LinkedRoutes.routes = interfaceRoutes;
+  }
+
   @override
   List<Bind> get binds => [
         Bind.lazySingleton<MenuRemoteDatasource>(
@@ -139,6 +148,9 @@ class HomeModule extends Module {
             // tabela; telas irmãs do futuro cadastro de produtos — D6)
             ModuleRoute('/price-lists', module: PriceListsModule()),
             ModuleRoute('/services', module: ServicesModule()),
+            // Produtos — mercadoria (prompt_modulo_products.md D-PR3, §10.1:
+            // ficha de 3 abas no molde do services — PROD.E2.P2)
+            ModuleRoute('/merchandise', module: MerchandiseModule()),
             // Regras de Tributação de Serviço (ISS — D1–D14: cidade de
             // incidência × item LC 116 → alíquota + código municipal)
             ModuleRoute('/service-tax-rules', module: ServiceTaxRulesModule()),

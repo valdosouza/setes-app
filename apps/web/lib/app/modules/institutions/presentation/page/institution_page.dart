@@ -238,12 +238,15 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
   final _mainHooks = EntityMainTabHooks();
   final _schemaNameFocus = FocusNode();
   final _schemaNameKey = GlobalKey<FormFieldState<String>>();
+  final _sourceKindFocus = FocusNode();
+  final _sourceKindKey = GlobalKey<FormFieldState<String>>();
 
   @override
   void dispose() {
     _tabs.dispose();
     _mainHooks.dispose();
     _schemaNameFocus.dispose();
+    _sourceKindFocus.dispose();
     super.dispose();
   }
 
@@ -334,13 +337,24 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
             return null;
           },
         ),
+      // Origem dos cadastros (D-PR66): obrigatória na inclusão. Na edição o
+      // campo fica na lista só para ancorar o fields[sourceKind] dos 409 da
+      // troca D → W (chave ativa / "aguarde N s" — D-PR73/D-PR78).
+      PendencyField(
+        name: 'sourceKind',
+        beforeFocus: toInstitutionTab,
+        focusNode: _sourceKindFocus,
+        fieldKey: _sourceKindKey,
+        validate: () => institutionSourceKindPendency(
+            creating: widget.creating, sourceKind: _draft.sourceKind),
+      ),
     ];
   }
 
   /// Ancora o fields[] do envelope 400/409 no campo — aba certa + foco
   /// (chamado pelo listener do bloc via GlobalKey).
-  Future<void> showServerFieldError(Failure failure) =>
-      showServerFieldFeedback(context, failure, _pendencyFields);
+  Future<void> showServerFieldError(Failure failure) => showServerFieldFeedback(
+      context, institutionSourceKindRefusal(failure), _pendencyFields);
 
   Future<void> _save() async {
     if (!await ensureNoPendency(context, _pendencyFields)) return;
@@ -427,6 +441,8 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
                     datasource: widget.datasource,
                     schemaNameFocus: _schemaNameFocus,
                     schemaNameKey: _schemaNameKey,
+                    sourceKindFocus: _sourceKindFocus,
+                    sourceKindKey: _sourceKindKey,
                   ),
                   // Contrato comercial de interfaces — CRUD autônomo
                   // (sincroniza a cada toggle; só na edição).
@@ -449,4 +465,39 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
       ),
     );
   }
+}
+
+/// Pendência do campo "Origem dos cadastros" (D-PR66): fato declarado, sem
+/// valor inicial — a inclusão não salva sem a escolha. Na edição nunca pende
+/// (o valor gravado já existe). Devolve o texto pronto ou null.
+String? institutionSourceKindPendency(
+        {required bool creating, required String? sourceKind}) =>
+    creating && sourceKind == null
+        ? 'register.requiredField'
+            .tr(args: ['forms.institution.sourceKind'.tr()])
+        : null;
+/// Recusa 409 da troca D → W (D-PR73/D-PR78): a frase que diz O QUE FAZER
+/// ("Bloqueie a chave do sincronizador antes…", "…aguarde N s…") vem na
+/// mensagem do envelope; `fields[sourceKind]` traz só o detalhe curto. O
+/// diálogo ancorado no campo mostra a frase inteira. Outras falhas passam
+/// como vieram.
+Failure institutionSourceKindRefusal(Failure failure) {
+  if (failure.statusCode != 409 || failure.fields.isEmpty) return failure;
+  final first = failure.fields.first;
+  if (first.field != 'sourceKind' || failure.message.trim().isEmpty) {
+    return failure;
+  }
+  return Failure(
+    message: failure.message,
+    statusCode: failure.statusCode,
+    code: failure.code,
+    supportRef: failure.supportRef,
+    fields: [
+      FailureField(
+          field: first.field,
+          message: failure.message,
+          expected: first.expected),
+      ...failure.fields.skip(1),
+    ],
+  );
 }
