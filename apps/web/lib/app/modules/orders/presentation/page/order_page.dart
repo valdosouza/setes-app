@@ -23,6 +23,7 @@ import '../bloc/order_bloc.dart';
 import '../../../../shared/session/current_interface.dart';
 import '../../../../shared/billing/cancel_invoice_dialog.dart';
 import 'order_checks_dialog.dart';
+import 'order_invoice_label.dart';
 import 'order_negotiation_section.dart';
 
 /// Tela de Pedido de Venda — interface 'orders', grupo Vendas. TELA DE
@@ -255,11 +256,14 @@ class _OrderPageState extends State<OrderPage>
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final order = state.items[index];
+        final invoice = orderListInvoiceLabel(
+            model: order.invoiceModel, number: order.invoiceNumber);
         final cells = [
           isoDateToDisplay(order.dtRecord),
           order.salesmanName ?? '',
           'forms.order.itemsCountRow'.tr(args: ['${order.itemsCount}']),
           'forms.order.totalRow'.tr(args: [setesMoney(order.totalValue)]),
+          if (invoice != null) invoice.key.tr(args: invoice.args),
         ].where((cell) => cell.isNotEmpty);
         return SetesListTile(
           leading:
@@ -498,15 +502,13 @@ class _OrderPageState extends State<OrderPage>
             _checksExpected.clear();
             // D-IB75: selo no resultado — a nota saiu SEM o grupo IBS/CBS (antes da obrigação) diz por quê
             final ibscbs = state.result.ibscbs;
-            if (ibscbs?.leftWithoutGroup ?? false) {
-              showSuccessFeedback(context, 'forms.order.invoiceGeneratedNoIbscbs', args: [
-                state.result.invoiceNumber,
-                ibscbs!.reasonsText,
-              ]);
-            } else {
-              showSuccessFeedback(context, 'forms.order.invoiceGenerated',
-                  args: [state.result.invoiceNumber]);
-            }
+            final notice = orderBilledNotice(
+              model: state.result.model,
+              invoiceNumber: state.result.invoiceNumber,
+              withoutIbscbsReasons:
+                  (ibscbs?.leftWithoutGroup ?? false) ? ibscbs!.reasonsText : null,
+            );
+            showSuccessFeedback(context, notice.key, args: notice.args);
             return;
           }
           if (state is OrderBillingInvoiceFailure) {

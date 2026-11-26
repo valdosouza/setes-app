@@ -29,6 +29,8 @@ class OrderListItem extends Equatable {
     this.hasService = false,
     this.itemsCount = 0,
     this.totalValue = 0,
+    this.invoiceModel,
+    this.invoiceNumber,
   });
 
   final int     id;
@@ -51,6 +53,12 @@ class OrderListItem extends Equatable {
   final int     itemsCount;
   final double  totalValue;
 
+  /// Modelo da nota gerada ('55' | 'SE' ...); null = sem nota (ou API antiga).
+  final String? invoiceModel;
+
+  /// Número da nota; null no 55 até a transmissão (D-NE257).
+  final String? invoiceNumber;
+
   factory OrderListItem.fromJson(Map<String, dynamic> json) => OrderListItem(
         id:           jsonInt(json['id']) ?? 0,
         number:       jsonInt(json['number']),
@@ -63,12 +71,15 @@ class OrderListItem extends Equatable {
         hasService:   json['hasService'] as bool? ?? false,
         itemsCount:   jsonInt(json['itemsCount']) ?? 0,
         totalValue:   jsonDouble(json['totalValue']) ?? 0,
+        invoiceModel:  json['invoiceModel']?.toString(),
+        invoiceNumber: json['invoiceNumber']?.toString(),
       );
 
   @override
   List<Object?> get props => [
         id, number, customerId, customerName, salesmanId, salesmanName,
         status, dtRecord, hasService, itemsCount, totalValue,
+        invoiceModel, invoiceNumber,
       ];
 }
 
