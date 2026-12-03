@@ -1,7 +1,12 @@
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../../shared/fiscal/fiscal_state.dart';
 import '../../../../shared/ibscbs/ibscbs.dart';
+
+// as constantes de estado e de kind moraram aqui até a NFE.E1.P1: quem importa a
+// entidade segue enxergando (peça comum em shared/fiscal)
+export '../../../../shared/fiscal/fiscal_state.dart';
 
 /// Entidades FISCAIS do módulo service_orders — F2b (o app é cliente DIRETO
 /// da nfse-api — D-F4; `prompt_apis_fiscais_isoladas.md` §22.14/§22.16).
@@ -19,44 +24,6 @@ import '../../../../shared/ibscbs/ibscbs.dart';
 ///
 /// Identidade: 1 pedido = 1 nota com o MESMO id (notas-mercadoria-servico,
 /// D1) — o `invoiceId` da nfse-api é o `orderId` da OS.
-
-/// Kinds da voz do fisco — só para RÓTULO (D-F142). N = o cancelamento NÃO
-/// aconteceu e a NFS-e segue autorizada (D-N17).
-abstract final class FiscalTransmissionKind {
-  static const sent = 'S';
-  static const authorized = 'A';
-  static const rejected = 'R';
-  static const cancelled = 'C';
-  static const cancelInFlight = 'K';
-  static const failed = 'F';
-  static const notCancelled = 'N';
-}
-
-/// Estado da NFS-e (o `state` DERIVADO pelo núcleo — `fiscalStateOf`). Valor
-/// fora desta lista (API mais nova que o build) = desconhecido: neutro, sem
-/// ação.
-abstract final class NfseState {
-  static const none = 'none';
-  static const inFlight = 'in_flight';
-  static const processing = 'processing';
-  static const authorized = 'authorized';
-  static const denied = 'denied';
-  static const rejected = 'rejected';
-  static const failed = 'failed';
-  static const cancelled = 'cancelled';
-  static const cancelInFlight = 'cancel_in_flight';
-
-  /// D-F130 (selo da LISTA de OS): a voz do fisco ilegível agora no ERP.
-  static const unavailable = 'unavailable';
-
-  /// Só do APP: a resposta não trouxe o `state` (F2B-SOC-06 — ausência nunca
-  /// é "nunca transmitida"): neutro, sem ação.
-  static const unknown = 'unknown';
-
-  /// Estados em que cabe transmitir (de novo): nunca transmitida, ou a última
-  /// tentativa fechou sem NFS-e (R/F). O servidor reconfere (409).
-  static const transmittable = {none, rejected, failed};
-}
 
 /// Uma tentativa ao fisco (linha de `transmissions` da nfse-api). Os campos
 /// do último evento resumem a tentativa — só para EXIBIÇÃO.
