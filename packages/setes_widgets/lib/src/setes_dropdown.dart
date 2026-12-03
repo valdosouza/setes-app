@@ -18,6 +18,8 @@ class SetesDropdown<T> extends StatelessWidget {
     this.validator,
     this.focusNode,
     this.fieldKey,
+    this.outlined = true,
+    this.isExpanded = true,
     super.key,
   });
 
@@ -38,11 +40,17 @@ class SetesDropdown<T> extends StatelessWidget {
   /// Chave do FormField — marca só este campo na pendência.
   final GlobalKey<FormFieldState<T>>? fieldKey;
 
+  /// Borda em volta do campo (padrão). false = o sublinhado do tema.
+  final bool outlined;
+
+  /// Lista na largura toda (padrão). false = na largura do maior item.
+  final bool isExpanded;
+
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<T>(
         key: fieldKey,
         initialValue: value,
-        isExpanded: true,
+        isExpanded: isExpanded,
         focusNode: focusNode,
         validator: validator,
         // Escolheu, revalida: a marca da pendência some sem esperar o salvar.
@@ -50,7 +58,7 @@ class SetesDropdown<T> extends StatelessWidget {
             validator == null ? null : AutovalidateMode.onUserInteraction,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          border: outlined ? const OutlineInputBorder() : null,
         ),
         items: [
           for (final item in items)

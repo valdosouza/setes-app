@@ -27,7 +27,34 @@ class SetesTextField extends StatelessWidget {
     this.focusNode,
     this.fieldKey,
     super.key,
-  });
+  })  : decoration = null,
+        style = null;
+
+  /// O campo com a decoração e o estilo montados pela tela (ex.: o campo
+  /// translúcido do login, sem borda e com ícones brancos). Sem rótulo: o
+  /// que a tela quer mostrar vai na [decoration].
+  const SetesTextField.custom({
+    required InputDecoration this.decoration,
+    this.style,
+    this.controller,
+    this.focusNode,
+    this.obscureText = false,
+    this.keyboardType,
+    this.onSubmitted,
+    super.key,
+  })  : label = '',
+        readOnly = false,
+        autofocus = false,
+        textInputAction = null,
+        validator = null,
+        inputFormatters = null,
+        onChanged = null,
+        prefixIcon = null,
+        suffixIcon = null,
+        onSuffixPressed = null,
+        hint = null,
+        maxLines = 1,
+        fieldKey = null;
 
   final String label;
   final TextEditingController? controller;
@@ -72,6 +99,10 @@ class SetesTextField extends StatelessWidget {
   /// [obscureText] (regra do próprio TextFormField).
   final int maxLines;
 
+  /// Só no [SetesTextField.custom]: a decoração e o estilo da tela.
+  final InputDecoration? decoration;
+  final TextStyle? style;
+
   @override
   Widget build(BuildContext context) {
     final field = TextFormField(
@@ -88,7 +119,8 @@ class SetesTextField extends StatelessWidget {
       onChanged: onChanged,
       onFieldSubmitted: onSubmitted,
       maxLines: obscureText ? 1 : maxLines,
-      decoration: InputDecoration(
+      style: style,
+      decoration: decoration ?? InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),

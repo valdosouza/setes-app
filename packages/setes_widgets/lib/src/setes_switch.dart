@@ -10,6 +10,7 @@ class SetesSwitch extends StatelessWidget {
     required this.onChanged,
     this.subtitle,
     this.enabled = true,
+    this.dense = true,
     super.key,
   });
 
@@ -19,6 +20,10 @@ class SetesSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
   final bool enabled;
 
+  /// Linha compacta (padrão). null = o padrão do [SwitchListTile], para as
+  /// telas que montavam o switch cru.
+  final bool? dense;
+
   @override
   Widget build(BuildContext context) => SwitchListTile(
         title: Text(label),
@@ -26,6 +31,6 @@ class SetesSwitch extends StatelessWidget {
         value: value,
         onChanged: enabled ? onChanged : null,
         contentPadding: EdgeInsets.zero,
-        dense: true,
+        dense: dense,
       );
 }
