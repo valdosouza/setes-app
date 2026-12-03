@@ -794,6 +794,14 @@
       "period": "{} – {}",
       "sinceStart": "Desde {}"
     },
+    "fiscal": {
+      "nfeStateNone": "Sem NF-e",
+      "nfeSealAuthorized": "NF-e {}",
+      "stateProcessing": "Em processamento no fisco",
+      "stateDenied": "Denegada",
+      "kindProcessing": "Em processamento no fisco",
+      "kindDenied": "Denegada"
+    },
     "serviceOrder": {
       "tabOpen": "Abertas",
       "tabInvoiced": "Faturadas",

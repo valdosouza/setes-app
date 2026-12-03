@@ -794,6 +794,14 @@
       "period": "{} – {}",
       "sinceStart": "Since {}"
     },
+    "fiscal": {
+      "nfeStateNone": "No NF-e",
+      "nfeSealAuthorized": "NF-e {}",
+      "stateProcessing": "Processing at the tax authority",
+      "stateDenied": "Denied",
+      "kindProcessing": "Processing at the tax authority",
+      "kindDenied": "Denied"
+    },
     "serviceOrder": {
       "tabOpen": "Open",
       "tabInvoiced": "Invoiced",
