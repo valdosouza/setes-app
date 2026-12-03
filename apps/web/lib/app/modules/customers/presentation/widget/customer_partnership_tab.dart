@@ -138,7 +138,7 @@ class _CustomerPartnershipTabState extends State<CustomerPartnershipTab> {
 
   Widget _buildPartnerTile(CustomerPartnershipPartner partner) =>
       SetesListTile(
-        leading: CircleAvatar(child: SetesText('${partner.collaboratorId}')),
+        leading: SetesAvatar(child: SetesText('${partner.collaboratorId}')),
         title: SetesText(partner.collaboratorName ?? ''),
         subtitle: SetesText([
           'forms.partnership.rateRow'
@@ -151,13 +151,13 @@ class _CustomerPartnershipTabState extends State<CustomerPartnershipTab> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(Icons.edit),
+            SetesIconButton(
+              icon: Icons.edit,
               tooltip: 'forms.partnership.editPartner'.tr(),
               onPressed: () => _openPartnerDialog(existing: partner),
             ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
+            SetesIconButton(
+              icon: Icons.delete_outline,
               tooltip: 'forms.partnership.removePartner'.tr(),
               onPressed: () => _removePartner(partner),
             ),
@@ -198,7 +198,7 @@ class _CustomerPartnershipTabState extends State<CustomerPartnershipTab> {
           ...[
             for (final partner in _partners) ...[
               _buildPartnerTile(partner),
-              const Divider(height: 1),
+              const SetesDivider(height: 1),
             ],
           ],
         const SizedBox(height: 8),
@@ -353,7 +353,7 @@ class _PartnerDialogState extends State<_PartnerDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(_editing
             ? 'forms.partnership.editPartner'.tr()
             : 'forms.partnership.addPartner'.tr()),

@@ -95,7 +95,7 @@ class ModuleInterfacesSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Divider(),
+            const SetesDivider(),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: SetesText('forms.module.screens'.tr()),
@@ -110,27 +110,27 @@ class ModuleInterfacesSection extends StatelessWidget {
             else
               for (final (index, id) in interfaceIds.indexed)
                 SetesListTile(
-                  leading: CircleAvatar(child: SetesText('${index + 1}')),
+                  leading: SetesAvatar(child: SetesText('${index + 1}')),
                   title: SetesText(_labelOf(id)),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_upward),
+                      SetesIconButton(
+                        icon: Icons.arrow_upward,
                         tooltip: 'forms.module.moveUp'.tr(),
                         onPressed: enabled && index > 0
                             ? () => _move(index, -1)
                             : null,
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.arrow_downward),
+                      SetesIconButton(
+                        icon: Icons.arrow_downward,
                         tooltip: 'forms.module.moveDown'.tr(),
                         onPressed: enabled && index < interfaceIds.length - 1
                             ? () => _move(index, 1)
                             : null,
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
+                      SetesIconButton(
+                        icon: Icons.delete_outline,
                         tooltip: 'forms.module.removeScreen'.tr(),
                         onPressed: enabled ? () => _remove(index) : null,
                       ),

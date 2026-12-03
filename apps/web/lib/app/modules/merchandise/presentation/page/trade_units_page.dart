@@ -416,7 +416,7 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
               title: 'forms.merchandise.tradeUnits.title'.tr(),
               onBack: _back,
               creating: false,
-              child: const Center(child: CircularProgressIndicator()),
+              child: const SetesCircularProgressIndicator(),
             );
           }
           _adopt(state);
@@ -429,7 +429,7 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(
+                SetesText(
                   'forms.merchandise.tradeUnits.header'.tr(args: [
                     state.header.identifier,
                     state.header.description,
@@ -440,14 +440,15 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
                 for (final row in _rows) _rowCard(row),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
+                  child: SetesButton(
+                    kind: SetesButtonKind.text,
                     onPressed: _addRow,
-                    icon: const Icon(Icons.add),
-                    label: Text('forms.merchandise.tradeUnits.addLevel'.tr()),
+                    icon: Icons.add,
+                    label: 'forms.merchandise.tradeUnits.addLevel'.tr(),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('forms.merchandise.tradeUnits.designations'.tr(),
+                SetesText('forms.merchandise.tradeUnits.designations'.tr(),
                     style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 _designationField(
@@ -480,90 +481,88 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
     final title = row.level == null
         ? 'forms.merchandise.tradeUnits.newLevel'.tr()
         : 'forms.merchandise.tradeUnits.level'.tr(args: ['${row.level}']);
-    return Card(
+    return SetesCard(
       key: ObjectKey(row),
       margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
-              if (row.isBase) ...[
-                const SizedBox(width: 8),
-                Chip(label: Text('forms.merchandise.tradeUnits.base'.tr())),
-              ],
-              const Spacer(),
-              if (!row.isBase)
-                IconButton(
-                  tooltip: 'forms.merchandise.tradeUnits.removeLevel'.tr(),
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _removeRow(row),
-                ),
-            ]),
-            Wrap(spacing: 12, runSpacing: 8, children: [
-              SizedBox(
-                width: 260,
-                child: SetesLookupField(
-                  label: 'forms.merchandise.tradeUnits.unit'.tr(),
-                  display: row.measureDisplay,
-                  onSearch: () => _pickMeasure(row),
-                ),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            SetesText(title, style: Theme.of(context).textTheme.titleSmall),
+            if (row.isBase) ...[
+              const SizedBox(width: 8),
+              SetesChip(label: 'forms.merchandise.tradeUnits.base'.tr()),
+            ],
+            const Spacer(),
+            if (!row.isBase)
+              SetesIconButton(
+                tooltip: 'forms.merchandise.tradeUnits.removeLevel'.tr(),
+                icon: Icons.delete_outline,
+                onPressed: () => _removeRow(row),
               ),
-              SizedBox(
-                width: 220,
-                child: SetesLookupField(
-                  label: 'forms.merchandise.tradeUnits.package'.tr(),
-                  display: row.packageDisplay,
-                  onSearch: () => _pickPackage(row),
-                  onClear: () => setState(() {
-                    row.packageId = null;
-                    row.packageDisplay = '';
-                  }),
-                ),
+          ]),
+          Wrap(spacing: 12, runSpacing: 8, children: [
+            SizedBox(
+              width: 260,
+              child: SetesLookupField(
+                label: 'forms.merchandise.tradeUnits.unit'.tr(),
+                display: row.measureDisplay,
+                onSearch: () => _pickMeasure(row),
               ),
-              SizedBox(
-                width: 180,
-                child: SetesTextField(
-                  label: 'forms.merchandise.tradeUnits.factor'.tr(),
-                  controller: row.factor,
-                  readOnly: row.isBase,
-                  focusNode: row.factorFocus,
-                  fieldKey: row.factorKey,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  validator: (_) => _factorError(row),
-                  onChanged: (_) => setState(() {}),
-                ),
+            ),
+            SizedBox(
+              width: 220,
+              child: SetesLookupField(
+                label: 'forms.merchandise.tradeUnits.package'.tr(),
+                display: row.packageDisplay,
+                onSearch: () => _pickPackage(row),
+                onClear: () => setState(() {
+                  row.packageId = null;
+                  row.packageDisplay = '';
+                }),
               ),
-              SizedBox(
-                width: 220,
-                child: SetesTextField(
-                  label: 'forms.merchandise.tradeUnits.gtin'.tr(),
-                  controller: row.gtin,
-                  focusNode: row.gtinFocus,
-                  fieldKey: row.gtinKey,
-                  keyboardType: TextInputType.number,
-                  validator: (_) => _gtinError(row),
-                  onChanged: (_) {
-                    // ao digitar (§12.1): a forma + DV aparecem já
-                    row.gtinKey.currentState?.validate();
-                    setState(() {});
-                  },
-                ),
+            ),
+            SizedBox(
+              width: 180,
+              child: SetesTextField(
+                label: 'forms.merchandise.tradeUnits.factor'.tr(),
+                controller: row.factor,
+                readOnly: row.isBase,
+                focusNode: row.factorFocus,
+                fieldKey: row.factorKey,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                validator: (_) => _factorError(row),
+                onChanged: (_) => setState(() {}),
               ),
-            ]),
-            if (row.level == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  'forms.merchandise.tradeUnits.saveToDesignate'.tr(),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+            ),
+            SizedBox(
+              width: 220,
+              child: SetesTextField(
+                label: 'forms.merchandise.tradeUnits.gtin'.tr(),
+                controller: row.gtin,
+                focusNode: row.gtinFocus,
+                fieldKey: row.gtinKey,
+                keyboardType: TextInputType.number,
+                validator: (_) => _gtinError(row),
+                onChanged: (_) {
+                  // ao digitar (§12.1): a forma + DV aparecem já
+                  row.gtinKey.currentState?.validate();
+                  setState(() {});
+                },
               ),
-          ],
-        ),
+            ),
+          ]),
+          if (row.level == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: SetesText(
+                'forms.merchandise.tradeUnits.saveToDesignate'.tr(),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -581,25 +580,28 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
     final current = saved.any((r) => r.level == value) ? value : null;
     return KeyedSubtree(
       key: key,
-      child: DropdownButtonFormField<int?>(
+      child: SetesDropdown<int?>(
       // remonta a cada leitura da API (a designação gravada pode mudar)
       key: ValueKey(_version),
       focusNode: focusNode,
-      initialValue: current,
-      decoration: InputDecoration(labelText: label),
+      value: current,
+      label: label,
       items: [
-        DropdownMenuItem<int?>(value: null, child: Text(emptyLabel)),
-        for (final r in saved)
-          DropdownMenuItem<int?>(
-            value: r.level,
-            child: Text('forms.merchandise.tradeUnits.levelOption'.tr(args: [
-              '${r.level}',
-              r.abbreviation,
-              r.isBase ? '1' : r.factor.text,
-            ])),
-          ),
+        null,
+        for (final r in saved) r.level,
       ],
+      itemLabel: (level) {
+        if (level == null) return emptyLabel;
+        final r = saved.firstWhere((r) => r.level == level);
+        return 'forms.merchandise.tradeUnits.levelOption'.tr(args: [
+          '${r.level}',
+          r.abbreviation,
+          r.isBase ? '1' : r.factor.text,
+        ]);
+      },
       onChanged: onChanged,
+      outlined: false,
+      isExpanded: false,
       ),
     );
   }
@@ -620,13 +622,13 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
       key: const ValueKey('tradeUnitsPreview'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('forms.merchandise.tradeUnits.preview'.tr(),
+        SetesText('forms.merchandise.tradeUnits.preview'.tr(),
             style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
         for (final l in lines) ...[
-          Text('forms.merchandise.tradeUnits.previewSold'
+          SetesText('forms.merchandise.tradeUnits.previewSold'
               .tr(args: [l.uCom])),
-          Text(
+          SetesText(
             'forms.merchandise.tradeUnits.previewLine'.tr(args: [
               l.uCom,
               l.cEan,
@@ -637,11 +639,11 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
             style: small,
           ),
           if (l.gtinPairMismatch)
-            Text('forms.merchandise.tradeUnits.warnGtinPair'.tr(),
+            SetesText('forms.merchandise.tradeUnits.warnGtinPair'.tr(),
                 style: small?.copyWith(
                     color: Theme.of(context).colorScheme.error)),
           if (l.taxableNotSmallestGtin)
-            Text('forms.merchandise.tradeUnits.warnNotSmallest'.tr(),
+            SetesText('forms.merchandise.tradeUnits.warnNotSmallest'.tr(),
                 style: small?.copyWith(
                     color: Theme.of(context).colorScheme.error)),
           const SizedBox(height: 6),

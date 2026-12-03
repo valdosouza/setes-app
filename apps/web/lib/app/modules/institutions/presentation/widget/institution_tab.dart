@@ -187,13 +187,13 @@ class _InstitutionTabState extends State<InstitutionTab> {
             ),
             if (!widget.creating && widget.value.canSwitchToWeb) ...[
               const SizedBox(height: 4),
-              Text('forms.institution.sourceKindHint'.tr(),
+              SetesText('forms.institution.sourceKindHint'.tr(),
                   style: Theme.of(context).textTheme.bodySmall),
             ],
             if (!widget.creating &&
                 widget.value.transitionEndedAt != null) ...[
               const SizedBox(height: 4),
-              Text(_switchedLine(),
+              SetesText(_switchedLine(),
                   style: Theme.of(context).textTheme.bodySmall),
             ],
             const SizedBox(height: 8),
@@ -216,12 +216,12 @@ class _InstitutionTabState extends State<InstitutionTab> {
             // com dono; depois a manutenção é da aba Usuários).
             if (widget.creating) ...[
               const SizedBox(height: 16),
-              const Divider(),
+              const SetesDivider(),
               const SizedBox(height: 8),
-              Text('forms.institution.adminSection'.tr(),
+              SetesText('forms.institution.adminSection'.tr(),
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 4),
-              Text('forms.institution.adminHint'.tr(),
+              SetesText('forms.institution.adminHint'.tr(),
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 8),
               FocusTraversalOrder(
@@ -274,7 +274,7 @@ class _InstitutionTabState extends State<InstitutionTab> {
             ],
             if (widget.institutionId != null && widget.datasource != null) ...[
               const SizedBox(height: 16),
-              const Divider(),
+              const SetesDivider(),
               const SizedBox(height: 8),
               _SyncApiKeySection(
                 institutionId: widget.institutionId!,

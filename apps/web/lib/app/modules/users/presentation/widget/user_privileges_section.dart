@@ -160,7 +160,7 @@ class _UserPrivilegesSectionState extends State<UserPrivilegesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
+        const SetesDivider(),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: SetesText('forms.user.privilegesTitle'.tr()),
@@ -228,7 +228,7 @@ class _UserPrivilegesSectionState extends State<UserPrivilegesSection> {
           const SizedBox(height: 8),
           for (final item in visible)
             SetesListTile(
-              leading: Icon(item.privileges.any((p) => p.granted)
+              leading: SetesIcon(item.privileges.any((p) => p.granted)
                   ? Icons.verified_user_outlined
                   : Icons.do_not_disturb_alt_outlined),
               title: SetesText(item.description ?? ''),
@@ -316,7 +316,7 @@ class _PrivilegesDialogState extends State<_PrivilegesDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(widget.item.description ?? ''),
         content: SizedBox(
           width: 380,

@@ -215,11 +215,11 @@ class _BankAccountChannelSectionState extends State<BankAccountChannelSection> {
             controller: _clientId,
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          SetesSwitch(
             value: _active == 'S',
             onChanged: (v) => setState(() => _active = v ? 'S' : 'N'),
-            title: SetesText('forms.bankAccount.channelActive'.tr()),
+            label: 'forms.bankAccount.channelActive'.tr(),
+            dense: null,
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -231,7 +231,7 @@ class _BankAccountChannelSectionState extends State<BankAccountChannelSection> {
             ),
           ),
           if (view.channel != null) ...[
-            const Divider(height: 32),
+            const SetesDivider(height: 32),
             SetesText.title('forms.bankAccount.channelSecrets'.tr()),
             const SizedBox(height: 4),
             SetesText('forms.bankAccount.channelSecretsHelp'.tr()),
@@ -280,7 +280,7 @@ class _BankAccountChannelSectionState extends State<BankAccountChannelSection> {
               ],
             ),
             if (view.webhookPath != null) ...[
-              const Divider(height: 32),
+              const SetesDivider(height: 32),
               SetesText.title('forms.bankAccount.channelWebhook'.tr()),
               const SizedBox(height: 4),
               SetesText('forms.bankAccount.channelWebhookHelp'.tr()),

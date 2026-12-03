@@ -120,7 +120,7 @@ class _InterfaceFieldsPageState extends State<InterfaceFieldsPage> {
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: state.fields.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => const SetesDivider(height: 1),
                 itemBuilder: (context, index) {
                   final field = state.fields[index];
                   final details = [
@@ -131,7 +131,7 @@ class _InterfaceFieldsPageState extends State<InterfaceFieldsPage> {
                     if (field.required) 'forms.validation.required'.tr(),
                   ].join(' · ');
                   return SetesListTile(
-                    leading: Icon(field.requiredTech
+                    leading: SetesIcon(field.requiredTech
                         ? Icons.lock_outline
                         : (field.customized
                             ? Icons.tune
@@ -263,7 +263,7 @@ class _FieldConfigDialogState extends State<_FieldConfigDialog> {
   @override
   Widget build(BuildContext context) {
     final field = widget.field;
-    return AlertDialog(
+    return SetesAlertDialog(
       title: SetesText(field.fieldNameCamel),
       content: SizedBox(
         width: 420,

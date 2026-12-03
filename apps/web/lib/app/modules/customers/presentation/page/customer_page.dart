@@ -132,7 +132,7 @@ class _CustomerPageState extends State<CustomerPage>
         configModuleKey: 'customers',
         banner: _walletLocked
             ? Row(children: [
-                const Icon(Icons.lock_outline, size: 16),
+                const SetesIcon(Icons.lock_outline, size: 16),
                 const SizedBox(width: 8),
                 Expanded(
                     child: SetesText('forms.customer.walletLocked'.tr())),
@@ -414,22 +414,22 @@ class _CustomerFormViewState extends State<_CustomerFormView>
         key: ValueKey(creating ? 'customer-new' : 'customer-${draft.id}'),
         child: Column(
           children: [
-            TabBar(
+            SetesTabBar(
               controller: _tabs,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               tabs: [
-                Tab(text: 'register.tabMain'.tr()),
-                Tab(text: 'register.tabAddresses'.tr()),
-                Tab(text: 'register.tabPhones'.tr()),
-                Tab(text: 'register.tabSocialMedia'.tr()),
-                Tab(text: 'forms.customer.tab'.tr()),
-                Tab(text: 'forms.entityTax.tab'.tr()),
-                Tab(text: 'forms.customer.tabPartnership'.tr()),
+                SetesTab(text: 'register.tabMain'.tr()),
+                SetesTab(text: 'register.tabAddresses'.tr()),
+                SetesTab(text: 'register.tabPhones'.tr()),
+                SetesTab(text: 'register.tabSocialMedia'.tr()),
+                SetesTab(text: 'forms.customer.tab'.tr()),
+                SetesTab(text: 'forms.entityTax.tab'.tr()),
+                SetesTab(text: 'forms.customer.tabPartnership'.tr()),
               ],
             ),
             Expanded(
-              child: TabBarView(
+              child: SetesTabBarView(
                 controller: _tabs,
                 // D-PV32: a cadeia e a aba Tributação congelam quando a entity é o próprio estabelecimento
                 children: freezeChainTabs(frozen: draft.ownEstablishment, indexes: const {0, 1, 2, 3, 5}, tabs: [

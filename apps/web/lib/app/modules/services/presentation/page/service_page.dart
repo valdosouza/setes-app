@@ -828,7 +828,7 @@ class _ServiceFormViewState extends State<_ServiceFormView>
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              CircleAvatar(child: SetesText('${row.priceListId}')),
+              SetesAvatar(child: SetesText('${row.priceListId}')),
               const SizedBox(width: 12),
               Expanded(
                 child: SetesText(row.priceListDescription ?? ''),
@@ -871,7 +871,7 @@ class _ServiceFormViewState extends State<_ServiceFormView>
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.warning_amber_rounded,
+            SetesIcon(Icons.warning_amber_rounded,
                 size: 18, color: theme.colorScheme.error),
             const SizedBox(width: 6),
             Flexible(
@@ -894,7 +894,7 @@ class _ServiceFormViewState extends State<_ServiceFormView>
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline,
+            SetesIcon(Icons.info_outline,
                 size: 18, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
             Flexible(
@@ -979,32 +979,32 @@ class _ServiceFormViewState extends State<_ServiceFormView>
         onDelete: widget.onDelete != null ? _confirmDelete : null,
         child: Column(
           children: [
-            TabBar(
+            SetesTabBar(
               controller: _tabs,
               tabs: [
-                Tab(text: 'forms.services.tabMain'.tr()),
-                Tab(text: 'forms.services.tabPrices'.tr()),
+                SetesTab(text: 'forms.services.tabMain'.tr()),
+                SetesTab(text: 'forms.services.tabPrices'.tr()),
                 _ibscbsHasSeal
-                    ? Tab(
-                        child: Tooltip(
+                    ? SetesTab(
+                        child: SetesTooltip(
                           message: 'forms.services.ibscbsTabHasSeal'.tr(),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('forms.services.tabIbscbs'.tr()),
+                              SetesText('forms.services.tabIbscbs'.tr()),
                               const SizedBox(width: 4),
-                              Icon(Icons.warning_amber_rounded,
+                              SetesIcon(Icons.warning_amber_rounded,
                                   size: 16,
                                   color: Theme.of(context).colorScheme.error),
                             ],
                           ),
                         ),
                       )
-                    : Tab(text: 'forms.services.tabIbscbs'.tr()),
+                    : SetesTab(text: 'forms.services.tabIbscbs'.tr()),
               ],
             ),
             Expanded(
-              child: TabBarView(
+              child: SetesTabBarView(
                 controller: _tabs,
                 children: [
                   _buildMainTab(),

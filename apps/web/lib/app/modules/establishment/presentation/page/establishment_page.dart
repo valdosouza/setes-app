@@ -93,7 +93,7 @@ class _EstablishmentPageState extends State<EstablishmentPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline,
+              SetesIcon(Icons.error_outline,
                   size: 64, color: Theme.of(context).colorScheme.error),
               const SizedBox(height: 16),
               SetesText('forms.establishment.loadError'.tr()),
@@ -140,15 +140,15 @@ class _EstablishmentPageState extends State<EstablishmentPage>
               ? state
               : const EstablishmentPanelState(loading: true);
           if (panel.loading) {
-            return Scaffold(
-              appBar: AppBar(title: Text(widget.title)),
+            return SetesScaffold(
+              appBar: SetesAppBar(title: SetesText(widget.title)),
               body: const SetesCircularProgressIndicator(),
             );
           }
           final draft = panel.draft;
           if (draft == null) {
-            return Scaffold(
-              appBar: AppBar(title: Text(widget.title)),
+            return SetesScaffold(
+              appBar: SetesAppBar(title: SetesText(widget.title)),
               body: _buildError(context),
             );
           }
@@ -439,19 +439,19 @@ class _EstablishmentFormViewState extends State<_EstablishmentFormView>
       actions: const [RegisterConfigButton(moduleKey: 'establishment')],
       child: Column(
         children: [
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: 'register.tabMain'.tr()),
-              Tab(text: 'register.tabAddresses'.tr()),
-              Tab(text: 'register.tabPhones'.tr()),
-              Tab(text: 'register.tabSocialMedia'.tr()),
-              Tab(text: 'forms.establishment.issuerTab'.tr()),
-              Tab(text: 'forms.establishment.ibscbsTab'.tr()),
+              SetesTab(text: 'register.tabMain'.tr()),
+              SetesTab(text: 'register.tabAddresses'.tr()),
+              SetesTab(text: 'register.tabPhones'.tr()),
+              SetesTab(text: 'register.tabSocialMedia'.tr()),
+              SetesTab(text: 'forms.establishment.issuerTab'.tr()),
+              SetesTab(text: 'forms.establishment.ibscbsTab'.tr()),
             ],
           ),
           Expanded(
-            child: TabBarView(
+            child: SetesTabBarView(
               controller: _tabs,
               children: [
                 FocusTraversalGroup(

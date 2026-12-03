@@ -472,7 +472,7 @@ class _SettlementRuleFormViewState
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 12, top: 4),
-      child: Text(
+      child: SetesText(
         text,
         style: theme.textTheme.bodySmall
             ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

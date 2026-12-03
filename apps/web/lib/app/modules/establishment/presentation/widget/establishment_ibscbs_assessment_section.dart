@@ -221,7 +221,7 @@ class _EstablishmentIbscbsAssessmentSectionState
     var initial = currentIso == null ? first : DateTime.parse(currentIso);
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
-    final picked = await showDatePicker(
+    final picked = await showSetesDatePicker(
       context: context,
       initialDate: initial,
       firstDate: first,
@@ -459,7 +459,7 @@ class _EstablishmentIbscbsAssessmentSectionState
               if (view.items.isEmpty)
                 SetesText('forms.establishment.ibscbsHistoryEmpty'.tr()),
               for (final (i, line) in view.items.indexed) ...[
-                if (i > 0) const Divider(height: 24),
+                if (i > 0) const SetesDivider(height: 24),
                 _lineBlock(context, line),
               ],
             ],

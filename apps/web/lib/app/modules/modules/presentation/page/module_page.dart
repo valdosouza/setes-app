@@ -151,7 +151,7 @@ class _ModulePageState extends State<ModulePage> with FieldConfigLoader {
           label:     'forms.module.icon'.tr(),
           hint:      'forms.module.iconHint'.tr(),
           validator: SetesValidators.maxLength(50),
-          trailingBuilder: (context, value) => Icon(
+          trailingBuilder: (context, value) => SetesIcon(
             materialIconByName(value) ?? Icons.folder,
             size: 32,
             color: Theme.of(context).colorScheme.primary,

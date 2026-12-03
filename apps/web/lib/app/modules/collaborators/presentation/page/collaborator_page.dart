@@ -361,20 +361,20 @@ class _CollaboratorFormViewState extends State<_CollaboratorFormView>
             : 'collaborator-${draft.id}'),
         child: Column(
           children: [
-            TabBar(
+            SetesTabBar(
               controller: _tabs,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               tabs: [
-                Tab(text: 'register.tabMain'.tr()),
-                Tab(text: 'register.tabAddresses'.tr()),
-                Tab(text: 'register.tabPhones'.tr()),
-                Tab(text: 'register.tabSocialMedia'.tr()),
-                Tab(text: 'forms.collaborator.tab'.tr()),
+                SetesTab(text: 'register.tabMain'.tr()),
+                SetesTab(text: 'register.tabAddresses'.tr()),
+                SetesTab(text: 'register.tabPhones'.tr()),
+                SetesTab(text: 'register.tabSocialMedia'.tr()),
+                SetesTab(text: 'forms.collaborator.tab'.tr()),
               ],
             ),
             Expanded(
-              child: TabBarView(
+              child: SetesTabBarView(
                 controller: _tabs,
                 // D-PV32: a cadeia e a aba Tributação congelam quando a entity é o próprio estabelecimento
                 children: freezeChainTabs(frozen: draft.ownEstablishment, indexes: const {0, 1, 2, 3}, tabs: [

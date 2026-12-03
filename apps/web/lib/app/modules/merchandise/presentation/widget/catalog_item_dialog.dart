@@ -97,8 +97,8 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: Text(widget.title),
+  Widget build(BuildContext context) => SetesAlertDialog(
+        title: SetesText(widget.title),
         content: SizedBox(
           width: 420,
           child: Form(
@@ -129,14 +129,16 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
           ),
         ),
         actions: [
-          TextButton(
+          SetesButton(
+            kind: SetesButtonKind.text,
+            label: 'register.cancel'.tr(),
             onPressed: () => Navigator.of(context).pop(),
-            child: Text('register.cancel'.tr()),
           ),
-          FilledButton(
+          SetesButton(
             key: const ValueKey('catalog-item-confirm'),
+            kind: SetesButtonKind.filled,
+            label: 'register.save'.tr(),
             onPressed: _confirm,
-            child: Text('register.save'.tr()),
           ),
         ],
       );

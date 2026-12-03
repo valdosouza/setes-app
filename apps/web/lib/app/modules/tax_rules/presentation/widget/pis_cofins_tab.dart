@@ -99,7 +99,7 @@ class _PisCofinsTabState extends State<PisCofinsTab> {
             onChanged: (t) => _emitPis(pis.copyWith(aliq: t)),
           )),
         ],
-        const Divider(),
+        const SetesDivider(),
         const SizedBox(height: 16),
         // --------------- COFINS ---------------
         ExcludeFocusTraversal(

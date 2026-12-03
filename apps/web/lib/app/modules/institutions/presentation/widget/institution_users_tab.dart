@@ -115,22 +115,22 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
     }
     if (_loading) return const SetesCircularProgressIndicator();
 
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
+    return SetesScaffold(
+      floatingActionButton: SetesFloatingActionButton(
         heroTag: 'institution_user_add',
         onPressed: _addUser,
-        child: const Icon(Icons.add),
+        icon: Icons.add,
       ),
       body: _users.isEmpty
           ? Center(child: SetesText('register.emptyList'.tr()))
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: _users.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, __) => const SetesDivider(height: 1),
               itemBuilder: (context, index) {
                 final user = _users[index];
                 return SetesListTile(
-                  leading: CircleAvatar(child: SetesText('${user.id}')),
+                  leading: SetesAvatar(child: SetesText('${user.id}')),
                   title: SetesText(user.name ?? ''),
                   subtitle: SetesText([
                     user.email ?? '',
@@ -342,7 +342,7 @@ class _UserDialogState extends State<_UserDialog> {
       (value) => validator(value)?.tr();
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.institution.userDialogTitle'.tr()),
         content: SizedBox(
           width: 460,

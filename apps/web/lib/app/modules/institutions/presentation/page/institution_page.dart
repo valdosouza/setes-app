@@ -388,20 +388,20 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
             creating ? 'institution-new' : 'institution-${draft.id}'),
         child: Column(
           children: [
-            TabBar(
+            SetesTabBar(
               controller: _tabs,
               tabs: [
-                Tab(text: 'register.tabMain'.tr()),
-                Tab(text: 'register.tabAddresses'.tr()),
-                Tab(text: 'register.tabPhones'.tr()),
-                Tab(text: 'register.tabSocialMedia'.tr()),
-                Tab(text: 'forms.institution.tab'.tr()),
-                Tab(text: 'forms.institution.tabInterfaces'.tr()),
-                Tab(text: 'forms.institution.tabUsers'.tr()),
+                SetesTab(text: 'register.tabMain'.tr()),
+                SetesTab(text: 'register.tabAddresses'.tr()),
+                SetesTab(text: 'register.tabPhones'.tr()),
+                SetesTab(text: 'register.tabSocialMedia'.tr()),
+                SetesTab(text: 'forms.institution.tab'.tr()),
+                SetesTab(text: 'forms.institution.tabInterfaces'.tr()),
+                SetesTab(text: 'forms.institution.tabUsers'.tr()),
               ],
             ),
             Expanded(
-              child: TabBarView(
+              child: SetesTabBarView(
                 controller: _tabs,
                 children: [
                   EntityMainTab(

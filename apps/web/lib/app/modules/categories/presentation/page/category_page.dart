@@ -89,10 +89,10 @@ class _CategoryPageState extends State<CategoryPage>
     if (_tabs.index != _kinds.indexOf(state.kind)) {
       _tabs.index = _kinds.indexOf(state.kind);
     }
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: const [
           RegisterConfigButton(moduleKey: 'categories'),
         ],
@@ -101,25 +101,27 @@ class _CategoryPageState extends State<CategoryPage>
       // D-PV2: novo nível = INSERIR na tela atual
       floatingActionButton: !CurrentInterface.can('INSERIR')
           ? null
-          : FloatingActionButton(
+          : SetesFloatingActionButton(
         tooltip: 'forms.category.newRoot'.tr(),
         onPressed: () => _bloc.add(const CategoryNewPressed()),
-        child: const Icon(Icons.add),
+        icon: Icons.add,
       ),
       body: Column(
         children: [
           // Abas no CORPO (mesmo padrão das abas do form de Clientes):
           // sobre a superfície as cores do tema têm contraste — no bottom
           // da AppBar elas sumiam no fundo primário (feedback do Valdo).
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             tabs: [
-              Tab(
-                icon: const Icon(Icons.inventory_2_outlined, size: 20),
+              SetesTab(
+                icon: Icons.inventory_2_outlined,
+                iconSize: 20,
                 text: 'forms.category.tabProducts'.tr(),
               ),
-              Tab(
-                icon: const Icon(Icons.handyman_outlined, size: 20),
+              SetesTab(
+                icon: Icons.handyman_outlined,
+                iconSize: 20,
                 text: 'forms.category.tabServices'.tr(),
               ),
             ],

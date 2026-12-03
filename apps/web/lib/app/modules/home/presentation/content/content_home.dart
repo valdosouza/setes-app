@@ -116,7 +116,7 @@ class ContentHome extends StatelessWidget {
             // Menu ao lado: sem barra do shell (D-DL6). Gaveta: ☰ (implícito) + logomarca + usuário.
             appBarTitleWidget: side ? null : _logo(32),
             appBarActions: side ? null : [_barAccount()],
-            drawer: side ? null : Drawer(child: _DrawerMenu(bloc: bloc, loaded: loaded)),
+            drawer: side ? null : SetesDrawer(child: _DrawerMenu(bloc: bloc, loaded: loaded)),
             // Os DOIS espaços existem em toda largura, sempre na mesma ordem e com chave: o menu lateral só fica vazio na área
             // estreita — assim o `RouterOutlet` nunca muda de posição (ver o conhecimento negativo acima).
             body: Row(
@@ -200,12 +200,12 @@ class _SideMenu extends StatelessWidget {
                       final isSelected = loaded.selectedModuleIndex == index;
                       return SetesListTile(
                         title: SetesText(_moduleTitle(module)),
-                        leading: Icon(_moduleIcon(module)),
+                        leading: SetesIcon(_moduleIcon(module)),
                         // Coluna das telas recolhida: o módulo aberto mostra que ela está ali (o clique a mostra de novo).
                         trailing: isSelected && loaded.interfacesCollapsed
-                            ? Tooltip(
+                            ? SetesTooltip(
                                 message: 'home.expandInterfaces'.tr(),
-                                child: const Icon(Icons.chevron_right),
+                                child: const SetesIcon(Icons.chevron_right),
                               )
                             : null,
                         selected: isSelected,
@@ -214,7 +214,7 @@ class _SideMenu extends StatelessWidget {
                     },
                   ),
                 ),
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
                 Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: footer),
               ],
             ),
@@ -236,7 +236,7 @@ class _SideMenu extends StatelessWidget {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: SetesText(
                             _moduleTitle(selected),
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(color: barText),
@@ -287,9 +287,9 @@ class _DrawerMenu extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
         children: [
           for (final module in loaded.modules)
-            ExpansionTile(
+            SetesExpansionTile(
               title: SetesText(_moduleTitle(module)),
-              leading: Icon(_moduleIcon(module)),
+              leading: SetesIcon(_moduleIcon(module)),
               children: [
                 for (final item in module.interfaces)
                   SetesListTile(

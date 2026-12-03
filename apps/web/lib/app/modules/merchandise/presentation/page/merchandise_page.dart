@@ -898,7 +898,7 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
               padding: const EdgeInsets.only(top: 6, left: 12),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline,
+                  SetesIcon(Icons.info_outline,
                       size: 18, color: theme.colorScheme.primary),
                   const SizedBox(width: 6),
                   Flexible(
@@ -950,7 +950,7 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
           final last = i == _priceRows.length - 1;
           return Row(
             children: [
-              CircleAvatar(child: SetesText('${row.priceListId}')),
+              SetesAvatar(child: SetesText('${row.priceListId}')),
               const SizedBox(width: 12),
               Expanded(child: SetesText(row.priceListDescription ?? '')),
               const SizedBox(width: 12),
@@ -1001,16 +1001,16 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
         onDelete: widget.onDelete != null ? _confirmDelete : null,
         child: Column(
           children: [
-            TabBar(
+            SetesTabBar(
               controller: _tabs,
               tabs: [
-                Tab(text: 'forms.merchandise.tabMain'.tr()),
-                Tab(text: 'forms.merchandise.tabFiscal'.tr()),
-                Tab(text: 'forms.merchandise.tabPrices'.tr()),
+                SetesTab(text: 'forms.merchandise.tabMain'.tr()),
+                SetesTab(text: 'forms.merchandise.tabFiscal'.tr()),
+                SetesTab(text: 'forms.merchandise.tabPrices'.tr()),
               ],
             ),
             Expanded(
-              child: TabBarView(
+              child: SetesTabBarView(
                 controller: _tabs,
                 children: [
                   _buildMainTab(),

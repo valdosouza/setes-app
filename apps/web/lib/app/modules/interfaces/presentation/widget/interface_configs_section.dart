@@ -148,7 +148,7 @@ class _InterfaceConfigsSectionState extends State<InterfaceConfigsSection> {
       children.addAll([
         for (final config in _configs)
           SetesListTile(
-            leading: const Icon(Icons.settings_outlined),
+            leading: const SetesIcon(Icons.settings_outlined),
             title: SetesText(config.name),
             subtitle: SetesText([
               config.description,
@@ -270,7 +270,7 @@ class _ConfigCatalogDialogState extends State<_ConfigCatalogDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(_editing
             ? widget.config!.name
             : 'forms.interface.configAdd'.tr()),

@@ -115,7 +115,7 @@ class _UserInstitutionsSectionState extends State<UserInstitutionsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
+        const SetesDivider(),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: SetesText('forms.user.institutions'.tr()),

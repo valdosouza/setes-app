@@ -489,7 +489,7 @@ class _EstablishmentIssuerSectionState
               SetesText('forms.establishment.issuerDocsHelp'.tr()),
               const SizedBox(height: 16),
               for (final (i, model) in kIssuerModels.indexed) ...[
-                if (i > 0) const Divider(height: 32),
+                if (i > 0) const SetesDivider(height: 32),
                 _issuerBlock(context, model),
               ],
             ],

@@ -82,10 +82,10 @@ class _FinancialPlanPageState extends State<FinancialPlanPage> {
 
   Widget _buildTree(FinancialPlanTreeState state) {
     _lastItems = state.items;
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: const [
           RegisterConfigButton(moduleKey: 'financial-plans'),
         ],
@@ -94,10 +94,10 @@ class _FinancialPlanPageState extends State<FinancialPlanPage> {
       // D-PV2: novo nível = INSERIR na tela atual
       floatingActionButton: !CurrentInterface.can('INSERIR')
           ? null
-          : FloatingActionButton(
+          : SetesFloatingActionButton(
         tooltip: 'forms.financialPlan.newRoot'.tr(),
         onPressed: () => _bloc.add(const FinancialPlanNewPressed()),
-        child: const Icon(Icons.add),
+        icon: Icons.add,
       ),
       body: state.loading
           ? const SetesCircularProgressIndicator()

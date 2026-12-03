@@ -140,7 +140,7 @@ class _InterfaceConfigsPageState extends State<InterfaceConfigsPage> {
           if (option.value == config.content) selected = option;
         }
         return SetesListTile(
-          leading: const Icon(Icons.tune),
+          leading: const SetesIcon(Icons.tune),
           title: SetesText(config.description),
           subtitle: SetesText(subtitle),
           trailing: SizedBox(
@@ -161,14 +161,14 @@ class _InterfaceConfigsPageState extends State<InterfaceConfigsPage> {
         );
       case 'Date':
         return SetesListTile(
-          leading: const Icon(Icons.event_outlined),
+          leading: const SetesIcon(Icons.event_outlined),
           title: SetesText(config.description),
           subtitle: SetesText('$subtitle\n${config.content}'),
           onTap: enabled ? () => _pickDate(config) : null,
         );
       default: // String | Integer | Float
         return SetesListTile(
-          leading: Icon(enabled ? Icons.edit_outlined : Icons.lock_outline),
+          leading: SetesIcon(enabled ? Icons.edit_outlined : Icons.lock_outline),
           title: SetesText(config.description),
           subtitle: SetesText('$subtitle\n${config.content}'),
           onTap: enabled ? () => _editValueDialog(config) : null,
@@ -178,7 +178,7 @@ class _InterfaceConfigsPageState extends State<InterfaceConfigsPage> {
 
   Future<void> _pickDate(InterfaceConfigEntity config) async {
     final current = DateTime.tryParse(config.content) ?? DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showSetesDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(1900),
@@ -263,7 +263,7 @@ class _InterfaceConfigsPageState extends State<InterfaceConfigsPage> {
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: state.configs.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const SetesDivider(height: 1),
                     itemBuilder: (context, index) =>
                         _buildConfigTile(state.configs[index]),
                   ),
@@ -378,7 +378,7 @@ class _ConfigValueDialogState extends State<_ConfigValueDialog> {
   Widget build(BuildContext context) {
     final config = widget.config;
     final numeric = config.kind == 'Integer' || config.kind == 'Float';
-    return AlertDialog(
+    return SetesAlertDialog(
       // Descrição como título — o nome técnico não aparece para o cliente.
       title: SetesText(config.description),
       content: SizedBox(

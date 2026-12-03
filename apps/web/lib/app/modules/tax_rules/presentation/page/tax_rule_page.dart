@@ -561,21 +561,21 @@ class _TaxRuleFormViewState extends State<_TaxRuleFormView>
             widget.creating ? 'tax-rule-new' : 'tax-rule-${draft.id}'),
         child: Column(
           children: [
-            TabBar(
+            SetesTabBar(
               controller: _tabs,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               tabs: [
-                Tab(text: 'forms.taxRules.tabSelector'.tr()),
-                Tab(text: 'forms.taxRules.tabIcms'.tr()),
-                Tab(text: 'forms.taxRules.tabIcmsSt'.tr()),
-                Tab(text: 'forms.taxRules.tabIpi'.tr()),
-                Tab(text: 'forms.taxRules.tabPisCofins'.tr()),
-                Tab(text: 'forms.taxRules.tabIi'.tr()),
+                SetesTab(text: 'forms.taxRules.tabSelector'.tr()),
+                SetesTab(text: 'forms.taxRules.tabIcms'.tr()),
+                SetesTab(text: 'forms.taxRules.tabIcmsSt'.tr()),
+                SetesTab(text: 'forms.taxRules.tabIpi'.tr()),
+                SetesTab(text: 'forms.taxRules.tabPisCofins'.tr()),
+                SetesTab(text: 'forms.taxRules.tabIi'.tr()),
               ],
             ),
             Expanded(
-              child: TabBarView(
+              child: SetesTabBarView(
                 controller: _tabs,
                 children: [
                   SelectorTab(

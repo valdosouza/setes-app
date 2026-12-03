@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/institution_interfaces/institution_interfaces_tab.dart';
@@ -55,13 +56,13 @@ class _InstitutionInterfacesPageState extends State<InstitutionInterfacesPage> {
         onView: (client) => _bloc.add(InstitutionInterfacesOpened(client)),
       );
 
-  Widget _buildDetail(InstitutionInterfacesDetailState state) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget _buildDetail(InstitutionInterfacesDetailState state) => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: () => _bloc.add(const InstitutionInterfacesBackToList()),
           ),
-          title: Text('${widget.title} · ${state.client.name ?? state.client.id}'),
+          title: SetesText('${widget.title} · ${state.client.name ?? state.client.id}'),
         ),
         body: InstitutionInterfacesTab(
           key: ValueKey('institution-interfaces-${state.client.id}'),
