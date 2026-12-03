@@ -28,6 +28,7 @@ export 'src/setes_lookup_field.dart';
 export 'src/setes_message.dart';
 export 'src/setes_popup_menu.dart';
 export 'src/setes_radio_group.dart';
+export 'src/setes_row_code.dart';
 export 'src/setes_scaffold.dart';
 export 'src/setes_segmented_button.dart';
 export 'src/setes_switch.dart';
