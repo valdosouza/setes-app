@@ -39,8 +39,10 @@ void main() {
     expect(value, isTrue);
   });
 
-  // showSetesLookup: avatar mostra o itemId por padrão; com itemAvatar mostra
-  // o texto dado (código oficial com zero à esquerda — ex.: CST '000').
+  // showSetesLookup: o código (SetesRowCode, SETES-APP#2) mostra o itemId por
+  // padrão; com itemAvatar mostra o texto dado (código oficial com zero à
+  // esquerda — ex.: CST '000'). Dois itens de tamanhos diferentes provam a
+  // coluna da mesma largura.
   Future<void> openLookup(WidgetTester tester,
       {String Function(String item)? itemAvatar}) async {
     await tester.pumpWidget(MaterialApp(
@@ -52,7 +54,7 @@ void main() {
               title: 'Lista',
               filterHint: 'Filtro',
               emptyText: 'Vazio',
-              onSearch: (_) async => ['000001'],
+              onSearch: (_) async => ['000001', '1000779'],
               itemId: (code) => int.parse(code),
               itemLabel: (code) => 'Código $code',
               itemAvatar: itemAvatar,
@@ -66,22 +68,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('showSetesLookup sem itemAvatar mostra o itemId no avatar',
+  testWidgets(
+      'showSetesLookup sem itemAvatar mostra o itemId como código, na mesma largura nas duas linhas',
       (tester) async {
     await openLookup(tester);
-    expect(
-        find.descendant(
-            of: find.byType(CircleAvatar), matching: find.text('1')),
-        findsOneWidget);
+    final short = find.descendant(
+        of: find.byType(SetesRowCode), matching: find.text('1'));
+    final long = find.descendant(
+        of: find.byType(SetesRowCode), matching: find.text('1000779'));
+    expect(short, findsOneWidget);
+    expect(long, findsOneWidget);
+    final codes = find.byType(SetesRowCode);
+    expect(tester.getSize(codes.at(0)).width,
+        tester.getSize(codes.at(1)).width);
+    expect(find.byType(CircleAvatar), findsNothing);
   });
 
   testWidgets('showSetesLookup com itemAvatar mostra o texto dado',
       (tester) async {
     await openLookup(tester, itemAvatar: (code) => code.substring(0, 3));
-    expect(
-        find.descendant(
-            of: find.byType(CircleAvatar), matching: find.text('000')),
-        findsOneWidget);
+    for (final text in ['000', '100']) {
+      expect(
+          find.descendant(
+              of: find.byType(SetesRowCode), matching: find.text(text)),
+          findsOneWidget);
+    }
     expect(find.text('Código 000001'), findsOneWidget);
+    expect(find.byType(CircleAvatar), findsNothing);
   });
 }

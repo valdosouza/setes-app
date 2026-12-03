@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
+import 'setes_row_code.dart';
+
 /// Lista de apoio genérica de FK (skill campo-lookup-fk.md, padrão do
 /// customer_register_city_list_widget do app antigo): filtro incremental no
-/// topo, carga inicial na abertura, `ListView.separated` com `ListTile` +
-/// `CircleAvatar` do id; retorna o item escolhido via `Navigator.pop`.
+/// topo, carga inicial na abertura, `ListView.separated` com `ListTile` e o
+/// código do item em [SetesRowCode] (texto alinhado, `SETES-APP#2` — nunca
+/// no círculo); retorna o item escolhido via `Navigator.pop`.
 ///
 /// O pacote não depende de easy_localization: [title], [filterHint] e
 /// [emptyText] chegam JÁ traduzidos pelo chamador (ex.: 'lookup.countries'.tr(),
 /// 'register.filterHint'.tr(), 'register.emptyList'.tr()).
 ///
-/// [itemAvatar] (opcional): texto do CircleAvatar quando o código do item
-/// NÃO é um inteiro curto — ex.: códigos oficiais com zeros à esquerda
-/// (CST '000' da classificação IBS/CBS) ou longos demais para o círculo
-/// (NBS de 9 dígitos → capítulo '1.01'). Ausente = avatar mostra [itemId].
+/// [itemAvatar] (opcional): o texto do código quando ele NÃO é o [itemId] —
+/// ex.: códigos oficiais com zeros à esquerda (CST '000' da classificação
+/// IBS/CBS) ou uma forma curta escolhida pela tela (NBS de 9 dígitos →
+/// capítulo '1.01'). Ausente = o código mostrado é o [itemId].
 ///
 /// [onCreate] (opcional — "criar na hora", D-PR5/D-PR28 do cadastro de
 /// produtos): com filtro digitado e nenhum item de rótulo IGUAL a ele, a
@@ -169,16 +172,16 @@ class _SetesLookupBodyState<T> extends State<_SetesLookupBody<T>> {
       );
     }
     if (_items.isEmpty) return Center(child: Text(widget.emptyText));
+    String codeOf(T item) =>
+        widget.itemAvatar?.call(item) ?? '${widget.itemId(item)}';
+    final widest = SetesRowCode.widestOf(_items.map(codeOf));
     return ListView.separated(
       itemCount: _items.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final item = _items[index];
         return ListTile(
-          leading: CircleAvatar(
-            child: Text(
-                widget.itemAvatar?.call(item) ?? '${widget.itemId(item)}'),
-          ),
+          leading: SetesRowCode(codeOf(item), widest: widest),
           title: Text(widget.itemLabel(item)),
           onTap: () => Navigator.of(context).pop(item),
         );
