@@ -26,6 +26,9 @@ class AppModule extends Module {
         // da nfse-api pede NfseApiClient, nunca o ApiClient do setes-api
         Bind.singleton<NfseApiClient>(
             (i) => NfseApiClient(session: i.get<ProductToken>())),
+        // NFE.E1.P1: a nfe-api (NF-e) — irmão do da NFS-e, mesma sessão
+        Bind.singleton<NfeApiClient>(
+            (i) => NfeApiClient(session: i.get<ProductToken>())),
         Bind.singleton<LocalPrefs>((_) => LocalPrefs()),
         // Engine de campos configuráveis (Fase 2, decisão 7): toda tela de
         // cadastro consulta a config resolvida na montagem — bind global.

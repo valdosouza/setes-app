@@ -317,6 +317,20 @@ class NfseApiClient extends ProductApiClient {
   }) : super(issuesSession: false, strictEnvelope: true, serviceLabel: 'nfse-api');
 }
 
+/// Cliente da nfe-api (NFE.E1.P1, D-F4): o MESMO [ProductToken] do login e a
+/// base `NFE_API_URL` (`--dart-define`; vazia/torta = configuração faltando,
+/// ver [AppConfig.missingConfiguration]). Irmão do [ApiClient] e do
+/// [NfseApiClient] (nunca subtipo): datasource da nfe-api pede [NfeApiClient].
+/// Envelope ESTRITO (a nfe-api sempre responde `{ ok, data }`) e 401 só expira
+/// a sessão depois de o emissor confirmar, como na nfse-api (D-F148).
+class NfeApiClient extends ProductApiClient {
+  NfeApiClient({
+    super.client,
+    super.baseUrl = AppConfig.nfeApiUrl,
+    super.session,
+  }) : super(issuesSession: false, strictEnvelope: true, serviceLabel: 'nfe-api');
+}
+
 /// O campo de texto do envelope de erro — `null` se veio de outro tipo (o JSON
 /// de erro de um gateway/WAF: `{"error": {...}}`): nunca TypeError (R5-ADV-09).
 String? _textOf(Object? v) => v is String ? v : null;

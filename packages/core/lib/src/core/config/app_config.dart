@@ -18,10 +18,17 @@ class AppConfig {
   /// FALHAR ALTO na abertura (main.dart).
   static const String nfseApiUrl = String.fromEnvironment('NFSE_API_URL');
 
+  /// nfe-api (NFE.E1.P1, D-F4): o app fala DIRETO com a API da NF-e, como com
+  /// a da NFS-e — mesma origem de configuração (apps/web/.env → `NFE_API_URL`;
+  /// build publicado com `--dart-define` — `build-web.ps1`) e SEM padrão: um
+  /// build sem a URL FALHA ALTO na abertura ([missingConfiguration]).
+  static const String nfeApiUrl = String.fromEnvironment('NFE_API_URL');
+
   /// O que está faltando ou torto na configuração deste build (vazio = ok) —
   /// uma linha por definição, com o motivo.
   static List<String> missingConfiguration() => [
         ...urlProblems('NFSE_API_URL', nfseApiUrl),
+        ...urlProblems('NFE_API_URL', nfeApiUrl),
         ...urlProblems('API_URL', baseApiUrl),
       ];
 

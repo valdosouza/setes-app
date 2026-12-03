@@ -6,8 +6,8 @@
 # pela página ANSI e os acentos quebrariam o parse.)
 #
 # Uso (na pasta apps/web):
-#   .\build-web.ps1 -ApiUrl https://api.exemplo.com.br -NfseApiUrl https://nfse.exemplo.com.br
-#   (ou defina API_URL e NFSE_API_URL no ambiente)
+#   .\build-web.ps1 -ApiUrl https://api.exemplo.com.br -NfseApiUrl https://nfse.exemplo.com.br -NfeApiUrl https://nfe.exemplo.com.br
+#   (ou defina API_URL, NFSE_API_URL e NFE_API_URL no ambiente)
 # Depois do build: publicar `build/web` com `Cache-Control: no-cache` em index.html,
 # flutter_bootstrap.js e main.dart.js (D-F147) e avisar os usuários para recarregar.
 #
@@ -24,6 +24,7 @@
 param(
   [string]$ApiUrl = $env:API_URL,
   [string]$NfseApiUrl = $env:NFSE_API_URL,
+  [string]$NfeApiUrl = $env:NFE_API_URL,
   [string]$SetesApiDir = (Join-Path $PSScriptRoot '..\..\..\setes-api'),
   [string]$CatalogEnvFile = '',
   [switch]$CheckOnly
@@ -60,6 +61,7 @@ function Test-ApiUrl([string]$name, [string]$value) {
 
 Test-ApiUrl 'API_URL' $ApiUrl
 Test-ApiUrl 'NFSE_API_URL' $NfseApiUrl
+Test-ApiUrl 'NFE_API_URL' $NfeApiUrl
 
 # D-PV16: o catálogo de privilégios do destino cobre a lista única E o app desta árvore só consome pares da lista
 # (nunca pula em silêncio — sem o setes-api ao lado, para)
@@ -99,6 +101,6 @@ function Test-PrivilegeCatalog([string]$apiDir, [string]$envFile) {
 Test-PrivilegeCatalog $SetesApiDir $CatalogEnvFile
 if ($CheckOnly) { Write-Host 'conferencias OK (URLs + catalogo de privilegios + app contra a lista) - build nao executado (-CheckOnly).'; return }
 
-flutter build web --release "--dart-define=API_URL=$($ApiUrl.Trim())" "--dart-define=NFSE_API_URL=$($NfseApiUrl.Trim())"
+flutter build web --release "--dart-define=API_URL=$($ApiUrl.Trim())" "--dart-define=NFSE_API_URL=$($NfseApiUrl.Trim())" "--dart-define=NFE_API_URL=$($NfeApiUrl.Trim())"
 if ($LASTEXITCODE -ne 0) { throw "flutter build web falhou ($LASTEXITCODE)" }
 Write-Host 'build/web pronto - publicar com no-cache em index.html, flutter_bootstrap.js e main.dart.js (D-F147).'
