@@ -114,31 +114,29 @@ class _OrderReturnPageState extends State<OrderReturnPage>
     final tabIndex = _statuses.indexOf(state.status);
     if (_tabs.index != tabIndex) _tabs.index = tabIndex;
 
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: [
           if (_searchCriteria.isNotEmpty)
-            IconButton(
+            SetesIconButton(
               tooltip: 'search.title'.tr(),
               onPressed: () => _openAdvancedSearch(state.criteria),
-              icon: Badge(
-                isLabelVisible: !state.criteria.isEmpty,
-                label: SetesText('${state.criteria.values.length}'),
-                child: const Icon(Icons.manage_search),
-              ),
+              icon: Icons.manage_search,
+              badgeLabel: '${state.criteria.values.length}',
+              badgeVisible: !state.criteria.isEmpty,
             ),
           const RegisterConfigButton(moduleKey: 'order-returns'),
         ],
       ),
       body: Column(
         children: [
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: 'forms.orderReturn.tabOpen'.tr()),
-              Tab(text: 'forms.orderReturn.tabInvoiced'.tr()),
+              SetesTab(text: 'forms.orderReturn.tabOpen'.tr()),
+              SetesTab(text: 'forms.orderReturn.tabInvoiced'.tr()),
             ],
           ),
           Expanded(
@@ -166,7 +164,7 @@ class _OrderReturnPageState extends State<OrderReturnPage>
                   const SizedBox(height: 16),
                   Expanded(child: _buildListBody(state)),
                   if (state.pageSize != null && state.total != null) ...[
-                    const Divider(height: 1),
+                    const SetesDivider(height: 1),
                     const SizedBox(height: 4),
                     RegisterPagingBar(
                       page: state.page,
@@ -198,7 +196,7 @@ class _OrderReturnPageState extends State<OrderReturnPage>
     }
     return ListView.separated(
       itemCount: state.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) {
         final orderReturn = state.items[index];
         final cells = [
@@ -213,7 +211,7 @@ class _OrderReturnPageState extends State<OrderReturnPage>
               : 'forms.orderReturn.tabInvoicedSingular'.tr(),
         ].where((cell) => cell.isNotEmpty);
         return SetesListTile(
-          leading: CircleAvatar(
+          leading: SetesAvatar(
               child: SetesText('${orderReturn.number ?? orderReturn.id}')),
           title: SetesText(orderReturn.customerName ?? ''),
           subtitle: SetesText(cells.join(' · ')),
@@ -251,7 +249,7 @@ class _OrderReturnPageState extends State<OrderReturnPage>
   Future<void> _showIssuesDialog(List<OrderReturnBillingIssue> issues) =>
       showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => SetesAlertDialog(
           title: SetesText('forms.orderReturn.billingIssuesTitle'.tr()),
           content: SizedBox(
             width: 460,
@@ -488,7 +486,7 @@ class _OrderReturnDetailView extends StatelessWidget {
       setesMoney(item.total),
     ]);
     return SetesListTile(
-      leading: Icon(Icons.assignment_return_outlined,
+      leading: SetesIcon(Icons.assignment_return_outlined,
           color: theme.colorScheme.secondary),
       title: SetesText(item.productDescription ?? ''),
       subtitle: SetesText(subtitle),
@@ -499,16 +497,16 @@ class _OrderReturnDetailView extends StatelessWidget {
                 // D-PV21 (Valdo 2026-10-20, fecha a Q-PV10 = (b)): todo ato sobre o DOCUMENTO ABERTO é ALTERAR — item novo, mudado ou tirado;
                 // INSERIR = abrir o documento, EXCLUIR = apagá-lo (um verbo, um sentido, sobre o documento)
                 if (CurrentInterface.can('ALTERAR'))
-                IconButton(
-                  icon: const Icon(Icons.edit),
+                SetesIconButton(
+                  icon: Icons.edit,
                   tooltip: 'forms.orderReturn.editItem'.tr(),
                   onPressed: busy
                       ? null
                       : () => _openQuantityDialog(context, item),
                 ),
                 if (CurrentInterface.can('ALTERAR'))
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
+                SetesIconButton(
+                  icon: Icons.delete_outline,
                   tooltip: 'forms.orderReturn.removeItem'.tr(),
                   onPressed:
                       busy ? null : () => _confirmRemoveItem(context, item),
@@ -523,18 +521,18 @@ class _OrderReturnDetailView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget build(BuildContext context) => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: busy ? null : onBack,
           ),
-          title: Text(title),
+          title: SetesText(title),
           actions: [
             // D-PV2: excluir a devolução aberta = EXCLUIR (D-PV7)
             if (orderReturn.isOpen && CurrentInterface.can('EXCLUIR'))
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
+              SetesIconButton(
+                icon: Icons.delete_outline,
                 tooltip: 'forms.orderReturn.cancelReturn'.tr(),
                 onPressed: busy ? null : () => _confirmCancel(context),
               ),
@@ -555,7 +553,7 @@ class _OrderReturnDetailView extends StatelessWidget {
             else
               for (final item in orderReturn.items) ...[
                 _buildItemTile(context, item),
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
               ],
             if (orderReturn.isOpen) ...[
               const SizedBox(height: 24),
@@ -636,7 +634,7 @@ class _ReturnQuantityDialogState extends State<_ReturnQuantityDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.orderReturn.editItem'.tr()),
         content: SizedBox(
           width: 420,
@@ -726,7 +724,7 @@ class _ReturnInvoiceDialogState extends State<_ReturnInvoiceDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.orderReturn.invoiceDialogTitle'.tr()),
         content: SizedBox(
           width: 420,

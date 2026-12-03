@@ -163,7 +163,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
   /// framework (Onda B): não é feedback de desfecho simples.
   Future<void> _showMonthlyReport(MonthlyRunReport report) => showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => SetesAlertDialog(
           title: SetesText('forms.serviceOrder.monthlyReportTitle'.tr()),
           content: SizedBox(
             width: 460,
@@ -256,10 +256,10 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
     final tabIndex = _statuses.indexOf(state.status);
     if (_tabs.index != tabIndex) _tabs.index = tabIndex;
 
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: [
           // Faturar em LOTE (D6) — só na aba Abertas e só para quem tem o
           // privilégio FATURAR; desabilitado enquanto nada está marcado E
@@ -267,12 +267,10 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
           // andamento mantém a seleção — para repetir só as recusadas — e um 2º
           // clique disparava outro lote igual em paralelo).
           if (state.status == 'A' && CurrentInterface.can('FATURAR'))
-            IconButton(
-              icon: Badge(
-                isLabelVisible: _selected.isNotEmpty,
-                label: SetesText('${_selected.length}'),
-                child: const Icon(Icons.receipt_long_outlined),
-              ),
+            SetesIconButton(
+              icon: Icons.receipt_long_outlined,
+              badgeLabel: '${_selected.length}',
+              badgeVisible: _selected.isNotEmpty,
               tooltip: 'forms.serviceOrder.batchInvoice'.tr(),
               onPressed: _selected.isEmpty || state.loading
                   ? null
@@ -282,8 +280,8 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
           // quem tem TRANSMITIR; gated pelo loading (H1: o lote em andamento
           // mantém a lista em loading — sem duplo disparo pela AppBar).
           if (state.status == 'F' && CurrentInterface.can('TRANSMITIR'))
-            IconButton(
-              icon: const Icon(Icons.cloud_upload_outlined),
+            SetesIconButton(
+              icon: Icons.cloud_upload_outlined,
               tooltip: 'forms.serviceOrder.fiscalTransmitPending'.tr(),
               onPressed: state.loading
                   ? null
@@ -291,21 +289,19 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
                       _bloc.add(const ServiceOrderFiscalPendingRequested()),
             ),
           if (_searchCriteria.isNotEmpty)
-            IconButton(
+            SetesIconButton(
               tooltip: 'search.title'.tr(),
               onPressed: () => _openAdvancedSearch(state.criteria),
-              icon: Badge(
-                isLabelVisible: !state.criteria.isEmpty,
-                label: SetesText('${state.criteria.values.length}'),
-                child: const Icon(Icons.manage_search),
-              ),
+              icon: Icons.manage_search,
+              badgeLabel: '${state.criteria.values.length}',
+              badgeVisible: !state.criteria.isEmpty,
             ),
           // D-F177 (= Q-F185 (a)): travado pelo loading, como os botões de lote
           // (H1) — dava para disparar a rotina mensal com um lote no ar
           // D-PV8: a rotina mensal = FATURAR (a cobrança do mês)
           if (CurrentInterface.can('FATURAR'))
-          IconButton(
-            icon: const Icon(Icons.play_circle_outline),
+          SetesIconButton(
+            icon: Icons.play_circle_outline,
             tooltip: 'forms.serviceOrder.monthlyRun'.tr(),
             onPressed: state.loading ? null : _openMonthlyRun,
           ),
@@ -316,20 +312,20 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
       // D-PV2: abrir um registro novo = INSERIR na tela atual
       floatingActionButton: !CurrentInterface.can('INSERIR')
           ? null
-          : FloatingActionButton(
+          : SetesFloatingActionButton(
         tooltip: 'forms.serviceOrder.openOs'.tr(),
         onPressed: _openNewOrder,
-        child: const Icon(Icons.add),
+        icon: Icons.add,
       ),
       body: Column(
         children: [
           // Abas no CORPO (mesmo padrão de categories — no bottom da
           // AppBar as cores do tema sumiam no fundo primário).
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: 'forms.serviceOrder.tabOpen'.tr()),
-              Tab(text: 'forms.serviceOrder.tabInvoiced'.tr()),
+              SetesTab(text: 'forms.serviceOrder.tabOpen'.tr()),
+              SetesTab(text: 'forms.serviceOrder.tabInvoiced'.tr()),
             ],
           ),
           Expanded(
@@ -359,7 +355,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
                   // Barra de paginação compartilhada (Onda 4) no rodapé —
                   // só aparece com os metadados da API no estado.
                   if (state.pageSize != null && state.total != null) ...[
-                    const Divider(height: 1),
+                    const SetesDivider(height: 1),
                     const SizedBox(height: 4),
                     RegisterPagingBar(
                       page: state.page,
@@ -412,7 +408,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
     final faturadas = report.results.where((r) => r.ok).toList();
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => SetesAlertDialog(
         title: SetesText('forms.serviceOrder.batchReportTitle'.tr()),
         content: SizedBox(
           width: 460,
@@ -535,7 +531,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.error),
+            SetesIcon(Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 12),
             SetesText('register.loadFailed'.tr()),
             const SizedBox(height: 16),
@@ -554,7 +550,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
     }
     return ListView.separated(
       itemCount: state.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) {
         final order = state.items[index];
         final selectable =
@@ -572,11 +568,11 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               if (selectable)
-                Checkbox(
+                SetesCheckbox.box(
                   value: _selected.contains(order.id),
                   onChanged: (_) => _toggleSelection(order.id),
                 ),
-              CircleAvatar(child: SetesText('${order.number ?? order.id}')),
+              SetesAvatar(child: SetesText('${order.number ?? order.id}')),
             ],
           ),
           title: SetesText(order.customerName ?? ''),
@@ -1137,7 +1133,7 @@ class _ServiceOrderDetailView extends StatelessWidget {
             setesMoney(item.total),
           ]);
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${item.productId}')),
+      leading: SetesAvatar(child: SetesText('${item.productId}')),
       title: SetesText(item.productDescription ?? ''),
       subtitle: SetesText(subtitle),
       trailing: order.isOpen
@@ -1147,15 +1143,15 @@ class _ServiceOrderDetailView extends StatelessWidget {
                 // D-PV21 (Valdo 2026-10-20, fecha a Q-PV10 = (b)): todo ato sobre o DOCUMENTO ABERTO é ALTERAR — item novo, mudado ou tirado;
                 // INSERIR = abrir o documento, EXCLUIR = apagá-lo (um verbo, um sentido, sobre o documento)
                 if (CurrentInterface.can('ALTERAR'))
-                IconButton(
-                  icon: const Icon(Icons.edit),
+                SetesIconButton(
+                  icon: Icons.edit,
                   tooltip: 'forms.serviceOrder.editItem'.tr(),
                   onPressed:
                       busy ? null : () => _openItemDialog(context, existing: item),
                 ),
                 if (CurrentInterface.can('ALTERAR'))
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
+                SetesIconButton(
+                  icon: Icons.delete_outline,
                   tooltip: 'forms.serviceOrder.removeItem'.tr(),
                   onPressed:
                       busy ? null : () => _confirmRemoveItem(context, item),
@@ -1170,13 +1166,13 @@ class _ServiceOrderDetailView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget build(BuildContext context) => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: busy ? null : onBack,
           ),
-          title: Text(title),
+          title: SetesText(title),
           actions: [
             // Q-G16: "Cancelar nota" vive no DOCUMENTO FATURADO (privilégio
             // CANCELAR na interface do ramo — service-orders, seed 52)
@@ -1184,15 +1180,15 @@ class _ServiceOrderDetailView extends StatelessWidget {
             if (!order.isOpen &&
                 !order.isCancelled &&
                 CurrentInterface.can('CANCELAR'))
-              IconButton(
-                icon: const Icon(Icons.cancel_outlined),
+              SetesIconButton(
+                icon: Icons.cancel_outlined,
                 tooltip: 'forms.serviceOrder.cancelInvoice'.tr(),
                 onPressed: busy ? null : onCancelInvoice,
               ),
             // D-PV8: excluir a OS aberta = EXCLUIR
             if (order.isOpen && CurrentInterface.can('EXCLUIR'))
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
+              SetesIconButton(
+                icon: Icons.delete_outline,
                 tooltip: 'forms.serviceOrder.cancelOs'.tr(),
                 onPressed: busy ? null : () => _confirmCancel(context),
               ),
@@ -1232,7 +1228,7 @@ class _ServiceOrderDetailView extends StatelessWidget {
             else
               for (final item in order.items) ...[
                 _buildItemTile(context, item),
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
               ],
             if (order.isOpen) ...[
               const SizedBox(height: 8),
@@ -1309,7 +1305,7 @@ class _MonthlyRunDialogState extends State<_MonthlyRunDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.serviceOrder.monthlyRun'.tr()),
         content: SizedBox(
           width: 360,
@@ -1495,7 +1491,7 @@ class _ServiceOrderItemDialogState extends State<_ServiceOrderItemDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(_editing
             ? 'forms.serviceOrder.editItem'.tr()
             : 'forms.serviceOrder.addItem'.tr()),
@@ -1716,7 +1712,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(_isBatch
             ? 'forms.serviceOrder.batchInvoiceTitle'
                 .tr(args: ['${widget.batchCount}'])
@@ -1749,13 +1745,12 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               // D13: no LOTE o padrão é cada ordem vencer no dia do SEU
               // contrato; informar data é sobrepor isso para todas.
               if (_isBatch)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
+                SetesSwitch(
+                  label: 'forms.serviceOrder.dueFromContract'.tr(),
+                  subtitle: 'forms.serviceOrder.dueFromContractHelp'.tr(),
                   value: _dueFromContract,
                   onChanged: (v) => setState(() => _dueFromContract = v),
-                  title: SetesText('forms.serviceOrder.dueFromContract'.tr()),
-                  subtitle: SetesText(
-                      'forms.serviceOrder.dueFromContractHelp'.tr()),
+                  dense: null,
                 ),
               if (!_useContractDue)
                 SetesTextField(

@@ -173,7 +173,7 @@ class CheckDetailView extends StatelessWidget {
         'forms.checks.noteRow'.tr(args: [event.note!]),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${event.event}')),
+      leading: SetesAvatar(child: SetesText('${event.event}')),
       title: SetesText(checkEventKindLabel(event.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );
@@ -231,13 +231,13 @@ class CheckDetailView extends StatelessWidget {
       ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget build(BuildContext context) => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: saving ? null : onBack,
           ),
-          title: Text(title),
+          title: SetesText(title),
         ),
         body: ListView(
           padding: const EdgeInsets.all(16),
@@ -248,7 +248,7 @@ class CheckDetailView extends StatelessWidget {
             const SizedBox(height: 8),
             for (final event in check.events) ...[
               _buildEventTile(event),
-              const Divider(height: 1),
+              const SetesDivider(height: 1),
             ],
             const SizedBox(height: 24),
             Wrap(

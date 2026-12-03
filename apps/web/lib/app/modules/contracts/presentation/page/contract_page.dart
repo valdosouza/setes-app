@@ -271,7 +271,7 @@ class _ContractFormViewState extends State<_ContractFormView> {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      child: Text(
+      child: SetesText(
         text,
         style: theme.textTheme.bodySmall
             ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -466,20 +466,20 @@ class _ContractFormViewState extends State<_ContractFormView> {
               ...[
                 for (final item in _items) ...[
                   SetesListTile(
-                    leading: CircleAvatar(
+                    leading: SetesAvatar(
                         child: SetesText('${item.productId}')),
                     title: SetesText(item.productDescription ?? ''),
                     subtitle: SetesText(setesMoney(item.value)),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit),
+                        SetesIconButton(
+                          icon: Icons.edit,
                           tooltip: 'forms.contract.editItem'.tr(),
                           onPressed: () => _openItemDialog(existing: item),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
+                        SetesIconButton(
+                          icon: Icons.delete_outline,
                           tooltip: 'forms.contract.removeItem'.tr(),
                           onPressed: () =>
                               setState(() => _items.remove(item)),
@@ -488,7 +488,7 @@ class _ContractFormViewState extends State<_ContractFormView> {
                     ),
                     onTap: () => _openItemDialog(existing: item),
                   ),
-                  const Divider(height: 1),
+                  const SetesDivider(height: 1),
                 ],
               ],
             const SizedBox(height: 8),
@@ -718,7 +718,7 @@ class _ContractItemDialogState extends State<_ContractItemDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(_editing
             ? 'forms.contract.editItem'.tr()
             : 'forms.contract.addItem'.tr()),

@@ -147,7 +147,7 @@ class _DepositDialogState extends State<_DepositDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.depositTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -305,7 +305,7 @@ class _DiscountDialogState extends State<_DiscountDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.discountTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -435,7 +435,7 @@ class _ReturnRefundDialogState extends State<_ReturnRefundDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.returnRefundTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -538,7 +538,7 @@ class _ReturnGoodDialogState extends State<_ReturnGoodDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.returnGoodTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -655,7 +655,7 @@ class _PayDialogState extends State<_PayDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.payTitle'.tr()),
         content: SizedBox(
           width: 460,
@@ -778,7 +778,7 @@ class _ReturnDialogState extends State<_ReturnDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.returnTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -878,7 +878,7 @@ class _ReverseDialogState extends State<_ReverseDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.checks.reverseTitle'.tr()),
         content: SizedBox(
           width: 420,

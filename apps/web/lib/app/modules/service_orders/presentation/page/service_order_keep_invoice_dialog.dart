@@ -57,7 +57,7 @@ class _KeepInvoiceDialogState extends State<KeepInvoiceDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.serviceOrder.fiscalKeepTitle'
             .tr(args: [widget.documentNumber])),
         content: SizedBox(

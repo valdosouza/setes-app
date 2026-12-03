@@ -204,7 +204,7 @@ class BankSlipDetailView extends StatelessWidget {
       'forms.bankSlip.valueRow'.tr(args: [setesMoney(row.value)]),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${row.parcel}')),
+      leading: SetesAvatar(child: SetesText('${row.parcel}')),
       title: SetesText(row.entityName ?? ''),
       subtitle: SetesText(cells.join(' · ')),
     );
@@ -346,7 +346,7 @@ class BankSlipDetailView extends StatelessWidget {
           const SizedBox(height: 8),
           for (final e in slip.registrationEvents) ...[
             _buildRegistrationEventTile(e),
-            const Divider(height: 1),
+            const SetesDivider(height: 1),
           ],
         ],
       ],
@@ -364,7 +364,7 @@ class BankSlipDetailView extends StatelessWidget {
       if (e.message != null && e.message!.isNotEmpty) e.message!,
     ].where((c) => c.isNotEmpty);
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${e.event}')),
+      leading: SetesAvatar(child: SetesText('${e.event}')),
       title: SetesText(bankSlipRegistrationKindLabel(e.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );
@@ -388,25 +388,25 @@ class BankSlipDetailView extends StatelessWidget {
         'forms.bankSlip.noteRow'.tr(args: [event.note!]),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${event.event}')),
+      leading: SetesAvatar(child: SetesText('${event.event}')),
       title: SetesText(bankSlipEventKindLabel(event.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget build(BuildContext context) => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: saving ? null : onBack,
           ),
-          title: Text(title),
+          title: SetesText(title),
           actions: [
             // D-PV7: cancelar o boleto = CANCELAR
             if (slip.isOpen && CurrentInterface.can('CANCELAR'))
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
+              SetesIconButton(
+                icon: Icons.delete_outline,
                 tooltip: 'forms.bankSlip.cancel'.tr(),
                 onPressed: saving ? null : () => _openCancelDialog(context),
               ),
@@ -428,14 +428,14 @@ class BankSlipDetailView extends StatelessWidget {
             else
               for (final row in slip.titleRows) ...[
                 _buildTitleTile(row),
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
               ],
             const SizedBox(height: 16),
             SetesText.title('forms.bankSlip.events'.tr()),
             const SizedBox(height: 8),
             for (final event in slip.events) ...[
               _buildEventTile(event),
-              const Divider(height: 1),
+              const SetesDivider(height: 1),
             ],
             _buildBankSection(context),
             const SizedBox(height: 24),
@@ -538,7 +538,7 @@ class _SettleDialogState extends State<_SettleDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.bankSlip.settleTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -630,7 +630,7 @@ class _CancelDialogState extends State<_CancelDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.bankSlip.cancelTitle'.tr()),
         content: SizedBox(
           width: 420,
@@ -708,7 +708,7 @@ class _ReverseDialogState extends State<_ReverseDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.bankSlip.reverseTitle'.tr()),
         content: SizedBox(
           width: 420,

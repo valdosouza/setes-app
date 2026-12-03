@@ -334,7 +334,7 @@ class ServiceOrderFiscalSection extends StatelessWidget {
           const SizedBox(height: 8),
           for (final e in view.events) ...[
             _buildFiscalEventTile(e),
-            const Divider(height: 1),
+            const SetesDivider(height: 1),
           ],
         ],
       ],
@@ -353,7 +353,7 @@ class ServiceOrderFiscalSection extends StatelessWidget {
       if (e.message != null && e.message!.isNotEmpty) e.message!,
     ].where((c) => c.isNotEmpty);
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${e.event}')),
+      leading: SetesAvatar(child: SetesText('${e.event}')),
       title: SetesText(fiscalKindLabel(e.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );

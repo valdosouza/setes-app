@@ -162,20 +162,18 @@ class _OrderPageState extends State<OrderPage>
     final tabIndex = _statuses.indexOf(state.status);
     if (_tabs.index != tabIndex) _tabs.index = tabIndex;
 
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: [
           if (_searchCriteria.isNotEmpty)
-            IconButton(
+            SetesIconButton(
               tooltip: 'search.title'.tr(),
               onPressed: () => _openAdvancedSearch(state.criteria),
-              icon: Badge(
-                isLabelVisible: !state.criteria.isEmpty,
-                label: SetesText('${state.criteria.values.length}'),
-                child: const Icon(Icons.manage_search),
-              ),
+              icon: Icons.manage_search,
+              badgeLabel: '${state.criteria.values.length}',
+              badgeVisible: !state.criteria.isEmpty,
             ),
           const RegisterConfigButton(moduleKey: 'orders'),
         ],
@@ -183,18 +181,18 @@ class _OrderPageState extends State<OrderPage>
       // D-PV2: abrir um registro novo = INSERIR na tela atual
       floatingActionButton: !CurrentInterface.can('INSERIR')
           ? null
-          : FloatingActionButton(
+          : SetesFloatingActionButton(
         tooltip: 'forms.order.newOrder'.tr(),
         onPressed: _openNewOrder,
-        child: const Icon(Icons.add),
+        icon: Icons.add,
       ),
       body: Column(
         children: [
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: 'forms.order.tabOpen'.tr()),
-              Tab(text: 'forms.order.tabInvoiced'.tr()),
+              SetesTab(text: 'forms.order.tabOpen'.tr()),
+              SetesTab(text: 'forms.order.tabInvoiced'.tr()),
             ],
           ),
           Expanded(
@@ -222,7 +220,7 @@ class _OrderPageState extends State<OrderPage>
                   const SizedBox(height: 16),
                   Expanded(child: _buildListBody(state)),
                   if (state.pageSize != null && state.total != null) ...[
-                    const Divider(height: 1),
+                    const SetesDivider(height: 1),
                     const SizedBox(height: 4),
                     RegisterPagingBar(
                       page: state.page,
@@ -253,7 +251,7 @@ class _OrderPageState extends State<OrderPage>
     }
     return ListView.separated(
       itemCount: state.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) {
         final order = state.items[index];
         final invoice = orderListInvoiceLabel(
@@ -267,7 +265,7 @@ class _OrderPageState extends State<OrderPage>
         ].where((cell) => cell.isNotEmpty);
         return SetesListTile(
           leading:
-              CircleAvatar(child: SetesText('${order.number ?? order.id}')),
+              SetesAvatar(child: SetesText('${order.number ?? order.id}')),
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -438,7 +436,7 @@ class _OrderPageState extends State<OrderPage>
   /// D-IB76: a prévia IBS/CBS entra junto das pendências quando é AVISO (antes da obrigação); a recusa já é uma issue da lista.
   Future<void> _showIssuesDialog(List<OrderBillingIssue> issues, {IbscbsPreview? ibscbs}) => showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => SetesAlertDialog(
           title: SetesText('forms.order.billingIssuesTitle'.tr()),
           content: SizedBox(
             width: 460,
@@ -569,9 +567,9 @@ class _ConjugatedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext _) {
     final theme = Theme.of(context);
-    return Tooltip(
+    return SetesTooltip(
       message: 'forms.order.conjugated'.tr(),
-      child: Icon(Icons.build_circle_outlined,
+      child: SetesIcon(Icons.build_circle_outlined,
           size: 18, color: theme.colorScheme.secondary),
     );
   }
@@ -705,9 +703,9 @@ class _OrderDetailView extends StatelessWidget {
               ),
               if (order.hasService) ...[
                 const SizedBox(width: 8),
-                Tooltip(
+                SetesTooltip(
                   message: 'forms.order.conjugated'.tr(),
-                  child: Icon(Icons.build_circle_outlined,
+                  child: SetesIcon(Icons.build_circle_outlined,
                       size: 20, color: theme.colorScheme.secondary),
                 ),
               ],
@@ -752,7 +750,7 @@ class _OrderDetailView extends StatelessWidget {
             setesMoney(item.total),
           ]);
     return SetesListTile(
-      leading: Icon(
+      leading: SetesIcon(
         item.isService ? Icons.build_circle_outlined : Icons.inventory_2_outlined,
         color: theme.colorScheme.secondary,
       ),
@@ -765,15 +763,15 @@ class _OrderDetailView extends StatelessWidget {
                 // D-PV21 (Valdo 2026-10-20, fecha a Q-PV10 = (b)): todo ato sobre o DOCUMENTO ABERTO é ALTERAR — item novo, mudado ou tirado;
                 // INSERIR = abrir o documento, EXCLUIR = apagá-lo (um verbo, um sentido, sobre o documento)
                 if (CurrentInterface.can('ALTERAR'))
-                IconButton(
-                  icon: const Icon(Icons.edit),
+                SetesIconButton(
+                  icon: Icons.edit,
                   tooltip: 'forms.order.editItem'.tr(),
                   onPressed:
                       busy ? null : () => _openItemDialog(context, existing: item),
                 ),
                 if (CurrentInterface.can('ALTERAR'))
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
+                SetesIconButton(
+                  icon: Icons.delete_outline,
                   tooltip: 'forms.order.removeItem'.tr(),
                   onPressed:
                       busy ? null : () => _confirmRemoveItem(context, item),
@@ -788,18 +786,18 @@ class _OrderDetailView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget build(BuildContext context) => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: busy ? null : onBack,
           ),
-          title: Text(title),
+          title: SetesText(title),
           actions: [
             // D-PV2: excluir o pedido aberto = EXCLUIR (D-PV7)
             if (order.isOpen && CurrentInterface.can('EXCLUIR'))
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
+              SetesIconButton(
+                icon: Icons.delete_outline,
                 tooltip: 'forms.order.cancelOrder'.tr(),
                 onPressed: busy ? null : () => _confirmCancel(context),
               ),
@@ -820,7 +818,7 @@ class _OrderDetailView extends StatelessWidget {
             else
               for (final item in order.items) ...[
                 _buildItemTile(context, item),
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
               ],
             // D-PV21: item novo no pedido aberto = ALTERAR (INSERIR = abrir o pedido)
             if (order.isOpen && CurrentInterface.can('ALTERAR')) ...[
@@ -1052,7 +1050,7 @@ class _OrderItemDialogState extends State<_OrderItemDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
+    return SetesAlertDialog(
       title: SetesText(
           _editing ? 'forms.order.editItem'.tr() : 'forms.order.addItem'.tr()),
       content: SizedBox(
@@ -1062,25 +1060,23 @@ class _OrderItemDialogState extends State<_OrderItemDialog> {
           children: [
             // Toggle Mercadoria × Serviço — só decide QUAL lookup abre; o
             // backend decide o ramo sozinho pelo kind do produto.
-            SegmentedButton<_ItemBranch>(
+            SetesSegmentedButton<_ItemBranch>(
               segments: [
-                ButtonSegment(
+                SetesSegment(
                   value: _ItemBranch.merchandise,
-                  label: Text('forms.order.merchandise'.tr()),
-                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: 'forms.order.merchandise'.tr(),
+                  icon: Icons.inventory_2_outlined,
                 ),
-                ButtonSegment(
+                SetesSegment(
                   value: _ItemBranch.service,
-                  label: Text('forms.order.service'.tr()),
-                  icon: const Icon(Icons.build_circle_outlined),
+                  label: 'forms.order.service'.tr(),
+                  icon: Icons.build_circle_outlined,
                 ),
               ],
               selected: {_branch},
               onSelectionChanged: (selection) => _setBranch(selection.first),
-              style: SegmentedButton.styleFrom(
-                selectedForegroundColor: theme.colorScheme.onSecondaryContainer,
-                selectedBackgroundColor: theme.colorScheme.secondaryContainer,
-              ),
+              selectedForegroundColor: theme.colorScheme.onSecondaryContainer,
+              selectedBackgroundColor: theme.colorScheme.secondaryContainer,
             ),
             const SizedBox(height: 16),
             SetesLookupField(
@@ -1214,7 +1210,7 @@ class _NewOrderDialogState extends State<_NewOrderDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.order.newOrder'.tr()),
         content: SizedBox(
           width: 420,

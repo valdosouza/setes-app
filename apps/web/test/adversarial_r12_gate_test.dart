@@ -526,7 +526,7 @@ void main() {
       expect('forms.serviceOrder.outcomeOfOrder'.tr(args: ['${success.orderNumber}']), 'OS 7374: ');
       final page = File(_pageSrc).readAsStringSync();
       expect(page, contains(r"orderId == null ? '' : 'forms.serviceOrder.outcomeOfOrder'.tr(args: ['$orderId']);"));   // o prefixo recebe o NÚMERO
-      expect(page, contains(r"CircleAvatar(child: SetesText('${order.number ?? order.id}'))"));
+      expect(page, contains(r"SetesAvatar(child: SetesText('${order.number ?? order.id}'))"));
       expect(page, contains(r".tr(args: ['${order.number ?? order.id}'])"));
     });
 

@@ -171,7 +171,7 @@ class _ChecksDialogState extends State<_ChecksDialog> {
         ? 'forms.order.checkKindThird'.tr()
         : 'forms.order.checkKindOwn'.tr();
     return SetesListTile(
-      leading: const Icon(Icons.receipt_outlined),
+      leading: const SetesIcon(Icons.receipt_outlined),
       title: SetesText('forms.order.checkRowTitle'
           .tr(args: [check.bankLabel, check.number, setesMoney(check.value)])),
       subtitle: SetesText('forms.order.checkRowSubtitle'.tr(args: [
@@ -182,13 +182,13 @@ class _ChecksDialogState extends State<_ChecksDialog> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            icon: const Icon(Icons.edit),
+          SetesIconButton(
+            icon: Icons.edit,
             tooltip: 'forms.order.editCheck'.tr(),
             onPressed: () => _editCheck(p, index),
           ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
+          SetesIconButton(
+            icon: Icons.delete_outline,
             tooltip: 'forms.order.removeCheck'.tr(),
             onPressed: () => _removeCheck(p, index),
           ),
@@ -249,7 +249,7 @@ class _ChecksDialogState extends State<_ChecksDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
+    return SetesAlertDialog(
       title: SetesText('forms.order.checksTitle'.tr()),
       content: SizedBox(
         width: 560,
@@ -271,7 +271,7 @@ class _ChecksDialogState extends State<_ChecksDialog> {
                     style: theme.textTheme.bodySmall),
               ],
               for (final p in widget.parcels) ...[
-                const Divider(height: 24),
+                const SetesDivider(height: 24),
                 _buildParcelBlock(context, p),
               ],
             ],
@@ -425,7 +425,7 @@ class _CheckItemDialogState extends State<_CheckItemDialog> {
 
   Future<void> _pickDate() async {
     final currentIso = displayDateToIso(_dtCheck.text);
-    final picked = await showDatePicker(
+    final picked = await showSetesDatePicker(
       context: context,
       initialDate:
           currentIso == null ? DateTime.now() : DateTime.parse(currentIso),
@@ -521,7 +521,7 @@ class _CheckItemDialogState extends State<_CheckItemDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(_editing
             ? 'forms.order.editCheck'.tr()
             : 'forms.order.addCheck'.tr()),

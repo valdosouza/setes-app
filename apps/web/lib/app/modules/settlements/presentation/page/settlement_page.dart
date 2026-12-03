@@ -327,7 +327,7 @@ class _SettlementPageState extends State<SettlementPage>
       if (overdue) 'forms.settlement.overdue'.tr(),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: Checkbox(
+      leading: SetesCheckbox.box(
         value: selectedKeys.contains(bill.key),
         onChanged: (_) => _toggle(bill),
       ),
@@ -341,8 +341,8 @@ class _SettlementPageState extends State<SettlementPage>
       // linha do título. Gated pelo privilégio ALTERAR (D21) — quem só baixa
       // não muda como a dívida será cobrada.
       trailing: CurrentInterface.can('ALTERAR')
-          ? IconButton(
-              icon: const Icon(Icons.swap_horiz),
+          ? SetesIconButton(
+              icon: Icons.swap_horiz,
               tooltip: 'forms.settlement.retargetCharge'.tr(),
               onPressed: () => _openRetargetDialog(bill),
             )
@@ -399,7 +399,7 @@ class _SettlementPageState extends State<SettlementPage>
               ? Center(child: SetesText('register.emptyList'.tr()))
               : ListView.separated(
                   itemCount: state.items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, __) => const SetesDivider(height: 1),
                   itemBuilder: (context, index) => _buildBillTile(
                       state.items[index], todayIso, selectedKeys),
                 ),
@@ -407,7 +407,7 @@ class _SettlementPageState extends State<SettlementPage>
         // Barra de paginação compartilhada (Onda 4) — abaixo da lista,
         // acima da barra de seleção/baixa; só com metadados da API.
         if (state.pageSize != null && state.total != null) ...[
-          const Divider(height: 1),
+          const SetesDivider(height: 1),
           const SizedBox(height: 4),
           RegisterPagingBar(
             page: state.page,
@@ -420,7 +420,7 @@ class _SettlementPageState extends State<SettlementPage>
                 _bloc.add(SettlementBillsRequested(pageSize: size)),
           ),
         ],
-        const Divider(height: 1),
+        const SetesDivider(height: 1),
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Row(
@@ -525,8 +525,8 @@ class _SettlementPageState extends State<SettlementPage>
           _statusBadge(settled.status),
           // D-PV7: estornar a baixa = EXCLUIR
           if (settled.isCurrent && CurrentInterface.can('EXCLUIR'))
-            IconButton(
-              icon: const Icon(Icons.undo),
+            SetesIconButton(
+              icon: Icons.undo,
               tooltip: 'forms.settlement.reverse'.tr(),
               onPressed: () => _openReversalDialog(settled),
             ),
@@ -544,14 +544,14 @@ class _SettlementPageState extends State<SettlementPage>
               ? Center(child: SetesText('register.emptyList'.tr()))
               : ListView.separated(
                   itemCount: state.items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, __) => const SetesDivider(height: 1),
                   itemBuilder: (context, index) =>
                       _buildSettledTile(state.items[index]),
                 ),
         ),
         // Barra de paginação compartilhada (Onda 4) no rodapé da lista.
         if (state.pageSize != null && state.total != null) ...[
-          const Divider(height: 1),
+          const SetesDivider(height: 1),
           const SizedBox(height: 4),
           RegisterPagingBar(
             page: state.page,
@@ -676,12 +676,12 @@ class _SettlementPageState extends State<SettlementPage>
                   ? Center(child: SetesText('register.emptyList'.tr()))
                   : ListView.separated(
                       itemCount: report.rows.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => const SetesDivider(height: 1),
                       itemBuilder: (context, index) =>
                           _buildStatementTile(report.rows[index]),
                     ),
         ),
-        const Divider(height: 1),
+        const SetesDivider(height: 1),
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Row(
@@ -764,20 +764,18 @@ class _SettlementPageState extends State<SettlementPage>
           // Pesquisa avançada da ABA ATIVA (null no Movimento — sem
           // botão nem chips).
           final search = _listSearch(state);
-          return Scaffold(
-            appBar: AppBar(
+          return SetesScaffold(
+            appBar: SetesAppBar(
               automaticallyImplyLeading: false,
-              title: Text('register.listTitle'.tr(args: [widget.title])),
+              title: SetesText('register.listTitle'.tr(args: [widget.title])),
               actions: [
                 if (search != null)
-                  IconButton(
+                  SetesIconButton(
                     tooltip: 'search.title'.tr(),
                     onPressed: () => _openAdvancedSearch(search),
-                    icon: Badge(
-                      isLabelVisible: !search.values.isEmpty,
-                      label: SetesText('${search.values.values.length}'),
-                      child: const Icon(Icons.manage_search),
-                    ),
+                    icon: Icons.manage_search,
+                    badgeLabel: '${search.values.values.length}',
+                    badgeVisible: !search.values.isEmpty,
                   ),
                 const RegisterConfigButton(moduleKey: 'settlements'),
               ],
@@ -786,12 +784,12 @@ class _SettlementPageState extends State<SettlementPage>
               children: [
                 // Abas no CORPO (padrão service_orders — no bottom da AppBar
                 // as cores do tema somem no fundo primário).
-                TabBar(
+                SetesTabBar(
                   controller: _tabs,
                   tabs: [
-                    Tab(text: 'forms.settlement.tabOpen'.tr()),
-                    Tab(text: 'forms.settlement.tabSettled'.tr()),
-                    Tab(text: 'forms.settlement.tabStatements'.tr()),
+                    SetesTab(text: 'forms.settlement.tabOpen'.tr()),
+                    SetesTab(text: 'forms.settlement.tabSettled'.tr()),
+                    SetesTab(text: 'forms.settlement.tabStatements'.tr()),
                   ],
                 ),
                 Expanded(
@@ -1135,7 +1133,7 @@ class _SettleDialogState extends State<_SettleDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
+    return SetesAlertDialog(
       title: SetesText('forms.settlement.settleSelected'.tr()),
       content: SizedBox(
         width: 720,
@@ -1145,7 +1143,7 @@ class _SettleDialogState extends State<_SettleDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final title in _titles) _buildTitleCard(title),
-              const Divider(height: 1),
+              const SetesDivider(height: 1),
               const SizedBox(height: 16),
               SetesLookupField(
                 label: 'forms.settlement.account'.tr(),
@@ -1253,7 +1251,7 @@ class _ReversalDialogState extends State<_ReversalDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.settlement.reverseTitle'.tr()),
         content: SizedBox(
           width: 420,

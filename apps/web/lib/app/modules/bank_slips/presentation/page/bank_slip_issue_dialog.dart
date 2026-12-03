@@ -207,7 +207,7 @@ class _BankSlipIssueDialogState extends State<BankSlipIssueDialog> {
         title.paymentTypeDescription!,
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: Checkbox(
+      leading: SetesCheckbox.box(
         value: _selected.containsKey(title.key),
         onChanged: (_) => _toggle(title),
       ),
@@ -224,7 +224,7 @@ class _BankSlipIssueDialogState extends State<BankSlipIssueDialog> {
     }
     return ListView.separated(
       itemCount: _titles.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) => _buildTitleTile(_titles[index]),
     );
   }
@@ -234,7 +234,7 @@ class _BankSlipIssueDialogState extends State<BankSlipIssueDialog> {
     final theme = Theme.of(context);
     final customerName =
         _selected.isEmpty ? null : _selected.values.first.entityName;
-    return AlertDialog(
+    return SetesAlertDialog(
       title: SetesText('forms.bankSlip.issue'.tr()),
       content: SizedBox(
         width: 720,

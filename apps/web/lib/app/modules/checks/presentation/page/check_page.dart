@@ -125,7 +125,7 @@ class _CheckPageState extends State<CheckPage>
       'forms.checks.dtCheckRow'.tr(args: [isoDateToDisplay(check.dtCheck)]),
     ];
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${check.id}')),
+      leading: SetesAvatar(child: SetesText('${check.id}')),
       title: SetesText(check.entityName ?? ''),
       subtitle: SetesText(cells.join(' · ')),
       onTap: () => _bloc.add(CheckViewRequested(check.id)),
@@ -139,7 +139,7 @@ class _CheckPageState extends State<CheckPage>
     }
     return ListView.separated(
       itemCount: state.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) => _buildRow(state.items[index]),
     );
   }
@@ -158,20 +158,18 @@ class _CheckPageState extends State<CheckPage>
     final tabIndex = _statuses.indexOf(state.status);
     if (tabIndex >= 0 && _tabs.index != tabIndex) _tabs.index = tabIndex;
 
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: [
           if (_searchCriteria.isNotEmpty)
-            IconButton(
+            SetesIconButton(
               tooltip: 'search.title'.tr(),
               onPressed: () => _openAdvancedSearch(state.criteria),
-              icon: Badge(
-                isLabelVisible: !state.criteria.isEmpty,
-                label: SetesText('${state.criteria.values.length}'),
-                child: const Icon(Icons.manage_search),
-              ),
+              icon: Icons.manage_search,
+              badgeLabel: '${state.criteria.values.length}',
+              badgeVisible: !state.criteria.isEmpty,
             ),
           const RegisterConfigButton(moduleKey: 'checks'),
         ],
@@ -180,12 +178,12 @@ class _CheckPageState extends State<CheckPage>
         children: [
           // Abas ROLÁVEIS: 6 estados não cabem confortavelmente num TabBar
           // fixo como o trio do boleto (decisão de UX desta entrega).
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             onTap: _onTabTapped,
-            tabs: [for (final status in _statuses) Tab(text: _tabLabel(status))],
+            tabs: [for (final status in _statuses) SetesTab(text: _tabLabel(status))],
           ),
           Expanded(
             child: Padding(
@@ -212,7 +210,7 @@ class _CheckPageState extends State<CheckPage>
                   const SizedBox(height: 16),
                   Expanded(child: _buildListBody(state)),
                   if (state.pageSize != null && state.total != null) ...[
-                    const Divider(height: 1),
+                    const SetesDivider(height: 1),
                     const SizedBox(height: 4),
                     RegisterPagingBar(
                       page: state.page,
@@ -273,13 +271,13 @@ class _CheckPageState extends State<CheckPage>
             check: state.check, event: event, reason: reason)),
       );
 
-  Widget _buildDetailLoading() => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget _buildDetailLoading() => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: () => _bloc.add(const CheckBackToListPressed()),
           ),
-          title: Text(widget.title),
+          title: SetesText(widget.title),
         ),
         body: const SetesCircularProgressIndicator(),
       );

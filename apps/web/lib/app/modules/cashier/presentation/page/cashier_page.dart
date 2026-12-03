@@ -62,7 +62,7 @@ class _CashierPageState extends State<CashierPage> {
   Future<void> _showCloseReport(CashierCloseResult result) => showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => SetesAlertDialog(
           title: SetesText('forms.cashier.closeReportTitle'.tr()),
           content: SizedBox(
             width: 480,
@@ -87,7 +87,7 @@ class _CashierPageState extends State<CashierPage> {
                   if (result.items.isEmpty)
                     SetesText('register.emptyList'.tr()),
                   if (result.transfer != null) ...[
-                    const Divider(height: 24),
+                    const SetesDivider(height: 24),
                     SetesText('forms.cashier.transferDone'.tr()),
                   ],
                 ],
@@ -112,7 +112,7 @@ class _CashierPageState extends State<CashierPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.point_of_sale_outlined,
+            SetesIcon(Icons.point_of_sale_outlined,
                 size: 64, color: theme.colorScheme.secondary),
             const SizedBox(height: 16),
             SetesText('forms.cashier.noCashierOpen'.tr()),
@@ -174,7 +174,7 @@ class _CashierPageState extends State<CashierPage> {
         else
           for (final item in detail.registeredByPaymentType) ...[
             _buildPaymentTypeTile(item),
-            const Divider(height: 1),
+            const SetesDivider(height: 1),
           ],
         const SizedBox(height: 24),
         // D-PV7: retirada e fechamento = ALTERAR
@@ -231,10 +231,10 @@ class _CashierPageState extends State<CashierPage> {
           final panel = state is CashierPanelState
               ? state
               : const CashierPanelState(loading: true);
-          return Scaffold(
-            appBar: AppBar(
+          return SetesScaffold(
+            appBar: SetesAppBar(
               automaticallyImplyLeading: false,
-              title: Text(widget.title),
+              title: SetesText(widget.title),
               actions: const [
                 RegisterConfigButton(moduleKey: 'cashier'),
               ],
@@ -376,7 +376,7 @@ class _WithdrawDialogState extends State<_WithdrawDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.cashier.withdraw'.tr()),
         content: SizedBox(
           width: 420,
@@ -518,7 +518,7 @@ class _CloseDialogState extends State<_CloseDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText('forms.cashier.closeCashier'.tr()),
         content: SizedBox(
           width: 480,
@@ -544,7 +544,7 @@ class _CloseDialogState extends State<_CloseDialog> {
                         validator: (_) => row.validate()?.tr(),
                       ),
                     ),
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
                 const SizedBox(height: 16),
                 SetesLookupField(
                   label: 'forms.cashier.transferAccount'.tr(),

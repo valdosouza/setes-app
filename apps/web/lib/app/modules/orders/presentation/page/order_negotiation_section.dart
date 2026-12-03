@@ -302,7 +302,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
 
   Future<void> _pickDate(TextEditingController controller) async {
     final currentIso = displayDateToIso(controller.text);
-    final picked = await showDatePicker(
+    final picked = await showSetesDatePicker(
       context: context,
       initialDate:
           currentIso == null ? DateTime.now() : DateTime.parse(currentIso),
@@ -596,7 +596,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.history,
+          SetesIcon(Icons.history,
               size: 14, color: theme.colorScheme.onTertiaryContainer),
           const SizedBox(width: 4),
           SetesText(
@@ -748,7 +748,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 16, color: theme.colorScheme.tertiary),
+          SetesIcon(Icons.info_outline, size: 16, color: theme.colorScheme.tertiary),
           const SizedBox(width: 6),
           Flexible(child: SetesText(text, style: theme.textTheme.bodySmall)),
         ],
@@ -759,7 +759,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
   /// Linha SOMENTE LEITURA (preview da via simples ou pedido faturado).
   Widget _buildReadOnlyRow(BuildContext context, OrderNegotiationParcel p) =>
       SetesListTile(
-        leading: CircleAvatar(radius: 14, child: SetesText('${p.parcel}')),
+        leading: SetesAvatar(radius: 14, child: SetesText('${p.parcel}')),
         title: SetesText(
             '${isoDateToDisplay(p.dueDate)} · ${setesMoney(p.amount)}'),
         subtitle: Row(
@@ -778,7 +778,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
   /// calendário), valor e forma por parcela (opcional — vazio herda).
   Widget _buildEditableRow(BuildContext context, int index) {
     final row = _rows[index];
-    final number = CircleAvatar(radius: 14, child: SetesText('${index + 1}'));
+    final number = SetesAvatar(radius: 14, child: SetesText('${index + 1}'));
     final dateField = SetesTextField(
       label: 'forms.order.dueDate'.tr(),
       hint: 'register.dateHint'.tr(),
@@ -814,8 +814,8 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
       onSearch: _busy ? () {} : () => _pickRowPaymentType(row),
       onClear: ownsType && !_busy ? () => _clearRowPaymentType(row) : null,
     );
-    final removeButton = IconButton(
-      icon: const Icon(Icons.delete_outline),
+    final removeButton = SetesIconButton(
+      icon: Icons.delete_outline,
       tooltip: 'forms.order.removeParcel'.tr(),
       onPressed: _busy ? null : () => _removeRow(index),
     );
@@ -998,7 +998,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
         ] else ...[
           for (var i = 0; i < _rows.length; i++) ...[
             _buildEditableRow(context, i),
-            const Divider(height: 1),
+            const SetesDivider(height: 1),
           ],
           const SizedBox(height: 8),
           SetesButton(
@@ -1022,7 +1022,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(context),
-          const Divider(height: 24),
+          const SetesDivider(height: 24),
           _buildGrid(context),
           // D-PV2: gravar a negociação = ALTERAR do pedido (PUT /:id/negotiation)
           if (!_readOnly && CurrentInterface.can('ALTERAR')) ...[

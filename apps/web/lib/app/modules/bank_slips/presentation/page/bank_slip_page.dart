@@ -152,7 +152,7 @@ class _BankSlipPageState extends State<BankSlipPage>
     ];
     final highlight = overdue || slip.hasPendingBankEffects;
     return SetesListTile(
-      leading: CircleAvatar(child: SetesText('${slip.id}')),
+      leading: SetesAvatar(child: SetesText('${slip.id}')),
       title: SetesText(slip.customerName ?? ''),
       subtitle: SetesText(
         cells.join(' · '),
@@ -171,7 +171,7 @@ class _BankSlipPageState extends State<BankSlipPage>
     final todayIso = bankSlipTodayIso();
     return ListView.separated(
       itemCount: state.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) =>
           _buildRow(state.items[index], todayIso),
     );
@@ -182,28 +182,26 @@ class _BankSlipPageState extends State<BankSlipPage>
     final tabIndex = _statuses.indexOf(state.status);
     if (tabIndex >= 0 && _tabs.index != tabIndex) _tabs.index = tabIndex;
 
-    return Scaffold(
-      appBar: AppBar(
+    return SetesScaffold(
+      appBar: SetesAppBar(
         automaticallyImplyLeading: false,
-        title: Text('register.listTitle'.tr(args: [widget.title])),
+        title: SetesText('register.listTitle'.tr(args: [widget.title])),
         actions: [
           // Onda 2: "Atualizar com o banco" — consulta ativa com resumo
           // D-PV40: consultar o banco = CONSULTAR (simétrico ao fisco)
           if (CurrentInterface.can('CONSULTAR'))
-          IconButton(
-            icon: const Icon(Icons.sync),
+          SetesIconButton(
+            icon: Icons.sync,
             tooltip: 'forms.bankSlip.bankSync'.tr(),
             onPressed: () => _bloc.add(const BankSlipBankSyncRequested(announce: true)),
           ),
           if (_searchCriteria.isNotEmpty)
-            IconButton(
+            SetesIconButton(
               tooltip: 'search.title'.tr(),
               onPressed: () => _openAdvancedSearch(state.criteria),
-              icon: Badge(
-                isLabelVisible: !state.criteria.isEmpty,
-                label: SetesText('${state.criteria.values.length}'),
-                child: const Icon(Icons.manage_search),
-              ),
+              icon: Icons.manage_search,
+              badgeLabel: '${state.criteria.values.length}',
+              badgeVisible: !state.criteria.isEmpty,
             ),
           const RegisterConfigButton(moduleKey: 'bank-slips'),
         ],
@@ -212,21 +210,21 @@ class _BankSlipPageState extends State<BankSlipPage>
       // D-PV2: abrir um registro novo = INSERIR na tela atual
       floatingActionButton: !CurrentInterface.can('INSERIR')
           ? null
-          : FloatingActionButton(
+          : SetesFloatingActionButton(
         tooltip: 'forms.bankSlip.issue'.tr(),
         onPressed: _openIssueDialog,
-        child: const Icon(Icons.add),
+        icon: Icons.add,
       ),
       body: Column(
         children: [
           // Abas no CORPO (padrão service_orders/settlements — no bottom
           // da AppBar as cores do tema somem no fundo primário).
-          TabBar(
+          SetesTabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: 'forms.bankSlip.tabOpen'.tr()),
-              Tab(text: 'forms.bankSlip.tabSettled'.tr()),
-              Tab(text: 'forms.bankSlip.tabCancelled'.tr()),
+              SetesTab(text: 'forms.bankSlip.tabOpen'.tr()),
+              SetesTab(text: 'forms.bankSlip.tabSettled'.tr()),
+              SetesTab(text: 'forms.bankSlip.tabCancelled'.tr()),
             ],
           ),
           Expanded(
@@ -264,7 +262,7 @@ class _BankSlipPageState extends State<BankSlipPage>
                   // Barra de paginação compartilhada no rodapé — só com
                   // os metadados da API no estado.
                   if (state.pageSize != null && state.total != null) ...[
-                    const Divider(height: 1),
+                    const SetesDivider(height: 1),
                     const SizedBox(height: 4),
                     RegisterPagingBar(
                       page: state.page,
@@ -317,13 +315,13 @@ class _BankSlipPageState extends State<BankSlipPage>
     }
   }
 
-  Widget _buildDetailLoading() => Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+  Widget _buildDetailLoading() => SetesScaffold(
+        appBar: SetesAppBar(
+          leading: SetesIconButton(
+            icon: Icons.arrow_back_ios_rounded,
             onPressed: () => _bloc.add(const BankSlipBackToListPressed()),
           ),
-          title: Text(widget.title),
+          title: SetesText(widget.title),
         ),
         body: const SetesCircularProgressIndicator(),
       );
