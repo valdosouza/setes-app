@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../bloc/auth_bloc.dart';
 import 'auth_feedback.dart';
@@ -82,7 +83,7 @@ class _LoginFormState extends State<LoginForm> {
           // home — decisão 16). Contrato: o app declara este asset.
           // Logo horizontal 225×70: altura limitada à resolução nativa
           // para não desfocar no upscale
-          Image.asset('assets/images/logo_setes.png', height: 70, fit: BoxFit.contain),
+          const SetesImage.asset('assets/images/logo_setes.png', height: 70, fit: BoxFit.contain),
           const SizedBox(height: 32),
           AuthField(
             label: 'auth.user'.tr(),
@@ -109,12 +110,13 @@ class _LoginFormState extends State<LoginForm> {
                 onChanged: (v) => setState(() => _remember = v),
               ),
               const Spacer(),
-              TextButton(
+              SetesButton(
+                kind: SetesButtonKind.text,
                 onPressed: () => Modular.to.pushNamed('/recovery-password'),
-                child: Text('auth.forgotPassword'.tr(),
-                    style: AuthStyles.input.copyWith(
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.white)),
+                label: 'auth.forgotPassword'.tr(),
+                labelStyle: AuthStyles.input.copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: Colors.white),
               ),
             ],
           ),
@@ -133,7 +135,7 @@ class _LoginFormState extends State<LoginForm> {
             const SizedBox(height: 16),
             // .tr(): defaults do Failure são chaves core.errors.* (chave
             // inexistente devolve a própria string — PT do backend intacto).
-            Text(state.message.tr(),
+            SetesText(state.message.tr(),
                 textAlign: TextAlign.center,
                 style: AuthStyles.label.copyWith(color: Colors.amberAccent)),
           ],
@@ -155,7 +157,7 @@ class _AuthCheckbox extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Checkbox(
+          SetesCheckbox.box(
             value: value,
             onChanged: (v) => onChanged(v ?? false),
             side: const BorderSide(color: Colors.white, width: 2),
@@ -165,7 +167,7 @@ class _AuthCheckbox extends StatelessWidget {
                     ? Colors.white
                     : Colors.transparent),
           ),
-          Text(label, style: AuthStyles.input),
+          SetesText(label, style: AuthStyles.input),
         ],
       );
 }

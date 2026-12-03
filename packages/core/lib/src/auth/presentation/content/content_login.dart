@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../preference/presentation/widget/language_selector.dart';
 import '../bloc/auth_bloc.dart';
@@ -22,7 +23,7 @@ class ContentLogin extends StatelessWidget {
   static const double wideMinWidth = 1100;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => SetesScaffold(
         body: Container(
           decoration: AuthStyles.background(context),
           child: LayoutBuilder(builder: (context, constraints) {

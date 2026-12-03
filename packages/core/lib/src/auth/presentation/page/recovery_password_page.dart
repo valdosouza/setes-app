@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../preference/presentation/widget/language_selector.dart';
 import '../bloc/auth_bloc.dart';
@@ -41,13 +42,13 @@ class _RecoveryPasswordPageState extends State<RecoveryPasswordPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Image.asset('assets/images/logo_setes.png', height: 70, fit: BoxFit.contain),
+          const SetesImage.asset('assets/images/logo_setes.png', height: 70, fit: BoxFit.contain),
           const SizedBox(height: 16),
-          Text('auth.recoveryTitle'.tr(),
+          SetesText('auth.recoveryTitle'.tr(),
               textAlign: TextAlign.center,
               style: AuthStyles.label.copyWith(fontSize: 20)),
           const SizedBox(height: 8),
-          Text('auth.recoveryInfo'.tr(),
+          SetesText('auth.recoveryInfo'.tr(),
               textAlign: TextAlign.center, style: AuthStyles.hint),
           const SizedBox(height: 24),
           AuthField(
@@ -63,17 +64,18 @@ class _RecoveryPasswordPageState extends State<RecoveryPasswordPage> {
             loading: state is AuthLoading,
             onPressed: () => bloc.add(AuthRecoveryRequested(email: _email.text.trim())),
           ),
-          TextButton(
+          SetesButton(
+            kind: SetesButtonKind.text,
             onPressed: () => Modular.to.navigate('/login'),
-            child: Text('auth.backToLogin'.tr(),
-                style: AuthStyles.input.copyWith(
-                    decoration: TextDecoration.underline,
-                    decorationColor: Colors.white)),
+            label: 'auth.backToLogin'.tr(),
+            labelStyle: AuthStyles.input.copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: Colors.white),
           ),
           if (state is AuthError && !isTechnicalFailure(state.failure))
             // .tr(): defaults do Failure são chaves core.errors.* (chave
             // inexistente devolve a própria string — PT do backend intacto).
-            Text(state.message.tr(),
+            SetesText(state.message.tr(),
                 textAlign: TextAlign.center,
                 style: AuthStyles.label.copyWith(color: Colors.amberAccent)),
         ],
@@ -93,7 +95,7 @@ class _RecoveryPasswordPageState extends State<RecoveryPasswordPage> {
           showAuthFailureDialog(context, state.failure);
         }
       },
-      builder: (context, state) => Scaffold(
+      builder: (context, state) => SetesScaffold(
         body: Container(
           decoration: AuthStyles.background(context),
           child: Stack(

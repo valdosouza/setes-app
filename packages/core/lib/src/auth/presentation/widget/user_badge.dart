@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../shared/http/api_client.dart';
 import '../../../shared/storage/local_prefs.dart';
@@ -90,17 +91,17 @@ class _UserBadgeState extends State<UserBadge> {
   /// coluna (largura limitada — o pé do menu lateral) encolhe com reticências.
   Widget _full(String name) => LayoutBuilder(
         builder: (context, constraints) {
-          final text = Text(name, overflow: TextOverflow.ellipsis);
+          final text = SetesText(name, overflow: TextOverflow.ellipsis);
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.account_circle_outlined),
+              const SetesIcon(Icons.account_circle_outlined),
               const SizedBox(width: 6),
               if (constraints.hasBoundedWidth)
                 Flexible(child: text)
               else
                 ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: text),
-              const Icon(Icons.arrow_drop_down),
+              const SetesIcon(Icons.arrow_drop_down),
             ],
           );
         },
@@ -114,49 +115,49 @@ class _UserBadgeState extends State<UserBadge> {
       if (_user?.role.isNotEmpty ?? false) _user!.role,
     ].join(' · ');
 
-    return PopupMenuButton<String>(
+    return SetesPopupMenuButton<String>(
       tooltip: name.isEmpty ? 'home.logout'.tr() : name,
       onSelected: _onSelected,
       itemBuilder: (popupContext) {
         _entries = widget.entriesBuilder?.call(context) ?? const [];
         return [
           if (widget.compact && name.isNotEmpty)
-            PopupMenuItem<String>(
+            SetesPopupMenuItem<String>(
               enabled: false,
-              child: Text(name, style: Theme.of(popupContext).textTheme.titleSmall),
+              child: SetesText(name, style: Theme.of(popupContext).textTheme.titleSmall),
             ),
           if (subtitle.isNotEmpty)
-            PopupMenuItem<String>(
+            SetesPopupMenuItem<String>(
               enabled: false,
-              child: Text(subtitle, style: Theme.of(popupContext).textTheme.bodySmall),
+              child: SetesText(subtitle, style: Theme.of(popupContext).textTheme.bodySmall),
             ),
-          if (_entries.isNotEmpty) const PopupMenuDivider(),
+          if (_entries.isNotEmpty) const SetesPopupMenuDivider(),
           for (final (index, entry) in _entries.indexed)
             if (entry.checked != null)
-              CheckedPopupMenuItem<String>(
+              SetesCheckedPopupMenuItem<String>(
                 value: 'entry:$index',
                 checked: entry.checked!,
-                child: Text(entry.label),
+                child: SetesText(entry.label),
               )
             else
-              PopupMenuItem<String>(
+              SetesPopupMenuItem<String>(
                 value: 'entry:$index',
                 child: Row(
                   children: [
-                    Icon(entry.icon, size: 18),
+                    SetesIcon(entry.icon, size: 18),
                     const SizedBox(width: 8),
-                    Text(entry.label),
+                    SetesText(entry.label),
                   ],
                 ),
               ),
-          if (_entries.isNotEmpty) const PopupMenuDivider(),
-          PopupMenuItem<String>(
+          if (_entries.isNotEmpty) const SetesPopupMenuDivider(),
+          SetesPopupMenuItem<String>(
             value: 'logout',
             child: Row(
               children: [
-                const Icon(Icons.logout, size: 18),
+                const SetesIcon(Icons.logout, size: 18),
                 const SizedBox(width: 8),
-                Text('home.logout'.tr()),
+                SetesText('home.logout'.tr()),
               ],
             ),
           ),
@@ -167,7 +168,7 @@ class _UserBadgeState extends State<UserBadge> {
         child: widget.compact
             ? const Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [Icon(Icons.account_circle_outlined), Icon(Icons.arrow_drop_down)],
+                children: [SetesIcon(Icons.account_circle_outlined), SetesIcon(Icons.arrow_drop_down)],
               )
             : _full(name),
       ),

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../domain/usecase/save_preference_usecase.dart';
 
@@ -40,16 +41,16 @@ class LanguageSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = context.locale;
-    return PopupMenuButton<Locale>(
+    return SetesPopupMenuButton<Locale>(
       tooltip: labelOf(current),
-      icon: const Icon(Icons.language_outlined),
+      icon: Icons.language_outlined,
       onSelected: (locale) => change(context, locale, persist: persist, saveUsecase: saveUsecase),
       itemBuilder: (context) => [
         for (final locale in context.supportedLocales)
-          CheckedPopupMenuItem<Locale>(
+          SetesCheckedPopupMenuItem<Locale>(
             value: locale,
             checked: locale.languageCode == current.languageCode,
-            child: Text(labelOf(locale)),
+            child: SetesText(labelOf(locale)),
           ),
       ],
     );

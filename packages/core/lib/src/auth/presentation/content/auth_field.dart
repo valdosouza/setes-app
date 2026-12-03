@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import 'auth_styles.dart';
 
@@ -40,32 +41,30 @@ class _AuthFieldState extends State<AuthField> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(widget.label, style: AuthStyles.label),
+          SetesText(widget.label, style: AuthStyles.label),
           const SizedBox(height: 10),
           Container(
             alignment: Alignment.centerLeft,
             decoration: AuthStyles.field(context),
-            child: TextFormField(
+            child: SetesTextField.custom(
               controller: widget.controller,
               focusNode: widget.focusNode,
               obscureText: widget.obscure && !_visible,
               keyboardType: widget.keyboardType,
-              onFieldSubmitted: widget.onSubmitted,
+              onSubmitted: widget.onSubmitted,
               style: AuthStyles.input,
               decoration: InputDecoration(
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 prefixIcon: widget.icon != null
-                    ? Icon(widget.icon, color: Colors.white)
+                    ? SetesIcon(widget.icon, color: Colors.white)
                     : null,
                 hintText: widget.hint,
                 hintStyle: AuthStyles.hint,
                 suffixIcon: widget.obscure
-                    ? IconButton(
-                        icon: Icon(
-                          _visible ? Icons.visibility : Icons.visibility_off,
-                          color: Colors.white,
-                        ),
+                    ? SetesIconButton(
+                        icon: _visible ? Icons.visibility : Icons.visibility_off,
+                        iconColor: Colors.white,
                         onPressed: () => setState(() => _visible = !_visible),
                       )
                     : null,
@@ -93,19 +92,16 @@ class AuthPrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
         height: 52,
-        child: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF3E9B4F), // SetesColors.green
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-            textStyle: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2),
-          ),
-          onPressed: loading ? null : onPressed,
-          child: loading
-              ? const SizedBox(
-                  height: 22, width: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : Text(label.toUpperCase()),
+        child: SetesButton(
+          label: label.toUpperCase(),
+          onPressed: onPressed,
+          loading: loading,
+          backgroundColor: const Color(0xFF3E9B4F), // SetesColors.green
+          foregroundColor: Colors.white,
+          borderRadius: 26,
+          textStyle: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2),
+          loadingColor: Colors.white,
+          loadingSize: 22,
         ),
       );
 }

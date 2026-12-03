@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../cubit/theme_cubit.dart';
 
@@ -33,7 +34,7 @@ class InstitutionLogo extends StatelessWidget {
           final logo = state.logoBase64;
           if (logo != null && logo.contains(',')) {
             try {
-              return Image.memory(
+              return SetesImage.memory(
                 base64Decode(logo.split(',').last),
                 height: height,
                 fit: BoxFit.contain,
@@ -41,7 +42,7 @@ class InstitutionLogo extends StatelessWidget {
               );
             } catch (_) {/* base64 inválido → fallback */}
           }
-          return Image.asset(fallbackAssetPath, height: height, fit: BoxFit.contain);
+          return SetesImage.asset(fallbackAssetPath, height: height, fit: BoxFit.contain);
         },
       );
 }

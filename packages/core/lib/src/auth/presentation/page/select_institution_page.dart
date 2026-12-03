@@ -85,10 +85,10 @@ class _SelectInstitutionPageState extends State<SelectInstitutionPage> {
                         return SetesListTile(
                           title: SetesText(option.name),
                           subtitle: option.profile != null ? SetesText(option.profile!) : null,
-                          leading: const Icon(Icons.business_outlined),
+                          leading: const SetesIcon(Icons.business_outlined),
                           selected: _selectedId == option.institutionId,
                           trailing: _selectedId == option.institutionId
-                              ? const Icon(Icons.check_circle_outline)
+                              ? const SetesIcon(Icons.check_circle_outline)
                               : null,
                           onTap: () => setState(() => _selectedId = option.institutionId),
                         );
