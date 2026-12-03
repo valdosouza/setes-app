@@ -204,7 +204,9 @@ class BankSlipDetailView extends StatelessWidget {
       'forms.bankSlip.valueRow'.tr(args: [setesMoney(row.value)]),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${row.parcel}')),
+      leading: SetesRowCode('${row.parcel}',
+          widest: SetesRowCode.widestOf(
+              slip.titleRows.map((other) => '${other.parcel}'))),
       title: SetesText(row.entityName ?? ''),
       subtitle: SetesText(cells.join(' · ')),
     );
@@ -364,7 +366,9 @@ class BankSlipDetailView extends StatelessWidget {
       if (e.message != null && e.message!.isNotEmpty) e.message!,
     ].where((c) => c.isNotEmpty);
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${e.event}')),
+      leading: SetesRowCode('${e.event}',
+          widest: SetesRowCode.widestOf(
+              slip.registrationEvents.map((other) => '${other.event}'))),
       title: SetesText(bankSlipRegistrationKindLabel(e.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );
@@ -388,7 +392,9 @@ class BankSlipDetailView extends StatelessWidget {
         'forms.bankSlip.noteRow'.tr(args: [event.note!]),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${event.event}')),
+      leading: SetesRowCode('${event.event}',
+          widest: SetesRowCode.widestOf(
+              slip.events.map((other) => '${other.event}'))),
       title: SetesText(bankSlipEventKindLabel(event.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );

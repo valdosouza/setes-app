@@ -15,7 +15,9 @@ import 'register_paging_bar.dart';
 /// (skill criar-formulario-cadastro.md, item 5) — AppBar no mesmo estilo do
 /// formulário (sem leading), filtro logo abaixo com sufixo Icons.search,
 /// novo registro via FloatingActionButton (Icons.add), ListView.separated
-/// com CircleAvatar (código) e clique na linha inteira abre a edição.
+/// com o código em [SetesRowCode] (texto alinhado à direita, na largura do
+/// maior código da página — `SETES-APP#2`, nunca no círculo) e clique na
+/// linha inteira abre a edição.
 ///
 /// ARQUITETURA_MODULOS.md: apresentação PURA, controlada pelo bloc do
 /// módulo — recebe [items]/[loading] prontos e apenas notifica intenções
@@ -82,8 +84,10 @@ class RegisterSearchPage<T> extends StatefulWidget {
   final void Function(String filter) onFilterChanged;
   final void Function(T item) onView;
 
-  /// Texto do CircleAvatar do item (padrão do widget_customer_list:
-  /// o código/id do registro). null = sem avatar.
+  /// O código do item na frente da linha (o código/id do registro), mostrado
+  /// em [SetesRowCode] — texto alinhado, na largura do maior código da
+  /// página (`SETES-APP#2`). O nome ficou o de antes para não mexer nas
+  /// telas que já o passam. null = linha sem código.
   final String Function(T item)? avatarBuilder;
 
   /// Privilégio 'view' do usuário (decisão 21).
@@ -179,6 +183,9 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
     if (widget.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
+    final code = widget.avatarBuilder;
+    final widest =
+        code == null ? null : SetesRowCode.widestOf(widget.items.map(code));
     return ListView.separated(
       itemCount: widget.items.length,
       separatorBuilder: (_, __) => const SetesDivider(height: 1),
@@ -186,9 +193,8 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
         final item = widget.items[index];
         final cells = widget.rowBuilder(item);
         return SetesListTile(
-          leading: widget.avatarBuilder != null
-              ? SetesAvatar(child: SetesText(widget.avatarBuilder!(item)))
-              : null,
+          leading:
+              code != null ? SetesRowCode(code(item), widest: widest) : null,
           title: SetesText(cells.isNotEmpty ? cells.first : ''),
           subtitle:
               cells.length > 1 ? SetesText(cells.skip(1).join(' · ')) : null,

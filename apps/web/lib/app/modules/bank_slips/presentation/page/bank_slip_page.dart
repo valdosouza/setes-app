@@ -132,7 +132,8 @@ class _BankSlipPageState extends State<BankSlipPage>
     if (values != null) _applyCriteria(values);
   }
 
-  Widget _buildRow(BankSlipListRow slip, String todayIso) {
+  /// [widest] = o maior código da página, para a coluna do [SetesRowCode].
+  Widget _buildRow(BankSlipListRow slip, String todayIso, String widest) {
     final theme = Theme.of(context);
     final overdue = slip.isOpen &&
         slip.dtExpiration != null &&
@@ -152,7 +153,7 @@ class _BankSlipPageState extends State<BankSlipPage>
     ];
     final highlight = overdue || slip.hasPendingBankEffects;
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${slip.id}')),
+      leading: SetesRowCode('${slip.id}', widest: widest),
       title: SetesText(slip.customerName ?? ''),
       subtitle: SetesText(
         cells.join(' · '),
@@ -169,11 +170,13 @@ class _BankSlipPageState extends State<BankSlipPage>
       return Center(child: SetesText('register.emptyList'.tr()));
     }
     final todayIso = bankSlipTodayIso();
+    final widest =
+        SetesRowCode.widestOf(state.items.map((slip) => '${slip.id}'));
     return ListView.separated(
       itemCount: state.items.length,
       separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) =>
-          _buildRow(state.items[index], todayIso),
+          _buildRow(state.items[index], todayIso, widest),
     );
   }
 

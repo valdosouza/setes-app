@@ -80,6 +80,37 @@ void main() {
     );
   });
 
+  // setes-app:BASE.E7.P2 (SETES-APP#2 e #3): os lugares que mostravam o código,
+  // o número, a parcela ou a posição da linha num círculo passam a mostrá-lo no
+  // SetesRowCode — texto alinhado, na largura do maior código da lista.
+  test('o código na frente da linha sai no SetesRowCode nos 20 lugares (SETES-APP#2)', () {
+    const esperado = <String, int>{
+      'lib/app/shared/register/register_search_page.dart': 1,
+      'lib/app/modules/orders/presentation/page/order_page.dart': 1,
+      'lib/app/modules/orders/presentation/page/order_negotiation_section.dart': 2,
+      'lib/app/modules/order_returns/presentation/page/order_return_page.dart': 1,
+      'lib/app/modules/service_orders/presentation/page/service_order_page.dart': 2,
+      'lib/app/modules/service_orders/presentation/widget/service_order_fiscal_section.dart': 1,
+      'lib/app/modules/bank_slips/presentation/page/bank_slip_page.dart': 1,
+      'lib/app/modules/bank_slips/presentation/page/bank_slip_detail_view.dart': 3,
+      'lib/app/modules/checks/presentation/page/check_page.dart': 1,
+      'lib/app/modules/checks/presentation/page/check_detail_view.dart': 1,
+      'lib/app/modules/contracts/presentation/page/contract_page.dart': 1,
+      'lib/app/modules/customers/presentation/widget/customer_partnership_tab.dart': 1,
+      'lib/app/modules/institutions/presentation/widget/institution_users_tab.dart': 1,
+      'lib/app/modules/merchandise/presentation/page/merchandise_page.dart': 1,
+      'lib/app/modules/modules/presentation/widget/module_interfaces_section.dart': 1,
+      'lib/app/modules/services/presentation/page/service_page.dart': 1,
+    };
+    final chamada = RegExp(r'SetesRowCode\(');
+    final achado = {
+      for (final caminho in esperado.keys)
+        caminho: chamada.allMatches(File(caminho).readAsStringSync()).length,
+    };
+    expect(achado, esperado);
+    expect(achado.values.fold<int>(0, (soma, n) => soma + n), 20);
+  });
+
   group('o detector', () {
     test('acusa o widget cru, o genérico e o construtor nomeado', () {
       expect(usosDiretos('final a = Icon(Icons.add);'), ['1: Icon(']);

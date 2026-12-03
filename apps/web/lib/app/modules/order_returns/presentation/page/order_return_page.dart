@@ -194,6 +194,8 @@ class _OrderReturnPageState extends State<OrderReturnPage>
     if (state.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
+    final widest = SetesRowCode.widestOf(state.items
+        .map((orderReturn) => '${orderReturn.number ?? orderReturn.id}'));
     return ListView.separated(
       itemCount: state.items.length,
       separatorBuilder: (_, __) => const SetesDivider(height: 1),
@@ -211,8 +213,8 @@ class _OrderReturnPageState extends State<OrderReturnPage>
               : 'forms.orderReturn.tabInvoicedSingular'.tr(),
         ].where((cell) => cell.isNotEmpty);
         return SetesListTile(
-          leading: SetesAvatar(
-              child: SetesText('${orderReturn.number ?? orderReturn.id}')),
+          leading: SetesRowCode('${orderReturn.number ?? orderReturn.id}',
+              widest: widest),
           title: SetesText(orderReturn.customerName ?? ''),
           subtitle: SetesText(cells.join(' · ')),
           onTap: () => _bloc.add(OrderReturnViewRequested(orderReturn.id)),

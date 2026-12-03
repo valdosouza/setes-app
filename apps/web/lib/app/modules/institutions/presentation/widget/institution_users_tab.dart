@@ -130,7 +130,9 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
               itemBuilder: (context, index) {
                 final user = _users[index];
                 return SetesListTile(
-                  leading: SetesAvatar(child: SetesText('${user.id}')),
+                  leading: SetesRowCode('${user.id}',
+                      widest: SetesRowCode.widestOf(
+                          _users.map((other) => '${other.id}'))),
                   title: SetesText(user.name ?? ''),
                   subtitle: SetesText([
                     user.email ?? '',

@@ -756,10 +756,16 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
     );
   }
 
+  /// O nº de parcela mais comprido da lista: todas as linhas reservam a
+  /// largura dele no [SetesRowCode] (`SETES-APP#3`).
+  static String _widestParcel(Iterable<OrderNegotiationParcel> parcels) =>
+      SetesRowCode.widestOf(parcels.map((p) => '${p.parcel}'));
+
   /// Linha SOMENTE LEITURA (preview da via simples ou pedido faturado).
-  Widget _buildReadOnlyRow(BuildContext context, OrderNegotiationParcel p) =>
+  Widget _buildReadOnlyRow(
+          BuildContext context, OrderNegotiationParcel p, String widest) =>
       SetesListTile(
-        leading: SetesAvatar(radius: 14, child: SetesText('${p.parcel}')),
+        leading: SetesRowCode('${p.parcel}', widest: widest),
         title: SetesText(
             '${isoDateToDisplay(p.dueDate)} · ${setesMoney(p.amount)}'),
         subtitle: Row(
@@ -778,7 +784,8 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
   /// calendário), valor e forma por parcela (opcional — vazio herda).
   Widget _buildEditableRow(BuildContext context, int index) {
     final row = _rows[index];
-    final number = SetesAvatar(radius: 14, child: SetesText('${index + 1}'));
+    // Posição da linha (`SETES-APP#3`): a coluna tem a largura da última.
+    final number = SetesRowCode('${index + 1}', widest: '${_rows.length}');
     final dateField = SetesTextField(
       label: 'forms.order.dueDate'.tr(),
       hint: 'register.dateHint'.tr(),
@@ -932,6 +939,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
     // Faturado: grade elaborada se houver, senão a gerada — só leitura.
     if (_readOnly) {
       final parcels = negotiation.effectiveParcels;
+      final widest = _widestParcel(parcels);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -947,7 +955,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
               child: SetesText('forms.order.noParcels'.tr()),
             )
           else
-            for (final p in parcels) _buildReadOnlyRow(context, p),
+            for (final p in parcels) _buildReadOnlyRow(context, p, widest),
         ],
       );
     }
@@ -957,6 +965,7 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
             ? 'forms.order.modeElaborated'.tr()
             : 'forms.order.modeEditing'.tr())
         : 'forms.order.modeSimple'.tr();
+    final previewWidest = _widestParcel(negotiation.preview);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -993,7 +1002,8 @@ class OrderNegotiationSectionState extends State<OrderNegotiationSection> {
           else ...[
             SetesText('forms.order.previewHint'.tr(),
                 style: theme.textTheme.bodySmall),
-            for (final p in negotiation.preview) _buildReadOnlyRow(context, p),
+            for (final p in negotiation.preview)
+              _buildReadOnlyRow(context, p, previewWidest),
           ],
         ] else ...[
           for (var i = 0; i < _rows.length; i++) ...[

@@ -110,7 +110,8 @@ class ModuleInterfacesSection extends StatelessWidget {
             else
               for (final (index, id) in interfaceIds.indexed)
                 SetesListTile(
-                  leading: SetesAvatar(child: SetesText('${index + 1}')),
+                  leading: SetesRowCode('${index + 1}',
+                      widest: '${interfaceIds.length}'),
                   title: SetesText(_labelOf(id)),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

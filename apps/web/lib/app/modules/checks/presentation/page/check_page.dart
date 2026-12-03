@@ -117,7 +117,8 @@ class _CheckPageState extends State<CheckPage>
     if (values != null) _applyCriteria(values);
   }
 
-  Widget _buildRow(CheckListRow check) {
+  /// [widest] = o maior código da página, para a coluna do [SetesRowCode].
+  Widget _buildRow(CheckListRow check, String widest) {
     final cells = [
       'forms.checks.numberRow'.tr(args: [check.number]),
       'forms.checks.issuerRow'.tr(args: [check.issuer]),
@@ -125,7 +126,7 @@ class _CheckPageState extends State<CheckPage>
       'forms.checks.dtCheckRow'.tr(args: [isoDateToDisplay(check.dtCheck)]),
     ];
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${check.id}')),
+      leading: SetesRowCode('${check.id}', widest: widest),
       title: SetesText(check.entityName ?? ''),
       subtitle: SetesText(cells.join(' · ')),
       onTap: () => _bloc.add(CheckViewRequested(check.id)),
@@ -137,10 +138,12 @@ class _CheckPageState extends State<CheckPage>
     if (state.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
+    final widest =
+        SetesRowCode.widestOf(state.items.map((check) => '${check.id}'));
     return ListView.separated(
       itemCount: state.items.length,
       separatorBuilder: (_, __) => const SetesDivider(height: 1),
-      itemBuilder: (context, index) => _buildRow(state.items[index]),
+      itemBuilder: (context, index) => _buildRow(state.items[index], widest),
     );
   }
 

@@ -466,8 +466,9 @@ class _ContractFormViewState extends State<_ContractFormView> {
               ...[
                 for (final item in _items) ...[
                   SetesListTile(
-                    leading: SetesAvatar(
-                        child: SetesText('${item.productId}')),
+                    leading: SetesRowCode('${item.productId}',
+                        widest: SetesRowCode.widestOf(
+                            _items.map((other) => '${other.productId}'))),
                     title: SetesText(item.productDescription ?? ''),
                     subtitle: SetesText(setesMoney(item.value)),
                     trailing: Row(

@@ -828,7 +828,9 @@ class _ServiceFormViewState extends State<_ServiceFormView>
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SetesAvatar(child: SetesText('${row.priceListId}')),
+              SetesRowCode('${row.priceListId}',
+                  widest: SetesRowCode.widestOf(
+                      _priceRows.map((other) => '${other.priceListId}'))),
               const SizedBox(width: 12),
               Expanded(
                 child: SetesText(row.priceListDescription ?? ''),

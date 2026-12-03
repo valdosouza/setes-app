@@ -173,7 +173,9 @@ class CheckDetailView extends StatelessWidget {
         'forms.checks.noteRow'.tr(args: [event.note!]),
     ].where((cell) => cell.isNotEmpty);
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${event.event}')),
+      leading: SetesRowCode('${event.event}',
+          widest: SetesRowCode.widestOf(
+              check.events.map((other) => '${other.event}'))),
       title: SetesText(checkEventKindLabel(event.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );

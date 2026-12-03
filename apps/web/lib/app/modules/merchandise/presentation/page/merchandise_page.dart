@@ -950,7 +950,9 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
           final last = i == _priceRows.length - 1;
           return Row(
             children: [
-              SetesAvatar(child: SetesText('${row.priceListId}')),
+              SetesRowCode('${row.priceListId}',
+                  widest: SetesRowCode.widestOf(
+                      _priceRows.map((other) => '${other.priceListId}'))),
               const SizedBox(width: 12),
               Expanded(child: SetesText(row.priceListDescription ?? '')),
               const SizedBox(width: 12),

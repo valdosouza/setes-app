@@ -138,7 +138,9 @@ class _CustomerPartnershipTabState extends State<CustomerPartnershipTab> {
 
   Widget _buildPartnerTile(CustomerPartnershipPartner partner) =>
       SetesListTile(
-        leading: SetesAvatar(child: SetesText('${partner.collaboratorId}')),
+        leading: SetesRowCode('${partner.collaboratorId}',
+            widest: SetesRowCode.widestOf(
+                _partners.map((other) => '${other.collaboratorId}'))),
         title: SetesText(partner.collaboratorName ?? ''),
         subtitle: SetesText([
           'forms.partnership.rateRow'

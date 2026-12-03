@@ -333,7 +333,10 @@ class ServiceOrderFiscalSection extends StatelessWidget {
           SetesText.title('forms.serviceOrder.fiscalEvents'.tr()),
           const SizedBox(height: 8),
           for (final e in view.events) ...[
-            _buildFiscalEventTile(e),
+            _buildFiscalEventTile(
+                e,
+                SetesRowCode.widestOf(
+                    view.events.map((other) => '${other.event}'))),
             const SetesDivider(height: 1),
           ],
         ],
@@ -342,8 +345,8 @@ class ServiceOrderFiscalSection extends StatelessWidget {
   }
 
   /// Linha do tempo "Voz do fisco": nº, kind (RÓTULO), tentativa, origem P/Q,
-  /// código do fisco e mensagem.
-  Widget _buildFiscalEventTile(ServiceOrderFiscalEvent e) {
+  /// código do fisco e mensagem. [widest] = o maior nº de evento da lista.
+  Widget _buildFiscalEventTile(ServiceOrderFiscalEvent e, String widest) {
     final cells = [
       'forms.serviceOrder.fiscalAttemptShort'.tr(args: ['${e.attempt}']),
       if (e.dh != null) fiscalDateTimeToDisplay(e.dh),
@@ -353,7 +356,7 @@ class ServiceOrderFiscalSection extends StatelessWidget {
       if (e.message != null && e.message!.isNotEmpty) e.message!,
     ].where((c) => c.isNotEmpty);
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${e.event}')),
+      leading: SetesRowCode('${e.event}', widest: widest),
       title: SetesText(fiscalKindLabel(e.kind)),
       subtitle: SetesText(cells.join(' · ')),
     );

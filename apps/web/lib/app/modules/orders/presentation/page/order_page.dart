@@ -249,6 +249,8 @@ class _OrderPageState extends State<OrderPage>
     if (state.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
+    final widest = SetesRowCode.widestOf(
+        state.items.map((order) => '${order.number ?? order.id}'));
     return ListView.separated(
       itemCount: state.items.length,
       separatorBuilder: (_, __) => const SetesDivider(height: 1),
@@ -264,8 +266,7 @@ class _OrderPageState extends State<OrderPage>
           if (invoice != null) invoice.key.tr(args: invoice.args),
         ].where((cell) => cell.isNotEmpty);
         return SetesListTile(
-          leading:
-              SetesAvatar(child: SetesText('${order.number ?? order.id}')),
+          leading: SetesRowCode('${order.number ?? order.id}', widest: widest),
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -548,6 +548,8 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
     if (state.items.isEmpty) {
       return Center(child: SetesText('register.emptyList'.tr()));
     }
+    final widest = SetesRowCode.widestOf(
+        state.items.map((order) => '${order.number ?? order.id}'));
     return ListView.separated(
       itemCount: state.items.length,
       separatorBuilder: (_, __) => const SetesDivider(height: 1),
@@ -572,7 +574,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
                   value: _selected.contains(order.id),
                   onChanged: (_) => _toggleSelection(order.id),
                 ),
-              SetesAvatar(child: SetesText('${order.number ?? order.id}')),
+              SetesRowCode('${order.number ?? order.id}', widest: widest),
             ],
           ),
           title: SetesText(order.customerName ?? ''),
@@ -1132,8 +1134,11 @@ class _ServiceOrderDetailView extends StatelessWidget {
             setesMoney(item.unitValue),
             setesMoney(item.total),
           ]);
+    // A coluna do código tem a largura do maior código entre os itens da OS.
+    final widest = SetesRowCode.widestOf(
+        order.items.map((other) => '${other.productId}'));
     return SetesListTile(
-      leading: SetesAvatar(child: SetesText('${item.productId}')),
+      leading: SetesRowCode('${item.productId}', widest: widest),
       title: SetesText(item.productDescription ?? ''),
       subtitle: SetesText(subtitle),
       trailing: order.isOpen
