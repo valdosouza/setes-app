@@ -1,6 +1,6 @@
 # setes_widgets — o design system do setes-app
 
-Todo o desenho das telas do Gestão 2027 passa por este pacote: são 35 componentes `Setes*` sobre o Material 3, que recebem o tema único de `packages/core` (`SetesTheme`). A tela monta o que precisa com eles e nunca chama um widget visual do Flutter direto. Assim, todas as telas ficam iguais, e trocar o desenho de um componente muda todas de uma vez.
+Todo o desenho das telas do Gestão 2027 passa por este pacote: são 36 componentes `Setes*` sobre o Material 3, que recebem o tema único de `packages/core` (`SetesTheme`). A tela monta o que precisa com eles e nunca chama um widget visual do Flutter direto. Assim, todas as telas ficam iguais, e trocar o desenho de um componente muda todas de uma vez.
 
 ## A regra (decisão 11)
 
@@ -10,6 +10,7 @@ Todo o desenho das telas do Gestão 2027 passa por este pacote: são 35 componen
 4. **O pacote não conhece o negócio.** Não importa `easy_localization` e não chama API. A tela entrega os textos já traduzidos e os callbacks prontos.
 5. **Layout e estrutura não entram na regra.** `Row`, `Column`, `Padding`, `SizedBox`, `Expanded`, `Wrap`, `ListView`, `Form`, `InkWell` e as animações são usados direto. A regra vale para o que aparece na tela.
 6. **A tela não define cor, fonte nem medida própria.** Tudo vem do tema: `Theme.of(context)` e a extensão `SetesTokens`. Os parâmetros de estilo dos `Setes*` (`backgroundColor`, `borderRadius`, `labelStyle` e outros) servem só aos casos já desenhados, como o botão ENTRAR verde das telas de acesso.
+7. **Código e número nunca vão no círculo** (`SETES-APP#2` e `#3`). O código do registro, o número de documento, o número de evento, a parcela e a posição da linha vão no `SetesRowCode`: texto alinhado à direita, numa coluna com a largura do maior código da lista. O círculo (`SetesAvatar.initial`) é só para a inicial de um tipo, como o "R" do endereço residencial. O mesmo teste da regra 2 acusa o círculo usado fora disso.
 
 ## Catálogo
 
@@ -58,8 +59,9 @@ Cada componente tem seu arquivo em `lib/src/setes_<nome>.dart` e é exportado po
 | Componente | Para quê | Por baixo |
 |---|---|---|
 | `SetesListTile` | Linha de lista. | `ListTile` |
+| `SetesRowCode` | O código na frente da linha (também número de documento, evento, parcela ou posição): texto alinhado à direita, numa linha só, na largura do maior código da lista. A tela passa o código e o mais comprido da lista (`widest`, tirado com `SetesRowCode.widestOf`). | `Text` numa largura fixa |
 | `SetesTreeView` | Árvore dos cadastros recursivos, com o "+" para criar um filho. | `ListView` de linhas |
-| `SetesAvatar` | Círculo com número ou inicial na frente da linha. | `CircleAvatar` |
+| `SetesAvatar` | Círculo com a inicial de um tipo na frente da linha (`SetesAvatar.initial`). Nunca leva código nem número. | `CircleAvatar` |
 | `SetesChip` | Selo de texto, com remover opcional. | `Chip`, `InputChip` |
 | `SetesBadge` | Contagem sobre um ícone. | `Badge` |
 
