@@ -80,8 +80,7 @@ class AddressListTab extends StatelessWidget {
             if (a.main) 'forms.address.main'.tr(),
           ].join(' · ');
           return SetesListTile(
-            leading: SetesAvatar(
-                child: SetesText(a.kind.isNotEmpty ? a.kind[0] : '?')),
+            leading: SetesAvatar.initial(a.kind),
             title: SetesText(a.kind),
             subtitle: SetesText(place),
             trailing: SetesIconButton(

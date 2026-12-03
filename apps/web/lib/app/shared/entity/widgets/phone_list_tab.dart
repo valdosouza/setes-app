@@ -52,8 +52,7 @@ class PhoneListTab extends StatelessWidget {
             if ((p.contact ?? '').isNotEmpty) p.contact!,
           ].join(' · ');
           return SetesListTile(
-            leading: SetesAvatar(
-                child: SetesText(p.kind.isNotEmpty ? p.kind[0] : '?')),
+            leading: SetesAvatar.initial(p.kind),
             title: SetesText(p.kind),
             subtitle: details.isEmpty ? null : SetesText(details),
             trailing: SetesIconButton(

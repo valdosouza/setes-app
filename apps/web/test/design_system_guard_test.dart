@@ -45,6 +45,23 @@ final _chamada = RegExp(
       r')\b)[a-z]\w*)?\(',
 );
 
+/// As pastas que a guarda lê: o app web e o core.
+const _pastas = ['lib', '../../packages/core/lib'];
+
+/// As fontes Dart das [_pastas]: caminho com `/` → conteúdo.
+Map<String, String> _fontes() {
+  final fontes = <String, String>{};
+  for (final caminho in _pastas) {
+    final pasta = Directory(caminho);
+    expect(pasta.existsSync(), isTrue, reason: 'pasta não achada: ${pasta.path}');
+    for (final arquivo in pasta.listSync(recursive: true).whereType<File>()) {
+      if (!arquivo.path.endsWith('.dart')) continue;
+      fontes[arquivo.path.replaceAll(r'\', '/')] = arquivo.readAsStringSync();
+    }
+  }
+  return fontes;
+}
+
 /// Os usos diretos numa fonte: `linha: Widget(`.
 List<String> usosDiretos(String fonte) {
   final achados = <String>[];
@@ -59,24 +76,74 @@ List<String> usosDiretos(String fonte) {
   return achados;
 }
 
+// setes-app:BASE.E7.P2 (SETES-APP#2 e #3): o círculo (SetesAvatar) é só para a
+// inicial de um tipo. Código, número de documento, número de evento, parcela e
+// posição da linha vão no SetesRowCode.
+final _circuloSemNome = RegExp(r'(?<![\w.$])SetesAvatar\s*\(');
+final _circuloInicial = RegExp(r'(?<![\w.$])SetesAvatar\.initial\s*\(');
+final _codigoOuNumero =
+    RegExp(r'\b(?:id|number|code|event|parcel|index|\w+(?:Id|Number|Code))\b');
+
+/// O argumento da chamada: de [depois] (logo após o `(`) até o `)` que fecha.
+String _ateFechar(String fonte, int depois) {
+  var nivel = 1;
+  for (var i = depois; i < fonte.length; i++) {
+    if (fonte[i] == '(') nivel++;
+    if (fonte[i] == ')' && --nivel == 0) return fonte.substring(depois, i);
+  }
+  return fonte.substring(depois);
+}
+
+/// Os usos do círculo fora da regra numa fonte: `linha: SetesAvatar(` (sem
+/// construtor nomeado) e `linha: SetesAvatar.initial(` cujo argumento tem
+/// interpolação ou cara de código ou número. Lê o arquivo inteiro: a chamada
+/// pode estar quebrada em duas linhas.
+List<String> usosDoCirculo(String fonte) {
+  int linhaDe(int pos) => '\n'.allMatches(fonte.substring(0, pos)).length + 1;
+  bool emComentario(int pos) {
+    final antes = fonte.substring(fonte.lastIndexOf('\n', pos) + 1, pos).trimLeft();
+    return antes.startsWith('//') || antes.startsWith('*');
+  }
+
+  final achados = <(int, String)>[];
+  for (final m in _circuloSemNome.allMatches(fonte)) {
+    if (!emComentario(m.start)) achados.add((linhaDe(m.start), 'SetesAvatar('));
+  }
+  for (final m in _circuloInicial.allMatches(fonte)) {
+    if (emComentario(m.start)) continue;
+    final argumento = _ateFechar(fonte, m.end);
+    if (argumento.contains(r'$') || _codigoOuNumero.hasMatch(argumento)) {
+      achados.add((linhaDe(m.start), 'SetesAvatar.initial('));
+    }
+  }
+  achados.sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (linha, uso) in achados) '$linha: $uso'];
+}
+
 void main() {
   test('nenhuma tela usa widget visual do Flutter direto (decisão 11)', () {
-    final pastas = [Directory('lib'), Directory('../../packages/core/lib')];
-    final achados = <String>[];
-    for (final pasta in pastas) {
-      expect(pasta.existsSync(), isTrue, reason: 'pasta não achada: ${pasta.path}');
-      for (final arquivo in pasta.listSync(recursive: true).whereType<File>()) {
-        if (!arquivo.path.endsWith('.dart')) continue;
-        for (final uso in usosDiretos(arquivo.readAsStringSync())) {
-          achados.add('${arquivo.path.replaceAll(r'\', '/')}:$uso');
-        }
-      }
-    }
+    final achados = <String>[
+      for (final MapEntry(key: caminho, value: fonte) in _fontes().entries)
+        for (final uso in usosDiretos(fonte)) '$caminho:$uso',
+    ];
     expect(
       achados,
       isEmpty,
       reason: 'Use o Setes* de packages/setes_widgets (decisão 11):\n'
           '${achados.join('\n')}',
+    );
+  });
+
+  test('o círculo é só para a inicial de um tipo (SETES-APP#2 e #3)', () {
+    final achados = <String>[
+      for (final MapEntry(key: caminho, value: fonte) in _fontes().entries)
+        for (final uso in usosDoCirculo(fonte)) '$caminho:$uso',
+    ];
+    expect(
+      achados,
+      isEmpty,
+      reason: 'O círculo é só para a inicial de um tipo; código e número vão no '
+          'SetesRowCode (SETES-APP#2 e #3):\n${achados.join('\n')}',
     );
   });
 
@@ -126,6 +193,24 @@ void main() {
       expect(usosDiretos('final s = Scaffold.of(context);'), isEmpty);
       expect(usosDiretos('ElevatedButton.styleFrom(backgroundColor: c)'), isEmpty);
       expect(usosDiretos('widget.icon(x)'), isEmpty);
+    });
+  });
+
+  group('o detector do círculo', () {
+    test('acusa o círculo sem nome e o initial com código, número ou interpolação, também em duas linhas', () {
+      expect(usosDoCirculo('leading: SetesAvatar(child: x),'), ['1: SetesAvatar(']);
+      expect(usosDoCirculo(r"SetesAvatar.initial('${order.id}')"), ['1: SetesAvatar.initial(']);
+      expect(usosDoCirculo('SetesAvatar.initial(item.code)'), ['1: SetesAvatar.initial(']);
+      expect(usosDoCirculo('SetesAvatar.initial(row.priceListId)'), ['1: SetesAvatar.initial(']);
+      expect(usosDoCirculo('a,\n  leading: SetesAvatar.initial(\n      p.parcel),'),
+          ['2: SetesAvatar.initial(']);
+    });
+
+    test('deixa passar a inicial do tipo, o comentário e o SetesRowCode', () {
+      expect(usosDoCirculo('SetesAvatar.initial(a.kind)'), isEmpty);
+      expect(usosDoCirculo('SetesAvatar.initial(widget.provider.width)'), isEmpty);
+      expect(usosDoCirculo('// SetesAvatar(child: x)'), isEmpty);
+      expect(usosDoCirculo(r"SetesRowCode('${order.id}')"), isEmpty);
     });
   });
 }

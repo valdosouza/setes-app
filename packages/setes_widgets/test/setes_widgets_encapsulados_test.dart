@@ -104,10 +104,16 @@ void main() {
     );
   });
 
-  testWidgets('SetesAvatar repassa filho e raio', (tester) async {
-    await tester.pumpWidget(_wrap(const SetesAvatar(radius: 14, child: SetesText('7'))));
-    expect(_one<CircleAvatar>(tester).radius, 14);
-    expect(find.text('7'), findsOneWidget);
+  // setes-app:BASE.E7.P2 (SETES-APP#3): o círculo só leva a inicial de um tipo.
+  testWidgets('SetesAvatar.initial mostra a inicial do tipo no círculo, e ? quando vazio',
+      (tester) async {
+    await tester.pumpWidget(_wrap(const SetesAvatar.initial('Residencial')));
+    expect(_one<CircleAvatar>(tester).radius, isNull);
+    expect(find.descendant(of: find.byType(CircleAvatar), matching: find.text('R')),
+        findsOneWidget);
+    await tester.pumpWidget(_wrap(const SetesAvatar.initial('')));
+    expect(find.descendant(of: find.byType(CircleAvatar), matching: find.text('?')),
+        findsOneWidget);
   });
 
   testWidgets('SetesBadge e o selo do SetesIconButton', (tester) async {

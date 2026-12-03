@@ -50,8 +50,7 @@ class SocialMediaListTab extends StatelessWidget {
         itemBuilder: (context, index) {
           final s = items[index];
           return SetesListTile(
-            leading: SetesAvatar(
-                child: SetesText(s.kind.isNotEmpty ? s.kind[0] : '?')),
+            leading: SetesAvatar.initial(s.kind),
             title: SetesText(s.kind),
             subtitle: (s.link ?? '').isEmpty ? null : SetesText(s.link!),
             trailing: SetesIconButton(
