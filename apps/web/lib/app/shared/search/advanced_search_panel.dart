@@ -23,7 +23,7 @@ Future<SearchCriteriaValues?> showAdvancedSearch({
 }) =>
     showDialog<SearchCriteriaValues>(
       context: context,
-      builder: (_) => Dialog(
+      builder: (_) => SetesDialog(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
           child: _AdvancedSearchBody(
@@ -214,7 +214,7 @@ class _AdvancedSearchBodyState extends State<_AdvancedSearchBody> {
 
   Future<void> _pickDate(TextEditingController controller) async {
     final iso = displayDateToIso(controller.text);
-    final picked = await showDatePicker(
+    final picked = await showSetesDatePicker(
       context: context,
       initialDate: iso == null ? DateTime.now() : DateTime.parse(iso),
       firstDate: DateTime(2000),

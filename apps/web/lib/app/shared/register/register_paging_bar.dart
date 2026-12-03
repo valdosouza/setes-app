@@ -80,23 +80,19 @@ class RegisterPagingBar extends StatelessWidget {
           spacing: 4,
           children: [
             SetesText('register.itemsPerPage'.tr()),
-            DropdownButton<int>(
+            SetesDropdownButton<int>(
               value: pageSize,
-              underline: const SizedBox.shrink(),
-              items: [
-                for (final size in sizes)
-                  DropdownMenuItem(value: size, child: SetesText('$size')),
-              ],
+              items: sizes,
               onChanged: onPageSizeChanged != null ? _changePageSize : null,
             ),
-            IconButton(
-              icon: const Icon(Icons.chevron_left),
+            SetesIconButton(
+              icon: Icons.chevron_left,
               tooltip: 'register.previousPage'.tr(),
               onPressed: page > 1 ? () => onPageChanged(page - 1) : null,
             ),
             SetesText('register.pageOf'.tr(args: ['$page', '$pageCount'])),
-            IconButton(
-              icon: const Icon(Icons.chevron_right),
+            SetesIconButton(
+              icon: Icons.chevron_right,
               tooltip: 'register.nextPage'.tr(),
               onPressed:
                   page < pageCount ? () => onPageChanged(page + 1) : null,

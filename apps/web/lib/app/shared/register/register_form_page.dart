@@ -403,14 +403,14 @@ class RegisterFormPageState extends State<RegisterFormPage> {
               length: 1 + widget.extraTabs.length,
               child: Column(
                 children: [
-                  TabBar(
+                  SetesTabBar(
                     tabs: [
-                      Tab(text: widget.mainTabLabel ?? 'register.tabMain'.tr()),
-                      for (final tab in widget.extraTabs) Tab(text: tab.label),
+                      SetesTab(text: widget.mainTabLabel ?? 'register.tabMain'.tr()),
+                      for (final tab in widget.extraTabs) SetesTab(text: tab.label),
                     ],
                   ),
                   Expanded(
-                    child: TabBarView(
+                    child: SetesTabBarView(
                       children: [
                         // Keep-alive: o Form continua montado (e validável
                         // pelo check do shell) com outra aba aberta.
@@ -433,7 +433,7 @@ class RegisterFormPageState extends State<RegisterFormPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: content),
-        const Divider(height: 1),
+        const SetesDivider(height: 1),
         panel,
       ],
     );

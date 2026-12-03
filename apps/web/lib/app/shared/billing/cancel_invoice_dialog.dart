@@ -51,7 +51,7 @@ class _CancelInvoiceDialogState extends State<CancelInvoiceDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(
             'forms.billing.cancelInvoiceTitle'.tr(args: [widget.documentNumber])),
         content: SizedBox(

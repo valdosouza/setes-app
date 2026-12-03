@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 /// Cartão do painel de vínculos (D-PR25, §10.1 e §10.5): ícone, título,
 /// contagem e "Abrir". A regra "só com a ficha SALVA e sem edição pendente"
@@ -29,42 +30,41 @@ class LinkedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(titleKey.tr(),
-                      style: theme.textTheme.titleSmall,
-                      overflow: TextOverflow.ellipsis),
-                ),
-                Text(count?.toString() ?? 'linked.noCount'.tr(),
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (!enabled)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text('linked.saveFirst'.tr(),
-                    style: theme.textTheme.bodySmall),
+    return SetesCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SetesIcon(icon, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SetesText(titleKey.tr(),
+                    style: theme.textTheme.titleSmall,
+                    overflow: TextOverflow.ellipsis),
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: enabled ? onOpen : null,
-                child: Text('linked.open'.tr()),
-              ),
+              SetesText(count?.toString() ?? 'linked.noCount'.tr(),
+                  style: theme.textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (!enabled)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: SetesText('linked.saveFirst'.tr(),
+                  style: theme.textTheme.bodySmall),
             ),
-          ],
-        ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: SetesButton(
+              kind: SetesButtonKind.text,
+              label: 'linked.open'.tr(),
+              onPressed: enabled ? onOpen : null,
+            ),
+          ),
+        ],
       ),
     );
   }

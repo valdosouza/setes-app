@@ -80,12 +80,12 @@ class AddressListTab extends StatelessWidget {
             if (a.main) 'forms.address.main'.tr(),
           ].join(' · ');
           return SetesListTile(
-            leading: CircleAvatar(
+            leading: SetesAvatar(
                 child: SetesText(a.kind.isNotEmpty ? a.kind[0] : '?')),
             title: SetesText(a.kind),
             subtitle: SetesText(place),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline),
+            trailing: SetesIconButton(
+              icon: Icons.delete_outline,
               onPressed: () => _remove(context, index),
             ),
             onTap: () => _openDialog(context, index: index),
@@ -290,7 +290,7 @@ class _AddressDialogState extends State<_AddressDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
+  Widget build(BuildContext context) => SetesDialog(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
           child: Form(
@@ -304,12 +304,13 @@ class _AddressDialogState extends State<_AddressDialog> {
                       Expanded(
                           child: SetesText('forms.address.dialogTitle'.tr(),
                               style: Theme.of(context).textTheme.titleMedium)),
-                      IconButton(
-                        icon: const Icon(Icons.close),
+                      SetesIconButton(
+                        icon: Icons.close,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.check, size: 30),
+                      SetesIconButton(
+                        icon: Icons.check,
+                        iconSize: 30,
                         onPressed: _confirm,
                       ),
                     ],

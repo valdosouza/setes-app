@@ -32,7 +32,7 @@ class OwnEstablishmentFrozen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                Icon(Icons.lock_outline, color: scheme.onSurfaceVariant),
+                SetesIcon(Icons.lock_outline, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 8),
                 Expanded(child: SetesText('register.ownEstablishment'.tr())),
               ],

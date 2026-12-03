@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 /// Rota de ESCAPE do app (`WildcardRoute`): endereço que nenhuma rota resolve (URL digitada, favorito antigo, link de outro
 /// ambiente). Sem ela o `selectRoute` do flutter_modular lança o `RouteNotFound` e a TELA FICA EM BRANCO — achado do passeio
@@ -28,5 +29,5 @@ class _RouteFallbackState extends State<RouteFallback> {
 
   @override
   Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+      const SetesScaffold(body: SetesCircularProgressIndicator());
 }

@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../interface_config/datasource/interface_config_datasource.dart';
 import '../session/current_interface.dart';
@@ -73,8 +74,8 @@ class _RegisterConfigButtonState extends State<RegisterConfigButton> {
   @override
   Widget build(BuildContext context) {
     if (!_visible || !CurrentInterface.can('CONFIGURAR')) return const SizedBox.shrink();
-    return IconButton(
-      icon: const Icon(Icons.settings_outlined),
+    return SetesIconButton(
+      icon: Icons.settings_outlined,
       tooltip: 'register.configTooltip'.tr(),
       onPressed: _openConfigs,
     );

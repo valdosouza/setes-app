@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import '../entity/widgets/entity_date.dart';
 
@@ -277,21 +278,21 @@ class IbscbsCard extends StatelessWidget {
     if (unavailable) {
       tone = scheme.outline;
       icon = Icons.cloud_off_outlined;
-      lines.add(Text('ibscbs.unavailable'.tr(), key: const Key('ibscbs-unavailable')));
+      lines.add(SetesText('ibscbs.unavailable'.tr(), key: const Key('ibscbs-unavailable')));
     }
     final p = preview;
     if (p != null) {
       final aheadRefused = p.atObligation?.refused ?? false;
       tone = p.refused || aheadRefused ? scheme.error : (p.declared ? null : scheme.tertiary);
       icon = p.refused ? Icons.error_outline : (p.declared && !aheadRefused ? Icons.check_circle_outline : Icons.info_outline);
-      lines.add(Text('ibscbs.previewFor'.tr(args: [isoDateToDisplay(p.competenceDate)]), key: const Key('ibscbs-preview-date')));
-      lines.add(Text(ibscbsPreviewText(p), key: const Key('ibscbs-preview')));
+      lines.add(SetesText('ibscbs.previewFor'.tr(args: [isoDateToDisplay(p.competenceDate)]), key: const Key('ibscbs-preview-date')));
+      lines.add(SetesText(ibscbsPreviewText(p), key: const Key('ibscbs-preview')));
       final aheadText = ibscbsAtObligationText(p);
-      if (aheadText != null) lines.add(Text(aheadText, key: const Key('ibscbs-at-obligation')));
+      if (aheadText != null) lines.add(SetesText(aheadText, key: const Key('ibscbs-at-obligation')));
     }
     final f = frozen;
     if (f != null) {
-      lines.add(Text(
+      lines.add(SetesText(
         f.hasGroup
             ? 'ibscbs.frozenDeclared'.tr(args: [f.classificationCode!, f.placeIndicatorCode!, f.nbs ?? '—'])
             : 'ibscbs.frozenOmitted'.tr(args: [f.nbs ?? '—']),
@@ -304,38 +305,36 @@ class IbscbsCard extends StatelessWidget {
       if (f != null && f.hasGroup && x.groupInDps == false) {
         tone = scheme.error;
         icon = Icons.warning_amber_outlined;
-        lines.add(Text('ibscbs.sentWithoutGroup'.tr(), key: const Key('ibscbs-sent-without-group')));
+        lines.add(SetesText('ibscbs.sentWithoutGroup'.tr(), key: const Key('ibscbs-sent-without-group')));
       }
       if (x.hasDeclared) {
-        lines.add(Text('ibscbs.sent'.tr(args: [x.cst ?? '—', x.classificationCode!, x.placeIndicatorCode ?? '—', x.nbs ?? '—']),
+        lines.add(SetesText('ibscbs.sent'.tr(args: [x.cst ?? '—', x.classificationCode!, x.placeIndicatorCode ?? '—', x.nbs ?? '—']),
             key: const Key('ibscbs-sent')));
       }
       if (x.hasValues) {
-        lines.add(Text(
+        lines.add(SetesText(
           'ibscbs.fiscalValues'.tr(args: [ibscbsMoney(x.ibsTotalValue), ibscbsMoney(x.cbsValue), ibscbsMoney(x.totalInvoiceValue)]),
           key: const Key('ibscbs-values'),
         ));
       } else if (x.hasDeclared) {
-        lines.add(Text('ibscbs.fiscalValuesPending'.tr(), key: const Key('ibscbs-values-pending')));
+        lines.add(SetesText('ibscbs.fiscalValuesPending'.tr(), key: const Key('ibscbs-values-pending')));
       }
     }
     if (lines.isEmpty) return const SizedBox.shrink();
-    return Card(
+    return SetesCard(
       margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: tone ?? scheme.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ibscbs.title'.tr(), style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 4),
-              ...lines,
-            ]),
-          ),
-        ]),
-      ),
+      padding: const EdgeInsets.all(12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SetesIcon(icon, color: tone ?? scheme.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SetesText('ibscbs.title'.tr(), style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            ...lines,
+          ]),
+        ),
+      ]),
     );
   }
 }

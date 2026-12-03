@@ -279,17 +279,17 @@ class _EntityMainTabState extends State<EntityMainTab> {
                 child: ExcludeFocusTraversal(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: SegmentedButton<String>(
+                    child: SetesSegmentedButton<String>(
                       segments: [
-                        ButtonSegment(
+                        SetesSegment(
                             value: 'F',
-                            label: SetesText('forms.entity.personF'.tr())),
-                        ButtonSegment(
+                            label: 'forms.entity.personF'.tr()),
+                        SetesSegment(
                             value: 'J',
-                            label: SetesText('forms.entity.personJ'.tr())),
-                        ButtonSegment(
+                            label: 'forms.entity.personJ'.tr()),
+                        SetesSegment(
                             value: 'N',
-                            label: SetesText('forms.entity.personN'.tr())),
+                            label: 'forms.entity.personN'.tr()),
                       ],
                       selected: {personType},
                       onSelectionChanged: (selection) => _emit(

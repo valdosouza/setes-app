@@ -48,19 +48,19 @@ class EntityListScaffold extends StatelessWidget {
   final String heroTag;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => SetesScaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: FloatingActionButton(
+        floatingActionButton: SetesFloatingActionButton(
           heroTag: heroTag,
           onPressed: onAdd,
-          child: const Icon(Icons.add),
+          icon: Icons.add,
         ),
         body: itemCount == 0
             ? Center(child: SetesText('register.emptyList'.tr()))
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: itemCount,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => const SetesDivider(height: 1),
                 itemBuilder: itemBuilder,
               ),
       );

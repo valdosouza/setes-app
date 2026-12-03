@@ -33,9 +33,10 @@ class SearchCriteriaChips extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final c in active)
-          InputChip(
-            label: SetesText(
-                '${c.labelKey.tr()}: ${describeCriterionValue(c, values.values[c.key]!)}'),
+          SetesChip(
+            label:
+                '${c.labelKey.tr()}: ${describeCriterionValue(c, values.values[c.key]!)}',
+            input: true,
             onDeleted: () => onChanged(values.without(c.key)),
           ),
         SetesButton(

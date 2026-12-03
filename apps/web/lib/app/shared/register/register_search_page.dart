@@ -181,13 +181,13 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
     }
     return ListView.separated(
       itemCount: widget.items.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const SetesDivider(height: 1),
       itemBuilder: (context, index) {
         final item = widget.items[index];
         final cells = widget.rowBuilder(item);
         return SetesListTile(
           leading: widget.avatarBuilder != null
-              ? CircleAvatar(child: SetesText(widget.avatarBuilder!(item)))
+              ? SetesAvatar(child: SetesText(widget.avatarBuilder!(item)))
               : null,
           title: SetesText(cells.isNotEmpty ? cells.first : ''),
           subtitle:
@@ -199,20 +199,18 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
+  Widget build(BuildContext context) => SetesScaffold(
+        appBar: SetesAppBar(
           automaticallyImplyLeading: false,
-          title: Text(widget.title),
+          title: SetesText(widget.title),
           actions: [
             if (_advanced)
-              IconButton(
+              SetesIconButton(
                 tooltip: 'search.title'.tr(),
                 onPressed: _openAdvanced,
-                icon: Badge(
-                  isLabelVisible: !widget.criteriaValues.isEmpty,
-                  label: Text('${widget.criteriaValues.values.length}'),
-                  child: const Icon(Icons.manage_search),
-                ),
+                icon: Icons.manage_search,
+                badgeLabel: '${widget.criteriaValues.values.length}',
+                badgeVisible: !widget.criteriaValues.isEmpty,
               ),
             ...?widget.actions,
             if (widget.configModuleKey != null)
@@ -221,9 +219,9 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
         ),
         // D-PV2: o "Novo" só existe com INSERIR na tela atual (ponto único — CrudPrivileges)
         floatingActionButton: widget.onNew != null && CrudPrivileges.canInsert
-            ? FloatingActionButton(
+            ? SetesFloatingActionButton(
                 onPressed: widget.onNew,
-                child: const Icon(Icons.add),
+                icon: Icons.add,
               )
             : null,
         body: Padding(
@@ -254,7 +252,7 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
               const SizedBox(height: 16),
               Expanded(child: _buildList()),
               if (_paged) ...[
-                const Divider(height: 1),
+                const SetesDivider(height: 1),
                 const SizedBox(height: 4),
                 RegisterPagingBar(
                   page: widget.page!,

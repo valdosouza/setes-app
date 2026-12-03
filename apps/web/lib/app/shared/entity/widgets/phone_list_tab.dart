@@ -52,12 +52,12 @@ class PhoneListTab extends StatelessWidget {
             if ((p.contact ?? '').isNotEmpty) p.contact!,
           ].join(' · ');
           return SetesListTile(
-            leading: CircleAvatar(
+            leading: SetesAvatar(
                 child: SetesText(p.kind.isNotEmpty ? p.kind[0] : '?')),
             title: SetesText(p.kind),
             subtitle: details.isEmpty ? null : SetesText(details),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline),
+            trailing: SetesIconButton(
+              icon: Icons.delete_outline,
               onPressed: () => _remove(context, index),
             ),
             onTap: () => _openDialog(context, index: index),
@@ -133,7 +133,7 @@ class _PhoneDialogState extends State<_PhoneDialog> {
       (value == null || value.trim().isEmpty) ? 'register.required'.tr() : null;
 
   @override
-  Widget build(BuildContext context) => Dialog(
+  Widget build(BuildContext context) => SetesDialog(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Form(
@@ -147,12 +147,13 @@ class _PhoneDialogState extends State<_PhoneDialog> {
                       Expanded(
                           child: SetesText('forms.phone.dialogTitle'.tr(),
                               style: Theme.of(context).textTheme.titleMedium)),
-                      IconButton(
-                        icon: const Icon(Icons.close),
+                      SetesIconButton(
+                        icon: Icons.close,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.check, size: 30),
+                      SetesIconButton(
+                        icon: Icons.check,
+                        iconSize: 30,
                         onPressed: _confirm,
                       ),
                     ],

@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import 'app/app_module.dart';
 import 'app/app_widget.dart';
@@ -47,11 +48,11 @@ class _MissingConfigurationApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: Scaffold(
+        home: SetesScaffold(
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(
+              child: SetesText(
                 'Build sem configuração obrigatória: ${missing.join(', ')}.\n'
                 'Gere o app com --dart-define (ou --dart-define-from-file=.env) '
                 'informando o endereço de cada API do produto.',
