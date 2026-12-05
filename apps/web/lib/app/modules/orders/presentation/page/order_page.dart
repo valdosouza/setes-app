@@ -8,6 +8,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 import '../../../../shared/entity/widgets/entity_date.dart';
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/fiscal/nfe_fiscal_section.dart';
+import '../../../../shared/fiscal/nfse_fiscal_section.dart';
 import '../../../../shared/format/money.dart';
 import '../../../../shared/ibscbs/ibscbs.dart';
 import '../../../../shared/lookup/datasource/salesman_lookup_datasource.dart';
@@ -855,6 +856,8 @@ class _OrderDetailView extends StatelessWidget {
                 key: ValueKey('nfe-order-${order.id}'),
                 invoiceId: order.id,
                 documentNumber: '${order.number ?? order.id}',
+                // com serviço, as duas notas aparecem — cada uma com o nome (4b)
+                titleKey: order.hasService ? 'forms.fiscal.sectionNfe' : 'forms.serviceOrder.fiscalSection',
                 dtEmission: order.invoiceDtEmission,
                 documentCancelled: order.isCancelled,
                 parentBusy: busy,
@@ -862,6 +865,20 @@ class _OrderDetailView extends StatelessWidget {
                 canConsult: CurrentInterface.can('CONSULTAR'),
                 canCancelAtAuthority: CurrentInterface.can('CANCELAR'),
                 onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null,
+              ),
+            // NFE.E1.P1 (mudança 4b; D-F235, Q-NFE-P1-5): o pedido faturado com
+            // serviço mostra também a NFS-e (nfse-api, ramo `orders`) pela peça
+            // comum: transmitir = TRANSMITIR, consultar = CONSULTAR, XML e
+            // DANFSe. Sem o cancelar da NFS-e aqui: fica com a saga do
+            // cancelamento conjugado (NFE.E1.P2; Valdo, "Sim, sem o cancelar").
+            if (!order.isOpen && order.hasService)
+              NfseFiscalPanel(
+                key: ValueKey('nfse-order-${order.id}'),
+                invoiceId: order.id,
+                documentCancelled: order.isCancelled,
+                parentBusy: busy,
+                canTransmit: CurrentInterface.can('TRANSMITIR'),
+                canConsult: CurrentInterface.can('CONSULTAR'),
               ),
             if (order.isOpen) ...[
               const SizedBox(height: 24),

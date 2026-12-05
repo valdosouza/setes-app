@@ -1,4 +1,5 @@
-/// Peça comum do "No fisco" — NFS-e (OS) e NF-e (pedido e devolução), NFE.E1.P1.
+/// Peça comum do "No fisco" — NFS-e (OS e pedido com serviço) e NF-e (pedido e
+/// devolução), NFE.E1.P1.
 library;
 
 export 'fiscal_format.dart';
@@ -7,3 +8,7 @@ export 'nfe_datasource.dart';
 export 'nfe_fiscal_cubit.dart';
 export 'nfe_fiscal_entity.dart';
 export 'nfe_fiscal_section.dart';
+export 'nfse_datasource.dart';
+export 'nfse_fiscal_cubit.dart';
+export 'nfse_fiscal_entity.dart';
+export 'nfse_fiscal_section.dart';

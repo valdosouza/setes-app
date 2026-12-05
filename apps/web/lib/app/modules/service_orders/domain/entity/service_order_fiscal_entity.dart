@@ -1,12 +1,12 @@
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 
-import '../../../../shared/fiscal/fiscal_state.dart';
-import '../../../../shared/ibscbs/ibscbs.dart';
+import '../../../../shared/fiscal/nfse_fiscal_entity.dart';
 
 // as constantes de estado e de kind moraram aqui até a NFE.E1.P1: quem importa a
 // entidade segue enxergando (peça comum em shared/fiscal)
 export '../../../../shared/fiscal/fiscal_state.dart';
+export '../../../../shared/fiscal/nfse_fiscal_entity.dart';
 
 /// Entidades FISCAIS do módulo service_orders — F2b (o app é cliente DIRETO
 /// da nfse-api — D-F4; `prompt_apis_fiscais_isoladas.md` §22.14/§22.16).
@@ -25,204 +25,19 @@ export '../../../../shared/fiscal/fiscal_state.dart';
 /// Identidade: 1 pedido = 1 nota com o MESMO id (notas-mercadoria-servico,
 /// D1) — o `invoiceId` da nfse-api é o `orderId` da OS.
 
-/// Uma tentativa ao fisco (linha de `transmissions` da nfse-api). Os campos
-/// do último evento resumem a tentativa — só para EXIBIÇÃO.
-class ServiceOrderFiscalTransmission extends Equatable {
-  const ServiceOrderFiscalTransmission({
-    required this.attempt,
-    this.environment,
-    this.dpsId,
-    this.accessKey,
-    this.nfseNumber,
-    this.dhProc,
-    this.createdAt,
-    this.lastQueriedAt,
-    this.lastKind,
-    this.lastCode,
-    this.lastMessage,
-    this.lastDh,
-  });
-
-  final int attempt;
-
-  /// 'H' produção restrita (homologação) · 'P' produção — só rótulo.
-  final String? environment;
-  final String? dpsId;
-  final String? accessKey;
-  final String? nfseNumber;
-  final String? dhProc;
-  final String? createdAt;
-  final String? lastQueriedAt;
-  final String? lastKind;
-  final String? lastCode;
-  final String? lastMessage;
-  final String? lastDh;
-
-  factory ServiceOrderFiscalTransmission.fromJson(Map<String, dynamic> json) =>
-      ServiceOrderFiscalTransmission(
-        attempt:       jsonInt(json['attempt']) ?? 0,
-        environment:   json['environment'] as String?,
-        dpsId:         json['dpsId']?.toString(),
-        accessKey:     json['accessKey']?.toString(),
-        nfseNumber:    json['nfseNumber']?.toString(),
-        dhProc:        json['dhProc']?.toString(),
-        createdAt:     json['createdAt']?.toString(),
-        lastQueriedAt: json['lastQueriedAt']?.toString(),
-        lastKind:      json['lastKind'] as String?,
-        lastCode:      json['lastCode']?.toString(),
-        lastMessage:   json['lastMessage'] as String?,
-        lastDh:        json['lastDh']?.toString(),
-      );
-
-  @override
-  List<Object?> get props => [
-        attempt, environment, dpsId, accessKey, nfseNumber, dhProc, createdAt,
-        lastQueriedAt, lastKind, lastCode, lastMessage, lastDh,
-      ];
-}
-
-/// Uma fala do fisco (linha de `events` da nfse-api) — append-only.
-class ServiceOrderFiscalEvent extends Equatable {
-  const ServiceOrderFiscalEvent({
-    required this.attempt,
-    required this.event,
-    required this.kind,
-    this.authorityCode,
-    this.message,
-    this.dh,
-    this.source,
-    this.createdAt,
-  });
-
-  final int attempt;
-  final int event;
-  final String kind;
-
-  /// Código CRU do fisco (E0xxx, tpEvento do cancelamento…).
-  final String? authorityCode;
-  final String? message;
-
-  /// Instante da VOZ do fisco (null nos fatos nossos — K da reserva, N).
-  final String? dh;
-
-  /// 'P' resposta direta · 'Q' consulta.
-  final String? source;
-  final String? createdAt;
-
-  factory ServiceOrderFiscalEvent.fromJson(Map<String, dynamic> json) =>
-      ServiceOrderFiscalEvent(
-        attempt:       jsonInt(json['attempt']) ?? 0,
-        event:         jsonInt(json['event']) ?? 0,
-        kind:          json['kind'] as String? ?? '',
-        authorityCode: json['authorityCode']?.toString(),
-        message:       json['message'] as String?,
-        dh:            json['dh']?.toString(),
-        source:        json['source'] as String?,
-        createdAt:     json['createdAt']?.toString(),
-      );
-
-  @override
-  List<Object?> get props =>
-      [attempt, event, kind, authorityCode, message, dh, source, createdAt];
-}
-
-/// D-F67/D-F76: a NFS-e vigente foi cancelada por SUBSTITUIÇÃO no fisco
-/// (e105102) — existe uma SUBSTITUTA que o ERP não conhece. A decisão humana
-/// (manter × cancelar) é do ERP: vem em [ServiceOrderFiscalEffect].
-class ServiceOrderFiscalSubstitution extends Equatable {
-  const ServiceOrderFiscalSubstitution({this.substituteAccessKey});
-
-  /// Chave da SUBSTITUTA — null = XML do evento indisponível (a tela diz
-  /// "indisponível", nunca inventa).
-  final String? substituteAccessKey;
-
-  bool get hasSubstituteKey =>
-      substituteAccessKey != null && substituteAccessKey!.isNotEmpty;
-
-  factory ServiceOrderFiscalSubstitution.fromJson(Map<String, dynamic> json) =>
-      ServiceOrderFiscalSubstitution(
-          substituteAccessKey: json['substituteAccessKey']?.toString());
-
-  @override
-  List<Object?> get props => [substituteAccessKey];
-}
+// NFE.E1.P1 (mudança 4b): a voz da NFS-e (view, tentativa, fala, substituição
+// e os resultados de transmitir e consultar) mora em shared/fiscal — o pedido
+// com serviço lê a mesma voz. Os nomes da OS seguem como apelidos.
+typedef ServiceOrderFiscalTransmission = NfseTransmission;
+typedef ServiceOrderFiscalEvent = NfseEvent;
+typedef ServiceOrderFiscalSubstitution = NfseSubstitution;
+typedef ServiceOrderFiscalView = NfseFiscalView;
+typedef ServiceOrderTransmitResult = NfseTransmitResult;
+typedef ServiceOrderFiscalRefreshResult = NfseRefreshResult;
 
 T? _optionalBlock<T>(
         Object? raw, T Function(Map<String, dynamic> json) fromJson) =>
     raw is Map<String, dynamic> ? fromJson(raw) : null;
-
-/// A VOZ do fisco sobre a nota (nfse-api — `GET /v1/nfse/invoices/{id}`).
-class ServiceOrderFiscalView extends Equatable {
-  const ServiceOrderFiscalView({
-    this.state = NfseState.none,
-    this.currentAttempt,
-    this.transmissions = const [],
-    this.events = const [],
-    this.localCancelPending = false,
-    this.substitution,
-    this.xmlAvailable = false,
-    this.danfseAvailable = false,
-    this.ibscbs,
-  });
-
-  /// Estado derivado pelo núcleo (D-F142) — a tela escolhe os botões por ele.
-  final String state;
-
-  /// D-F142: a tentativa VIGENTE (`currentOf` do núcleo — a registrada pelo
-  /// fisco, senão a última). null = nunca transmitida nesta vida.
-  final int? currentAttempt;
-  final List<ServiceOrderFiscalTransmission> transmissions;
-  final List<ServiceOrderFiscalEvent> events;
-
-  /// Voz C do fisco sem o C local (a nfse-api diz; o ERP dá o efeito exato).
-  final bool localCancelPending;
-  final ServiceOrderFiscalSubstitution? substitution;
-  final bool xmlAvailable;
-  final bool danfseAvailable;
-
-  /// IB-3 (D-IB75/D-IB77): a declaração IBS/CBS ENVIADA (do XML autorizado) e os VALORES que o fisco calculou — só exibição; null =
-  /// sem NFS-e nesta vida (ou nfse-api anterior).
-  final IbscbsFiscal? ibscbs;
-
-  /// A tentativa vigente — pelo número que o SERVIDOR escolheu (nunca
-  /// `transmissions.last`: a registrada pode não ser a última).
-  ServiceOrderFiscalTransmission? get current {
-    for (final t in transmissions) {
-      if (t.attempt == currentAttempt) return t;
-    }
-    return null;
-  }
-
-  bool get isSubstituted => substitution != null;
-
-  bool get canTransmitState => NfseState.transmittable.contains(state);
-
-  factory ServiceOrderFiscalView.fromJson(Map<String, dynamic> json) =>
-      ServiceOrderFiscalView(
-        state:          json['state'] is String ? json['state'] as String : NfseState.unknown,
-        currentAttempt: jsonInt(json['currentAttempt']),
-        transmissions: (json['transmissions'] as List<dynamic>? ?? [])
-            .map((e) => ServiceOrderFiscalTransmission.fromJson(
-                e as Map<String, dynamic>))
-            .toList(),
-        events: (json['events'] as List<dynamic>? ?? [])
-            .map((e) =>
-                ServiceOrderFiscalEvent.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        localCancelPending: json['localCancelPending'] == true,
-        substitution: _optionalBlock(
-            json['substitution'], ServiceOrderFiscalSubstitution.fromJson),
-        xmlAvailable:    json['xmlAvailable'] == true,
-        danfseAvailable: json['danfseAvailable'] == true,
-        ibscbs:          IbscbsFiscal.fromJson(json['ibscbs']),
-      );
-
-  @override
-  List<Object?> get props => [
-        state, currentAttempt, transmissions, events, localCancelPending,
-        substitution, xmlAvailable, danfseAvailable, ibscbs,
-      ];
-}
 
 /// D-F114: o EFEITO da voz do fisco na nota — classificação do ERP.
 enum FiscalEffect {
@@ -528,58 +343,6 @@ const _gatewayStatuses = {408, 502, 503, 504};
 
 /// Teto do motivo do "Manter a nota" (DTO da API: 1–255).
 const int fiscalCancelWaiverReasonMax = 255;
-
-/// Resultado do Transmitir (nfse-api — 201 só com A).
-class ServiceOrderTransmitResult extends Equatable {
-  const ServiceOrderTransmitResult({
-    required this.invoiceId,
-    this.attempt = 0,
-    this.accessKey,
-    this.nfseNumber,
-  });
-
-  final int invoiceId;
-  final int attempt;
-  final String? accessKey;
-  final String? nfseNumber;
-
-  factory ServiceOrderTransmitResult.fromJson(Map<String, dynamic> json) =>
-      ServiceOrderTransmitResult(
-        invoiceId:  jsonInt(json['invoiceId']) ?? 0,
-        attempt:    jsonInt(json['attempt']) ?? 0,
-        accessKey:  json['accessKey']?.toString(),
-        nfseNumber: json['nfseNumber']?.toString(),
-      );
-
-  @override
-  List<Object?> get props => [invoiceId, attempt, accessKey, nfseNumber];
-}
-
-/// Resultado do Consultar (nfse-api — `POST …/refresh`).
-class ServiceOrderFiscalRefreshResult extends Equatable {
-  const ServiceOrderFiscalRefreshResult({
-    this.changed = false,
-    this.kind,
-    this.accessKey,
-  });
-
-  /// true = a consulta trouxe voz nova.
-  final bool changed;
-
-  /// Kind da voz nova — só para escolher a mensagem.
-  final String? kind;
-  final String? accessKey;
-
-  factory ServiceOrderFiscalRefreshResult.fromJson(Map<String, dynamic> json) =>
-      ServiceOrderFiscalRefreshResult(
-        changed:   json['changed'] == true,
-        kind:      json['kind'] as String?,
-        accessKey: json['accessKey']?.toString(),
-      );
-
-  @override
-  List<Object?> get props => [changed, kind, accessKey];
-}
 
 /// Resultado do Reconferir (nfse-api — `POST …/reconfirm`, D-F109). O
 /// [verdict] só escolhe a FRASE (`nao-exigida` ≠ "pode cancelar") — quem

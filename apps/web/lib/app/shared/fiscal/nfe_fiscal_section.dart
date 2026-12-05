@@ -31,6 +31,7 @@ class NfeFiscalSection extends StatelessWidget {
   const NfeFiscalSection({
     required this.state,
     required this.today,
+    this.titleKey = 'forms.serviceOrder.fiscalSection',
     this.dtEmission,
     this.documentCancelled = false,
     this.parentBusy = false,
@@ -47,6 +48,10 @@ class NfeFiscalSection extends StatelessWidget {
   });
 
   final NfeFiscalState state;
+
+  /// Título da seção — "No fisco"; no pedido com serviço, "No fisco — NF-e"
+  /// (a NFS-e vem ao lado, mudança 4b).
+  final String titleKey;
 
   /// Data local de hoje (aviso dos 7 dias — o teste fixa).
   final DateTime today;
@@ -109,7 +114,7 @@ class NfeFiscalSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 24),
-        SetesText.title('forms.serviceOrder.fiscalSection'.tr()),
+        SetesText.title(titleKey.tr()),
         const SizedBox(height: 8),
         SetesCard(
           child: Column(
@@ -230,6 +235,7 @@ class NfeFiscalPanel extends StatefulWidget {
   const NfeFiscalPanel({
     required this.invoiceId,
     required this.documentNumber,
+    this.titleKey = 'forms.serviceOrder.fiscalSection',
     this.dtEmission,
     this.documentCancelled = false,
     this.parentBusy = false,
@@ -247,6 +253,7 @@ class NfeFiscalPanel extends StatefulWidget {
 
   /// Número mostrado ao usuário (título do diálogo do cancelamento).
   final String documentNumber;
+  final String titleKey;
   final String? dtEmission;
   final bool documentCancelled;
   final bool parentBusy;
@@ -330,6 +337,7 @@ class _NfeFiscalPanelState extends State<NfeFiscalPanel> {
         builder: (context, state) => NfeFiscalSection(
           state: state,
           today: widget.today ?? DateTime.now(),
+          titleKey: widget.titleKey,
           dtEmission: widget.dtEmission,
           documentCancelled: widget.documentCancelled,
           parentBusy: widget.parentBusy,
