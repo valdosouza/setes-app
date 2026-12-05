@@ -6,6 +6,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/entity/widgets/entity_date.dart';
 import '../../../../shared/feedback/feedback.dart';
+import '../../../../shared/fiscal/nfe_fiscal_section.dart';
 import '../../../../shared/format/money.dart';
 import '../../../../shared/register/register_config_button.dart';
 import '../../../../shared/register/register_paging_bar.dart';
@@ -557,6 +558,21 @@ class _OrderReturnDetailView extends StatelessWidget {
                 _buildItemTile(context, item),
                 const SetesDivider(height: 1),
               ],
+            // NFE.E1.P1 (mudança 5): o "No fisco" da NF-e da devolução
+            // faturada, ramo `order-returns` (D-NE25): transmitir e
+            // reconferir = TRANSMITIR, consultar = CONSULTAR. SEM o cancelar
+            // (Q-P10-1, Valdo 2026-12-05, "Sim, sem o cancelar"): o CANCELAR
+            // da devolução só existe no setes-api:NFE.E1.P11.
+            if (!orderReturn.isOpen)
+              NfeFiscalPanel(
+                key: ValueKey('nfe-order-return-${orderReturn.id}'),
+                invoiceId: orderReturn.id,
+                documentNumber: '${orderReturn.number ?? orderReturn.id}',
+                dtEmission: orderReturn.invoiceDtEmission,
+                parentBusy: busy,
+                canTransmit: CurrentInterface.can('TRANSMITIR'),
+                canConsult: CurrentInterface.can('CONSULTAR'),
+              ),
             if (orderReturn.isOpen) ...[
               const SizedBox(height: 24),
               // Botão primário do processo: dialog do CFOP → validate →

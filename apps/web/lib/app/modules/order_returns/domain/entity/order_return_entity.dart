@@ -127,6 +127,7 @@ class OrderReturnFull extends Equatable {
     this.customerName,
     this.totalValue = 0,
     this.items = const [],
+    this.invoiceDtEmission,
   });
 
   final int     id;
@@ -139,6 +140,10 @@ class OrderReturnFull extends Equatable {
   final String? customerName;
   final double  totalValue;
   final List<OrderReturnItem> items;
+
+  /// Data do faturamento da devolução (`tb_invoice.dt_emission`,
+  /// `AAAA-MM-DD`; null sem nota viva) — setes-api:NFE.E1.P10 (Q-NFE-P1-6).
+  final String? invoiceDtEmission;
 
   bool get isOpen => status == 'A';
 
@@ -158,12 +163,13 @@ class OrderReturnFull extends Equatable {
         items: (json['items'] as List<dynamic>? ?? [])
             .map((e) => OrderReturnItem.fromJson(e as Map<String, dynamic>))
             .toList(),
+        invoiceDtEmission: json['invoiceDtEmission'] as String?,
       );
 
   @override
   List<Object?> get props => [
         id, number, status, dtRecord, originOrderId, originNumber,
-        customerId, customerName, totalValue, items,
+        customerId, customerName, totalValue, items, invoiceDtEmission,
       ];
 }
 
