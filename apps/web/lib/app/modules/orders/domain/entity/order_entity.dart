@@ -150,6 +150,7 @@ class OrderFull extends Equatable {
     this.dtRecord,
     this.items = const [],
     this.totalValue = 0,
+    this.invoiceDtEmission,
   });
 
   final int     id;
@@ -162,6 +163,11 @@ class OrderFull extends Equatable {
   final String? dtRecord;
   final List<OrderItem> items;
   final double  totalValue;
+
+  /// Data do faturamento (`tb_invoice.dt_emission`, `AAAA-MM-DD`; null sem
+  /// nota viva) — setes-api:NFE.E1.P10 (Q-NFE-P1-6); alimenta o aviso dos 7
+  /// dias do "No fisco" (D-NE279).
+  final String? invoiceDtEmission;
 
   bool get isOpen => status == 'A';
 
@@ -185,12 +191,13 @@ class OrderFull extends Equatable {
             .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
             .toList(),
         totalValue: jsonDouble(json['totalValue']) ?? 0,
+        invoiceDtEmission: json['invoiceDtEmission'] as String?,
       );
 
   @override
   List<Object?> get props => [
         id, number, customerId, customerName, salesmanId, salesmanName,
-        status, dtRecord, items, totalValue,
+        status, dtRecord, items, totalValue, invoiceDtEmission,
       ];
 }
 

@@ -7,6 +7,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/entity/widgets/entity_date.dart';
 import '../../../../shared/feedback/feedback.dart';
+import '../../../../shared/fiscal/nfe_fiscal_section.dart';
 import '../../../../shared/format/money.dart';
 import '../../../../shared/ibscbs/ibscbs.dart';
 import '../../../../shared/lookup/datasource/salesman_lookup_datasource.dart';
@@ -843,6 +844,25 @@ class _OrderDetailView extends StatelessWidget {
               onSave: onNegotiationSave,
               onReload: onNegotiationReload,
             ),
+            // NFE.E1.P1 (mudança 4): o "No fisco" da NF-e do pedido faturado
+            // (a nota de mercadoria é o modelo 55). Os botões pelo privilégio
+            // do ramo `orders` (D-PV51): transmitir e reconferir = TRANSMITIR,
+            // consultar = CONSULTAR, cancelar no fisco e aplicar o
+            // cancelamento na nota = CANCELAR; a nfe-api e o setes-api
+            // conferem de novo. "Aplicar" usa o "Cancelar nota" de sempre.
+            if (!order.isOpen && order.items.any((item) => !item.isService))
+              NfeFiscalPanel(
+                key: ValueKey('nfe-order-${order.id}'),
+                invoiceId: order.id,
+                documentNumber: '${order.number ?? order.id}',
+                dtEmission: order.invoiceDtEmission,
+                documentCancelled: order.isCancelled,
+                parentBusy: busy,
+                canTransmit: CurrentInterface.can('TRANSMITIR'),
+                canConsult: CurrentInterface.can('CONSULTAR'),
+                canCancelAtAuthority: CurrentInterface.can('CANCELAR'),
+                onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null,
+              ),
             if (order.isOpen) ...[
               const SizedBox(height: 24),
               // Botão primário do processo: validate → (cheques) → invoice.

@@ -9,11 +9,32 @@ import '../feedback/form_pendency.dart';
 /// evento C da nota. Compartilhado pela venda (orders) e pela ordem de
 /// serviço (service-orders — Q-G16: o "Cancelar nota" vive no documento
 /// faturado). Devolve o motivo via Navigator.pop; null = desistiu.
+///
+/// NFE.E1.P1: o "Cancelar NF-e no fisco" usa o MESMO diálogo com textos
+/// próprios e o mínimo de 15 caracteres do TJust ([minLength]); sem os
+/// parâmetros, o diálogo é o de sempre.
 class CancelInvoiceDialog extends StatefulWidget {
-  const CancelInvoiceDialog({required this.documentNumber, super.key});
+  const CancelInvoiceDialog({
+    required this.documentNumber,
+    this.titleKey = 'forms.billing.cancelInvoiceTitle',
+    this.explainKey = 'forms.billing.cancelInvoiceExplain',
+    this.confirmKey = 'forms.billing.cancelInvoiceConfirm',
+    this.minLength,
+    this.tooShortKey,
+    super.key,
+  });
 
   /// Identificação do documento (nº do pedido/OS — 1 nota por pedido).
   final String documentNumber;
+  final String titleKey;
+  final String explainKey;
+  final String confirmKey;
+
+  /// Mínimo de caracteres do motivo (null = só obrigatório).
+  final int? minLength;
+
+  /// Chave da pendência do mínimo (com [minLength]).
+  final String? tooShortKey;
 
   @override
   State<CancelInvoiceDialog> createState() => _CancelInvoiceDialogState();
@@ -34,6 +55,8 @@ class _CancelInvoiceDialogState extends State<CancelInvoiceDialog> {
   String? _validateReason() {
     final text = _reason.text.trim();
     if (text.isEmpty) return 'forms.billing.cancelInvoiceReasonRequired';
+    final min = widget.minLength;
+    if (min != null && text.length < min) return widget.tooShortKey ?? 'forms.billing.cancelInvoiceReasonRequired';
     if (text.length > 255) return 'forms.billing.cancelInvoiceReasonTooLong';
     return null;
   }
@@ -53,14 +76,14 @@ class _CancelInvoiceDialogState extends State<CancelInvoiceDialog> {
   @override
   Widget build(BuildContext context) => SetesAlertDialog(
         title: SetesText(
-            'forms.billing.cancelInvoiceTitle'.tr(args: [widget.documentNumber])),
+            widget.titleKey.tr(args: [widget.documentNumber])),
         content: SizedBox(
           width: 460,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SetesText('forms.billing.cancelInvoiceExplain'.tr()),
+              SetesText(widget.explainKey.tr()),
               const SizedBox(height: 16),
               SetesTextField(
                 label: 'forms.billing.cancelInvoiceReason'.tr(),
@@ -86,7 +109,7 @@ class _CancelInvoiceDialogState extends State<CancelInvoiceDialog> {
             onPressed: () => Navigator.of(context).pop(),
           ),
           SetesButton(
-            label: 'forms.billing.cancelInvoiceConfirm'.tr(),
+            label: widget.confirmKey.tr(),
             kind: SetesButtonKind.text,
             onPressed: _confirm,
           ),
@@ -96,8 +119,22 @@ class _CancelInvoiceDialogState extends State<CancelInvoiceDialog> {
 
 /// Abre o dialog — devolve o motivo confirmado ou null (desistiu).
 Future<String?> showCancelInvoiceDialog(
-        BuildContext context, String documentNumber) =>
+  BuildContext context,
+  String documentNumber, {
+  String titleKey = 'forms.billing.cancelInvoiceTitle',
+  String explainKey = 'forms.billing.cancelInvoiceExplain',
+  String confirmKey = 'forms.billing.cancelInvoiceConfirm',
+  int? minLength,
+  String? tooShortKey,
+}) =>
     showDialog<String>(
       context: context,
-      builder: (_) => CancelInvoiceDialog(documentNumber: documentNumber),
+      builder: (_) => CancelInvoiceDialog(
+        documentNumber: documentNumber,
+        titleKey: titleKey,
+        explainKey: explainKey,
+        confirmKey: confirmKey,
+        minLength: minLength,
+        tooShortKey: tooShortKey,
+      ),
     );

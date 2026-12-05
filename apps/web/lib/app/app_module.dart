@@ -3,6 +3,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import 'modules/home/home_module.dart';
 import 'shared/field_config/datasource/field_config_datasource.dart';
+import 'shared/fiscal/nfe_datasource.dart';
 import 'shared/interface_config/datasource/interface_config_datasource.dart';
 import 'shared/routing/route_fallback.dart';
 import 'shared/session/session_context.dart';
@@ -29,6 +30,9 @@ class AppModule extends Module {
         // NFE.E1.P1: a nfe-api (NF-e) — irmão do da NFS-e, mesma sessão
         Bind.singleton<NfeApiClient>(
             (i) => NfeApiClient(session: i.get<ProductToken>())),
+        // o "No fisco" da NF-e (pedido e devolução) é peça comum — bind global
+        Bind.lazySingleton<NfeDatasource>(
+            (i) => NfeDatasourceImpl(client: i.get<NfeApiClient>())),
         Bind.singleton<LocalPrefs>((_) => LocalPrefs()),
         // Engine de campos configuráveis (Fase 2, decisão 7): toda tela de
         // cadastro consulta a config resolvida na montagem — bind global.

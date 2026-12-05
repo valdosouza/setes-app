@@ -223,7 +223,8 @@ void main() {
       final pt = (_load('pt')['forms'] as Map)['fiscal'] as Map;
       final en = (_load('en')['forms'] as Map)['fiscal'] as Map;
       expect(en.keys.toSet(), pt.keys.toSet());
-      expect(pt.keys.toSet(), {'nfeStateNone', 'nfeSealAuthorized', 'stateProcessing', 'stateDenied', 'kindProcessing', 'kindDenied'});
+      // as do selo e da linha do tempo (mudança 3); a seção (mudanças 4 e 5) acrescenta as dela
+      expect(pt.keys.toSet(), containsAll({'nfeStateNone', 'nfeSealAuthorized', 'stateProcessing', 'stateDenied', 'kindProcessing', 'kindDenied'}));
     });
   });
 }
