@@ -1,11 +1,14 @@
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../../shared/fiscal/invoice_cancel_plan.dart';
 import '../../../../shared/fiscal/nfse_fiscal_entity.dart';
 
-// as constantes de estado e de kind moraram aqui até a NFE.E1.P1: quem importa a
+// as constantes de estado e de kind moraram aqui até a NFE.E1.P1, e o plano de
+// cancelamento (barreira, bloqueio, códigos) até a NFE.E1.P2: quem importa a
 // entidade segue enxergando (peça comum em shared/fiscal)
 export '../../../../shared/fiscal/fiscal_state.dart';
+export '../../../../shared/fiscal/invoice_cancel_plan.dart';
 export '../../../../shared/fiscal/nfse_fiscal_entity.dart';
 
 /// Entidades FISCAIS do módulo service_orders — F2b (o app é cliente DIRETO
@@ -118,128 +121,22 @@ class ServiceOrderFiscalEffect extends Equatable {
   List<Object?> get props => [effect, invoiceCancelled, cancelWaiver];
 }
 
-/// D-F141: a barreira fiscal TIPADA do plano — a AÇÃO que a tela oferece.
-enum FiscalBarrierKind {
-  /// NFS-e autorizada no fisco (produção) — cancele a NFS-e no fisco primeiro.
-  authorized,
+/// O PLANO de cancelamento (ERP — `GET /api/billing/:orderId/cancel-plan`) é
+/// peça comum desde a NFE.E1.P2 ([InvoiceCancelPlan], em `shared/fiscal`, com
+/// a barreira, o bloqueio e os códigos); o nome da OS segue como apelido. A
+/// tela da OS decide o próximo passo por ele: cancelável → motivo → cancelar;
+/// só a barreira `authorized` → cancelar a NFS-e no fisco e depois a nota;
+/// `reconfirm` → reconferir; o resto → mostrar os bloqueios.
+typedef ServiceOrderCancelPlan = InvoiceCancelPlan;
 
-  /// Transmissão em andamento — aguarde a voz do fisco.
-  inFlight,
-
-  /// Pedido de cancelamento sem resposta — consulte a NFS-e no fisco.
-  cancelInFlight,
-
-  /// Envio interrompido sem prova de que a NFS-e não existe — reconfira.
-  reconfirm,
-
-  /// Valor que este build não conhece — mostra a mensagem, sem ação.
-  unknown;
-
-  static FiscalBarrierKind parse(Object? raw) => switch (raw) {
-        'authorized' => FiscalBarrierKind.authorized,
-        'in-flight' => FiscalBarrierKind.inFlight,
-        'cancel-in-flight' => FiscalBarrierKind.cancelInFlight,
-        'reconfirm' => FiscalBarrierKind.reconfirm,
-        _ => FiscalBarrierKind.unknown,
-      };
-}
-
-class FiscalBarrier extends Equatable {
-  const FiscalBarrier({required this.kind, this.reason, this.attempt});
-
-  final FiscalBarrierKind kind;
-
-  /// Motivo do veredito da reconferência (só em [FiscalBarrierKind.reconfirm]).
-  final String? reason;
-  final int? attempt;
-
-  factory FiscalBarrier.fromJson(Map<String, dynamic> json) => FiscalBarrier(
-        kind:    FiscalBarrierKind.parse(json['kind']),
-        reason:  json['reason']?.toString(),
-        attempt: jsonInt(json['attempt']),
-      );
-
-  @override
-  List<Object?> get props => [kind, reason, attempt];
-}
-
-/// Um bloqueio do plano (título baixado, boleto, cheque, devolução, OS do
-/// cliente aberta, fisco) — a mensagem é a do servidor.
-class CancelPlanBlock extends Equatable {
-  const CancelPlanBlock({
-    required this.field,
-    required this.message,
-    this.ref = '',
-    this.barrier,
-  });
-
-  final String field;
-  final String message;
-  final String ref;
-
-  /// Só no bloco `fiscal` (D-F141).
-  final FiscalBarrier? barrier;
-
-  factory CancelPlanBlock.fromJson(Map<String, dynamic> json) =>
-      CancelPlanBlock(
-        field:   json['field']?.toString() ?? '',
-        message: json['message']?.toString() ?? '',
-        ref:     json['ref']?.toString() ?? '',
-        barrier: _optionalBlock(json['barrier'], FiscalBarrier.fromJson),
-      );
-
-  @override
-  List<Object?> get props => [field, message, ref, barrier];
-}
-
-/// O PLANO de cancelamento (ERP — `GET /api/billing/:orderId/cancel-plan`):
-/// o MESMO cálculo do POST (D-F128). A tela decide o próximo passo só por
-/// ele: cancelável → motivo → cancelar; só a barreira `authorized` → cancelar
-/// a NFS-e no fisco e depois a nota; `reconfirm` → reconferir; o resto →
-/// mostrar os bloqueios.
-class ServiceOrderCancelPlan extends Equatable {
-  const ServiceOrderCancelPlan({
-    required this.orderId,
-    this.invoiceNumber,
-    this.cancellable = false,
-    this.blocks = const [],
-    this.fiscalRecord = false,
-    this.touchesCash = false,
-    this.cashierOpen,
-  });
-
-  final int orderId;
-  final String? invoiceNumber;
-  final bool cancellable;
-  final List<CancelPlanBlock> blocks;
-
-  /// D3/D4: com registro fiscal a nota FICA (evento C) e o pedido vira 'C'.
-  final bool fiscalRecord;
-  final bool touchesCash;
-
-  /// D16 do operador (F2A3-SOC-12): null quando o cancelamento não toca o caixa.
-  final bool? cashierOpen;
-
+/// A leitura da OS sobre o plano comum: a OS tem UM documento fiscal (a
+/// NFS-e), então olha UMA barreira. A venda com mercadoria e serviço lê todas
+/// ([InvoiceCancelPlan.fiscalBarriers]).
+extension ServiceOrderCancelPlanReading on InvoiceCancelPlan {
   /// A barreira fiscal do plano (null = o fisco não barra). Bloco `fiscal` SEM
   /// barreira tipada = barreira DESCONHECIDA (F2B-ADV-09 — nunca "o fisco não
   /// barra"): a tela mostra a mensagem e não oferece ação.
-  FiscalBarrier? get fiscalBarrier {
-    for (final b in blocks) {
-      if (b.field == 'fiscal') return b.barrier ?? const FiscalBarrier(kind: FiscalBarrierKind.unknown);
-    }
-    return null;
-  }
-
-  /// O mesmo plano com o id da OS que a TELA pediu (F2B-ADV-09: resposta sem
-  /// `orderId` virava 0 e a saga iria para a nota 0).
-  ServiceOrderCancelPlan withOrderId(int id) => ServiceOrderCancelPlan(
-        orderId: id, invoiceNumber: invoiceNumber, cancellable: cancellable, blocks: blocks,
-        fiscalRecord: fiscalRecord, touchesCash: touchesCash, cashierOpen: cashierOpen,
-      );
-
-  /// Bloqueios que NÃO são do fisco (título, boleto, cheque…).
-  List<CancelPlanBlock> get localBlocks =>
-      blocks.where((b) => b.field != 'fiscal').toList();
+  FiscalBarrier? get fiscalBarrier => fiscalBarriers.firstOrNull;
 
   /// O único impedimento é a NFS-e autorizada no fisco (e o caixa, se tocar,
   /// está aberto): cancelar no fisco e depois a nota é seguro — o local não
@@ -248,27 +145,6 @@ class ServiceOrderCancelPlan extends Equatable {
       localBlocks.isEmpty &&
       fiscalBarrier?.kind == FiscalBarrierKind.authorized &&
       cashierOpen != false;
-
-  factory ServiceOrderCancelPlan.fromJson(Map<String, dynamic> json) {
-    final effects = json['effects'] as Map<String, dynamic>? ?? const {};
-    return ServiceOrderCancelPlan(
-      orderId:       jsonInt(json['orderId']) ?? 0,
-      invoiceNumber: json['invoiceNumber']?.toString(),
-      cancellable:   json['cancellable'] == true,
-      blocks: (json['blocks'] as List<dynamic>? ?? [])
-          .map((e) => CancelPlanBlock.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      fiscalRecord: json['fiscalRecord'] == true,
-      touchesCash:  effects['touchesCash'] == true,
-      cashierOpen:  effects['cashierOpen'] is bool ? effects['cashierOpen'] as bool : null,
-    );
-  }
-
-  @override
-  List<Object?> get props => [
-        orderId, invoiceNumber, cancellable, blocks, fiscalRecord, touchesCash,
-        cashierOpen,
-      ];
 }
 
 /// Resultado do "Manter a nota" (POST /api/billing/cancel-waiver — D-F67).
@@ -295,24 +171,6 @@ class ServiceOrderCancelWaiverResult extends Equatable {
 
   @override
   List<Object?> get props => [orderId, accessKey, createdAt, alreadyWaived];
-}
-
-/// Códigos que MUDAM o comportamento da tela (D-F144); o resto passa a
-/// mensagem da API pela ponte.
-abstract final class FiscalCodes {
-  static const cancelWaiverNotApplicable = 'INVOICE_CANCEL_WAIVER_NOT_APPLICABLE';
-  static const invoiceCancelBlocked = 'INVOICE_CANCEL_BLOCKED';
-  static const invoiceNotCancellable = 'INVOICE_NOT_CANCELLABLE';
-  static const dpsRejected = 'FISCAL_DPS_REJECTED';
-  static const authorityUnknown = 'FISCAL_AUTHORITY_UNKNOWN_RESPONSE';
-  static const authorityUnavailable = 'FISCAL_AUTHORITY_UNAVAILABLE';
-  static const resourceBusy = 'RESOURCE_BUSY';
-  static const cutoverPending = 'FISCAL_CUTOVER_PENDING';
-  static const voiceUnavailable = 'FISCAL_VOICE_UNAVAILABLE';
-
-  /// Só do APP (D-F149): o plano relido antes do fisco não é mais "só a NFS-e
-  /// autorizada impede" — a saga não vai ao fisco.
-  static const cancelPlanChanged = 'CANCEL_PLAN_CHANGED';
 }
 
 /// Desfecho DESCONHECIDO de um ato no fisco (D-F139: nunca "não aconteceu"):

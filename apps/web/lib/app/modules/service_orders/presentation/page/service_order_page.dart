@@ -712,6 +712,8 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
         return;
       case FiscalBarrierKind.inFlight:
       case FiscalBarrierKind.cancelInFlight:
+      // NFE.E1.P2: `unanswered` é da NF-e (D-NE270) — na OS não há ato a oferecer, só a frase do servidor
+      case FiscalBarrierKind.unanswered:
       case FiscalBarrierKind.unknown:
         break;
     }
