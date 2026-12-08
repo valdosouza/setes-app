@@ -73,6 +73,7 @@ class _FakeNfse implements NfseDatasource {
   Object view = const NfseFiscalView();
   Object? transmitAnswer;
   Object? refreshAnswer;
+  Object? cancelAnswer;
   Object? xmlAnswer;
   Object? danfseAnswer;
   Completer<void>? gate;
@@ -99,6 +100,12 @@ class _FakeNfse implements NfseDatasource {
   Future<NfseRefreshResult> refresh(int invoiceId) async {
     calls.add('refresh $invoiceId');
     return _answer(refreshAnswer);
+  }
+
+  @override
+  Future<NfseCancelResult> cancel(int invoiceId, String reason) async {
+    calls.add('cancel $invoiceId $reason');
+    return _answer(cancelAnswer);
   }
 
   @override
@@ -233,6 +240,61 @@ void main() {
       final t = _ds((_) => _json(200, {'state': 'none'}));
       await expectLater(t.ds.getView(77), throwsA(isA<Failure>()));
     });
+
+    // NFE.E1.P2 (mudança 2): o cancelar NO FISCO entra no datasource comum —
+    // quem o chama é a saga do cancelamento da nota, nunca a seção
+    test('cancelar no fisco: POST …/cancel com {reason}; lê o atAuthority e os avisos', () async {
+      final bodies = <Object?>[];
+      final t = _ds((req) {
+        bodies.add(jsonDecode(req.body));
+        return _json(200, {
+          'ok': true,
+          'data': {
+            'invoiceId': 7,
+            'attempt': 1,
+            'atAuthority': true,
+            'warnings': ['Cancelamento fora do prazo do município', ''],
+            'nextStep': 'billing-cancel',
+          }
+        });
+      });
+      final r = await t.ds.cancel(7, 'Cancelamento de teste em homologacao');
+      expect(t.calls, ['POST /v1/nfse/invoices/7/cancel']);
+      expect(bodies, [
+        {'reason': 'Cancelamento de teste em homologacao'}
+      ]);
+      expect(r, const NfseCancelResult(invoiceId: 7, warnings: ['Cancelamento fora do prazo do município']));
+
+      final again = _ds((_) => _json(200, {
+            'ok': true,
+            'data': {'invoiceId': 7, 'atAuthority': false}
+          }));
+      expect((await again.ds.cancel(7, 'x')).atAuthority, isFalse, reason: 'a voz C já existia (idempotente)');
+    });
+
+    test('cancelar no fisco: a recusa chega com o code; resposta fora do envelope é falha técnica', () async {
+      final refused = _ds((_) => _json(409, {'ok': false, 'error': 'O fisco recusou', 'code': 'FISCAL_CANCEL_REFUSED'}));
+      await expectLater(
+          refused.ds.cancel(7, 'motivo'),
+          throwsA(isA<Failure>()
+              .having((f) => f.statusCode, 'status', 409)
+              .having((f) => f.code, 'code', 'FISCAL_CANCEL_REFUSED')
+              .having(isUnknownNfeOutcome, 'desfecho desconhecido', isFalse)));
+
+      // D-F238: o fisco respondeu e a resposta não foi gravada — resultado incerto
+      final notRecorded = _ds((_) =>
+          _json(409, {'ok': false, 'error': 'Resposta do fisco não gravada', 'code': 'FISCAL_OUTCOME_NOT_RECORDED'}));
+      await expectLater(
+          notRecorded.ds.cancel(7, 'motivo'),
+          throwsA(isA<Failure>()
+              .having((f) => f.code, 'code', FiscalCodes.outcomeNotRecorded)
+              .having(isUnknownNfeOutcome, 'desfecho desconhecido', isTrue)));
+
+      final torn = _ds((_) => _json(200, {'invoiceId': 7, 'atAuthority': true}));
+      await expectLater(
+          torn.ds.cancel(7, 'motivo'),
+          throwsA(isA<Failure>().having((f) => f.code, 'code', ClientFailureCodes.invalidResponse)));
+    });
   });
 
   group('cubit', () {
@@ -270,6 +332,30 @@ void main() {
       await rejected.cubit.transmit();
       await Future<void>.delayed(Duration.zero);
       expect(rejected.out, [const NfseFiscalFailed(refused)]);
+    });
+
+    // NFE.E1.P2 (mudança 2; D-F238): o 409 FISCAL_OUTCOME_NOT_RECORDED é
+    // resultado INCERTO — a régua comum o trata como o fisco fora do ar
+    test('409 FISCAL_OUTCOME_NOT_RECORDED num ATO avisa e manda consultar, nunca falha comum', () async {
+      const notRecorded =
+          Failure(message: 'Resposta do fisco não gravada', statusCode: 409, code: FiscalCodes.outcomeNotRecorded);
+      for (final act in ['transmit', 'refresh']) {
+        final t = _make()
+          ..ds.transmitAnswer = notRecorded
+          ..ds.refreshAnswer = notRecorded;
+        await (act == 'transmit' ? t.cubit.transmit() : t.cubit.refresh());
+        await Future<void>.delayed(Duration.zero);
+        expect(t.out.single, isA<NfseFiscalNotice>(), reason: act);
+        expect((t.out.single as NfseFiscalNotice).messageKey, 'forms.serviceOrder.fiscalOutcomeUnknown', reason: act);
+        expect((t.out.single as NfseFiscalNotice).detail, 'Resposta do fisco não gravada', reason: act);
+        expect(t.ds.calls, ['$act 77', 'view 77'], reason: 'relê a voz depois do ato');
+      }
+
+      // nas LEITURAS a falha segue comum
+      final read = _make()..ds.xmlAnswer = notRecorded;
+      await read.cubit.xml();
+      await Future<void>.delayed(Duration.zero);
+      expect(read.out, [const NfseFiscalFailed(notRecorded)]);
     });
 
     test('consultar: sem novidade, autorizada ou novidade', () async {

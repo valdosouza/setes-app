@@ -8,10 +8,10 @@ import 'nfse_fiscal_entity.dart';
 /// atende o ramo `orders` (`BRANCH_INTERFACES`) e confere o privilégio dele
 /// (403 `PRIVILEGE_REQUIRED`).
 ///
-/// Só os atos que o pedido mostra: ler, transmitir, consultar, XML e DANFSe.
-/// O cancelar da NFS-e no pedido fica com a saga do cancelamento conjugado
-/// (NFE.E1.P2; Valdo, 2026-12-05, "Sim, sem o cancelar"). A OS segue com o
-/// datasource dela (`ServiceOrderNfseDatasource`), que tem o cancelar, a
+/// Os atos que o pedido mostra — ler, transmitir, consultar, XML e DANFSe — e
+/// o cancelar NO FISCO (NFE.E1.P2), que nenhuma tela chama direto: quem chama é
+/// a saga do cancelamento da nota, depois de reler o plano (D-F149). A OS segue
+/// com o datasource dela (`ServiceOrderNfseDatasource`), que tem o cancelar, a
 /// reconferência e as pendentes.
 ///
 /// Identidade: o `invoiceId` da nfse-api é o id do pedido (D1).
@@ -25,6 +25,12 @@ abstract class NfseDatasource {
 
   /// Consulta ativa (grava a voz nova — idempotente).
   Future<NfseRefreshResult> refresh(int invoiceId);
+
+  /// Cancela a NFS-e NO FISCO (`POST …/cancel {reason}`; motivo de 1 a 255 —
+  /// a nfse-api completa o texto curto). 409 `FISCAL_OUTCOME_NOT_RECORDED` e
+  /// 502/503 = desfecho DESCONHECIDO (D-F238: releia e consulte). O efeito na
+  /// nota é o PRÓXIMO passo, no ERP (D-F28).
+  Future<NfseCancelResult> cancel(int invoiceId, String reason);
 
   Future<String> xml(int invoiceId);
 
@@ -54,6 +60,10 @@ class NfseDatasourceImpl implements NfseDatasource {
   @override
   Future<NfseRefreshResult> refresh(int invoiceId) async =>
       NfseRefreshResult.fromJson(_data(await client.post('$_base/$invoiceId/refresh', const {})));
+
+  @override
+  Future<NfseCancelResult> cancel(int invoiceId, String reason) async =>
+      NfseCancelResult.fromJson(_data(await client.post('$_base/$invoiceId/cancel', {'reason': reason})));
 
   @override
   Future<String> xml(int invoiceId) async =>

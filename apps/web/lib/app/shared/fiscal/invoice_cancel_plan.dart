@@ -281,6 +281,47 @@ class InvoiceCancelPlan extends Equatable {
       ];
 }
 
+/// Resultado do CANCELAMENTO da nota no ERP (setes-api,
+/// `POST /api/billing/cancel`): o número da nota, o evento C e o que a API
+/// desfez junto. Nasceu no pedido como `OrderBillingCancel`, que segue lá como
+/// `typedef` (NFE.E1.P2). O DESTINO do documento (voltou a aberto, ou ficou
+/// cancelado quando a nota tem registro fiscal) NUNCA sai daqui: a tela relê o
+/// documento (D-F142).
+class InvoiceCancelResult extends Equatable {
+  const InvoiceCancelResult({
+    required this.orderId,
+    this.invoiceNumber = '',
+    this.event = 0,
+    this.checksReversed = 0,
+    this.bankSlipsCancelled = 0,
+    this.commissionsCompensated = 0,
+  });
+
+  final int    orderId;
+  final String invoiceNumber;
+  /// Nº do evento C na história da nota.
+  final int    event;
+  final int    checksReversed;
+  final int    bankSlipsCancelled;
+  final int    commissionsCompensated;
+
+  factory InvoiceCancelResult.fromJson(Map<String, dynamic> json) =>
+      InvoiceCancelResult(
+        orderId:       jsonInt(json['orderId']) ?? 0,
+        invoiceNumber: json['invoiceNumber']?.toString() ?? '',
+        event:         jsonInt(json['event']) ?? 0,
+        checksReversed:
+            (json['checksReversed'] as List<dynamic>? ?? const []).length,
+        bankSlipsCancelled:
+            (json['bankSlipsCancelled'] as List<dynamic>? ?? const []).length,
+        commissionsCompensated: jsonInt(json['commissionsCompensated']) ?? 0,
+      );
+
+  @override
+  List<Object?> get props =>
+      [orderId, invoiceNumber, event, checksReversed, bankSlipsCancelled, commissionsCompensated];
+}
+
 /// Códigos que MUDAM o comportamento da tela (D-F144); o resto passa a
 /// mensagem da API pela ponte.
 abstract final class FiscalCodes {
@@ -291,6 +332,10 @@ abstract final class FiscalCodes {
   static const authorityUnknown = 'FISCAL_AUTHORITY_UNKNOWN_RESPONSE';
   static const authorityUnavailable = 'FISCAL_AUTHORITY_UNAVAILABLE';
   static const resourceBusy = 'RESOURCE_BUSY';
+
+  /// D-F238: o fisco respondeu e a resposta NÃO foi gravada (409 da nfse-api)
+  /// — resultado INCERTO, nunca "não aconteceu".
+  static const outcomeNotRecorded = 'FISCAL_OUTCOME_NOT_RECORDED';
   static const cutoverPending = 'FISCAL_CUTOVER_PENDING';
   static const voiceUnavailable = 'FISCAL_VOICE_UNAVAILABLE';
 

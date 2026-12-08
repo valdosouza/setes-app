@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 
+import 'invoice_cancel_plan.dart' show FiscalCodes;
 import 'nfe_datasource.dart';
 import 'nfe_fiscal_entity.dart';
 
@@ -21,12 +22,18 @@ import 'nfe_fiscal_entity.dart';
 /// (a gravação da voz esbarrou numa trava depois do fisco), 500 sem código da
 /// casa e 408/502/503/504 do gateway. A tentativa pode estar em voo: a tela
 /// relê e oferece "Consultar". Só os ATOS usam esta régua.
+///
+/// NFE.E1.P2 (D-F238): também o 409 `FISCAL_OUTCOME_NOT_RECORDED` da nfse-api
+/// — o fisco respondeu e a resposta não foi gravada: resultado incerto. Vale
+/// para a NFS-e do pedido (transmitir, consultar e o cancelar da saga), que usa
+/// esta régua; a da OS (`isUnknownAuthorityOutcome`) não muda neste passo.
 bool isUnknownNfeOutcome(Failure failure) {
   if (failure is NetworkFailure) return true;
   final code = failure.code ?? '';
-  if (code == 'FISCAL_AUTHORITY_UNKNOWN_RESPONSE' || code == 'FISCAL_AUTHORITY_UNAVAILABLE') return true;
+  if (code == FiscalCodes.authorityUnknown || code == FiscalCodes.authorityUnavailable) return true;
   if (code == ClientFailureCodes.invalidResponse) return true;
-  if (code == 'RESOURCE_BUSY') return true;
+  if (code == FiscalCodes.resourceBusy) return true;
+  if (code == FiscalCodes.outcomeNotRecorded) return true;
   if (failure.statusCode == 500 && (code.isEmpty || code == 'INTERNAL')) return true;
   return code.isEmpty && const {408, 502, 503, 504}.contains(failure.statusCode);
 }

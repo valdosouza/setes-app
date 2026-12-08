@@ -264,3 +264,33 @@ class NfseRefreshResult extends Equatable {
   @override
   List<Object?> get props => [changed, kind, accessKey];
 }
+
+/// Resultado do cancelamento NO FISCO (nfse-api — `POST …/cancel`; NFE.E1.P2).
+/// O efeito na nota é o PRÓXIMO passo (`POST /api/billing/cancel` no ERP —
+/// D-F28).
+class NfseCancelResult extends Equatable {
+  const NfseCancelResult({
+    required this.invoiceId,
+    this.atAuthority = true,
+    this.warnings = const [],
+  });
+
+  final int invoiceId;
+
+  /// false = a voz C já existia (idempotente).
+  final bool atAuthority;
+  final List<String> warnings;
+
+  factory NfseCancelResult.fromJson(Map<String, dynamic> json) =>
+      NfseCancelResult(
+        invoiceId:   jsonInt(json['invoiceId']) ?? 0,
+        atAuthority: json['atAuthority'] != false,
+        warnings: (json['warnings'] as List<dynamic>? ?? [])
+            .map((w) => w.toString())
+            .where((w) => w.isNotEmpty)
+            .toList(),
+      );
+
+  @override
+  List<Object?> get props => [invoiceId, atAuthority, warnings];
+}
