@@ -20,12 +20,15 @@ import 'nfse_fiscal_entity.dart';
 /// D-F235, Q-NFE-P1-5) — a VOZ do fisco (nfse-api) com as linhas da OS:
 /// tentativa vigente pelo servidor, situação, DPS, processamento, consulta,
 /// número e chave da NFS-e e a linha do tempo. Botões: Transmitir, Consultar,
-/// XML e DANFSe. Sem cancelar (NFE.E1.P2) e sem "Manter a nota" (a decisão da
-/// substituição é da OS, pelo efeito do ERP): a substituição e o cancelamento
-/// no fisco sem a nota são DITOS, sem ação.
+/// XML e DANFSe; e, com o callback da página (NFE.E1.P2, Q-NFE-P2-1),
+/// "Cancelar NFS-e no fisco" na autorizada e "Aplicar o cancelamento na
+/// nota" quando o fisco cancelou e a nota não. Sem "Manter a nota" (a decisão
+/// da substituição é da OS, pelo efeito do ERP): a substituição é DITA.
 ///
-/// O PRIVILÉGIO não é lido aqui: a página do módulo passa [canTransmit] e
-/// [canConsult] (cerca D-PV51).
+/// O PRIVILÉGIO não é lido aqui: a página do módulo passa [canTransmit],
+/// [canConsult] e os callbacks do cancelar (null = sem o botão — cerca
+/// D-PV51). A seção nunca vai ao fisco para cancelar: o clique vai à página,
+/// que lê o plano antes (D-F29).
 class NfseFiscalSection extends StatelessWidget {
   const NfseFiscalSection({
     required this.state,
@@ -38,6 +41,8 @@ class NfseFiscalSection extends StatelessWidget {
     this.onRefresh,
     this.onXml,
     this.onDanfse,
+    this.onCancelAtAuthority,
+    this.onApplyLocalCancel,
     super.key,
   });
 
@@ -53,6 +58,13 @@ class NfseFiscalSection extends StatelessWidget {
   final VoidCallback? onRefresh;
   final VoidCallback? onXml;
   final VoidCallback? onDanfse;
+
+  /// "Cancelar NFS-e no fisco" (CANCELAR do ramo); null = sem o botão.
+  final VoidCallback? onCancelAtAuthority;
+
+  /// "Aplicar o cancelamento na nota" — o "Cancelar nota" do documento; null
+  /// = sem o botão (a pendência é só dita).
+  final VoidCallback? onApplyLocalCancel;
 
   bool get _busy => state.busy || parentBusy;
 
@@ -133,11 +145,16 @@ class NfseFiscalSection extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: SetesText('forms.serviceOrder.fiscalSubstitutedNeutralRow'.tr(), style: error),
                   ),
-                // o fisco cancelou e a nota não — dito, sem ação (NFE.E1.P2)
+                // o fisco cancelou e a nota não (DERIVADO pela nfse-api — D-F28)
                 if (view.localCancelPending && !documentCancelled)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: SetesText('forms.fiscal.nfseLocalCancelPendingNoAction'.tr(), style: error),
+                    child: SetesText(
+                        (onApplyLocalCancel != null
+                                ? 'forms.fiscal.nfseLocalCancelPending'
+                                : 'forms.fiscal.nfseLocalCancelPendingNoAction')
+                            .tr(),
+                        style: error),
                   ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -152,6 +169,11 @@ class NfseFiscalSection extends StatelessWidget {
                     if (view.xmlAvailable && onXml != null) _button('forms.serviceOrder.fiscalXml', Icons.code, onXml),
                     if (view.danfseAvailable && onDanfse != null)
                       _button('forms.serviceOrder.fiscalDanfse', Icons.picture_as_pdf_outlined, onDanfse),
+                    if (view.state == NfseState.authorized && !documentCancelled && onCancelAtAuthority != null)
+                      _button('forms.fiscal.nfseCancel', Icons.cancel_outlined, onCancelAtAuthority),
+                    if (view.localCancelPending && !documentCancelled && onApplyLocalCancel != null)
+                      _button('forms.serviceOrder.fiscalApplyLocalCancel', Icons.playlist_add_check, onApplyLocalCancel,
+                          primary: true),
                   ],
                 ),
               ],
@@ -191,7 +213,9 @@ class NfseFiscalSection extends StatelessWidget {
 
 /// O "No fisco" da NFS-e montado: dono do [NfseFiscalCubit] da nota, lê a voz
 /// ao abrir, entrega os desfechos à ponte de feedback e abre XML e DANFSe em
-/// nova aba. Os privilégios chegam da página do módulo.
+/// nova aba. Os privilégios chegam da página do módulo. O painel NÃO vai ao
+/// fisco para cancelar (NFE.E1.P2): entrega o clique à página por
+/// [onCancelAtAuthority] e [onApplyLocalCancel].
 class NfseFiscalPanel extends StatefulWidget {
   const NfseFiscalPanel({
     required this.invoiceId,
@@ -200,6 +224,8 @@ class NfseFiscalPanel extends StatefulWidget {
     this.parentBusy = false,
     this.canTransmit = false,
     this.canConsult = false,
+    this.onCancelAtAuthority,
+    this.onApplyLocalCancel,
     this.reloadToken = 0,
     this.datasource,
     super.key,
@@ -212,6 +238,13 @@ class NfseFiscalPanel extends StatefulWidget {
   final bool parentBusy;
   final bool canTransmit;
   final bool canConsult;
+
+  /// "Cancelar NFS-e no fisco": a página passa o callback só com o CANCELAR
+  /// do ramo; null = sem o botão.
+  final VoidCallback? onCancelAtAuthority;
+
+  /// "Aplicar o cancelamento na nota" — o "Cancelar nota" do documento.
+  final VoidCallback? onApplyLocalCancel;
 
   /// Sinal de recarga (NFE.E1.P2): quando MUDA, o painel relê a voz do fisco
   /// — a página troca o valor depois de um ato feito fora do painel (a saga do
@@ -289,6 +322,8 @@ class _NfseFiscalPanelState extends State<NfseFiscalPanel> {
           onRefresh: _cubit.refresh,
           onXml: _cubit.xml,
           onDanfse: _cubit.danfse,
+          onCancelAtAuthority: widget.onCancelAtAuthority,
+          onApplyLocalCancel: widget.onApplyLocalCancel,
         ),
       );
 }

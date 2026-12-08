@@ -151,6 +151,10 @@ class NfeFiscalDanfeReady extends NfeFiscalOutcome {
 /// da devolução). Cada ato: trava ([busy]), chama a nfe-api, entrega o
 /// desfecho em [outcomes] e RELÊ a voz (a tentativa R/F, a voz nova ou o C
 /// entram na linha do tempo). Um ato por vez: o 2º clique é ignorado.
+///
+/// O CANCELAR no fisco NÃO mora aqui (NFE.E1.P2; D-F29, Q-NFE-P2-2): nenhuma
+/// tela vai ao fisco sem o plano do cancelamento da nota — é da saga comum
+/// (`invoice_cancel_saga.dart`), pelo bloc do documento.
 class NfeFiscalCubit extends Cubit<NfeFiscalState> {
   NfeFiscalCubit({required this.datasource, required this.invoiceId})
       : super(const NfeFiscalState(loading: true));
@@ -253,20 +257,6 @@ class NfeFiscalCubit extends Cubit<NfeFiscalState> {
             : NfeFiscalNotice('forms.fiscal.nfeReconfirmNotRecorded', detail: r.detail ?? r.reason));
     if (!isClosed) emit(state.copyWith(reconfirmOffered: false));
   }
-
-  /// Cancelar NO FISCO (CANCELAR — motivo de 15 a 255). O efeito na nota é o
-  /// passo seguinte, do ERP ("Aplicar o cancelamento" — `localCancelPending`).
-  /// O aviso de prazo da UF vencido (`FISCAL_CANCEL_DEADLINE: …`) só avisa: a
-  /// recusa, se houver, é da SEFAZ.
-  Future<void> cancel(String reason) => _act(() => datasource.cancel(invoiceId, reason), (NfeCancelResult r) {
-        if (r.incident != null && r.incident!.isNotEmpty) {
-          return NfeFiscalNotice('forms.fiscal.nfeIncident', detail: r.incident);
-        }
-        final key = r.applyLocalCancel ? 'forms.fiscal.nfeCancelledApplyLocal' : 'forms.fiscal.nfeCancelled';
-        final deadline = r.warnings.where((w) => w.startsWith('FISCAL_CANCEL_DEADLINE'));
-        if (deadline.isNotEmpty) return NfeFiscalNotice(key, detail: deadline.first);
-        return r.applyLocalCancel ? NfeFiscalNotice(key) : NfeFiscalSucceeded(key);
-      });
 
   /// Leituras: falha comum (indisponível), nunca "desfecho desconhecido".
   Future<void> xml() => _act(() => datasource.xml(invoiceId), (NfeXml x) => NfeFiscalXmlReady(x),

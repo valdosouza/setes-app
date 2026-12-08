@@ -7,6 +7,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/entity/widgets/entity_date.dart';
 import '../../../../shared/feedback/feedback.dart';
+import '../../../../shared/fiscal/authority_cancel_dialog.dart';
 import '../../../../shared/fiscal/invoice_cancel_plan.dart';
 import '../../../../shared/fiscal/nfe_fiscal_section.dart';
 import '../../../../shared/fiscal/nfse_fiscal_section.dart';
@@ -323,6 +324,9 @@ class _OrderPageState extends State<OrderPage>
       // (D-F140): o bloc lê e devolve no one-shot; a decisão é do [_onCancelPlan]
       onCancelInvoice: () =>
           _bloc.add(OrderInvoiceCancelPlanRequested(state.order.id)),
+      // o botão de UM documento do "No fisco" também começa pelo plano (D-F29)
+      onCancelAtAuthority: (branch) => _bloc
+          .add(OrderAuthorityCancelPlanRequested(state.order.id, branch)),
     );
   }
 
@@ -335,21 +339,11 @@ class _OrderPageState extends State<OrderPage>
   /// motivo e o cancelamento local.
   Future<void> _onCancelPlan(OrderInvoiceCancelPlanReady ready) async {
     final plan = ready.plan;
-    final fiscalMessages = [
-      for (final b in plan.blocks)
-        if (b.field == 'fiscal') b.message,
-    ];
     switch (plan.cancelStep) {
       case InvoiceCancelStep.listBlocks:
-        final lines = [
-          for (final b in plan.localBlocks) '• ${b.message}',
-          if (plan.cashierOpen == false) '• ${'forms.serviceOrder.cancelNeedsCashier'.tr()}',
-          for (final m in fiscalMessages) '• $m',
-        ].join('\n');
-        await showValidationFeedback(
-            context, '${'forms.order.cancelInvoiceBlocked'.tr()}\n$lines');
+        await _showCancelPlanBlocks(plan);
       case InvoiceCancelStep.authorityMessage:
-        await showInfoFeedback(context, fiscalMessages.join('\n'));
+        await showInfoFeedback(context, _fiscalMessages(plan).join('\n'));
       case InvoiceCancelStep.notCancellable:
         // sem bloqueio e sem barreira, mas o servidor disse que não cabe
         await showValidationFeedback(context, 'forms.order.cancelInvoiceBlocked'.tr());
@@ -399,6 +393,50 @@ class _OrderPageState extends State<OrderPage>
       return;
     }
     _showFailure(failure);
+  }
+
+  /// O PLANO chegou para o botão de UM documento do "No fisco" ("Cancelar
+  /// NF-e no fisco" / "Cancelar NFS-e no fisco" — NFE.E1.P2, Q-NFE-P2-2): o
+  /// próximo passo vem SÓ dele ([InvoiceCancelPlan.authorityStep]). D-F29: com
+  /// bloqueio local ou caixa fechado a tela lista o que resolver e NÃO vai ao
+  /// fisco (o fisco cancelaria e a nota ficaria). Liberado → o motivo e só o
+  /// fisco daquele documento; a nota fica para o "Aplicar o cancelamento na
+  /// nota". A ordem entre os dois botões é livre (Q-NFE-P2-5).
+  Future<void> _onAuthorityCancelPlan(OrderAuthorityCancelPlanReady ready) async {
+    final plan = ready.plan;
+    switch (plan.authorityStep) {
+      case AuthorityCancelStep.listBlocks:
+        await _showCancelPlanBlocks(plan);
+      case AuthorityCancelStep.authorityMessage:
+        await showInfoFeedback(context, _fiscalMessages(plan).join('\n'));
+      case AuthorityCancelStep.notCancellable:
+        // sem bloqueio e sem barreira, mas o servidor disse que não cabe
+        await showValidationFeedback(context, 'forms.order.cancelInvoiceBlocked'.tr());
+      case AuthorityCancelStep.proceed:
+        // o mínimo de 15 do motivo segue o fisco do documento (RF-NFE-80)
+        final reason = await showAuthorityCancelDialog(context, ready.documentNumber, ready.branch);
+        if (reason == null || _bloc.isClosed) return;
+        _bloc.add(OrderAuthorityCancelRequested(
+            orderId: plan.orderId, reason: reason, branch: ready.branch, standing: plan.standing));
+    }
+  }
+
+  /// As frases do servidor dos blocos `fiscal` do plano.
+  List<String> _fiscalMessages(InvoiceCancelPlan plan) => [
+        for (final b in plan.blocks)
+          if (b.field == 'fiscal') b.message,
+      ];
+
+  /// O plano impede por bloqueio local ou caixa fechado: lista o que resolver
+  /// (as frases do servidor). Nada vai ao fisco.
+  Future<void> _showCancelPlanBlocks(InvoiceCancelPlan plan) async {
+    final lines = [
+      for (final b in plan.localBlocks) '• ${b.message}',
+      if (plan.cashierOpen == false) '• ${'forms.serviceOrder.cancelNeedsCashier'.tr()}',
+      for (final m in _fiscalMessages(plan)) '• $m',
+    ].join('\n');
+    await showValidationFeedback(
+        context, '${'forms.order.cancelInvoiceBlocked'.tr()}\n$lines');
   }
 
   // -------------------------------------------------------------------
@@ -537,6 +575,7 @@ class _OrderPageState extends State<OrderPage>
             current is OrderNegotiationFailure ||
             current is OrderReturnOpened ||
             current is OrderInvoiceCancelPlanReady ||
+            current is OrderAuthorityCancelPlanReady ||
             current is OrderInvoiceCancelled ||
             current is OrderInvoiceCancelFailure ||
             current is OrderFiscalNotice ||
@@ -587,6 +626,10 @@ class _OrderPageState extends State<OrderPage>
           }
           if (state is OrderInvoiceCancelPlanReady) {
             _onCancelPlan(state);
+            return;
+          }
+          if (state is OrderAuthorityCancelPlanReady) {
+            _onAuthorityCancelPlan(state);
             return;
           }
           if (state is OrderInvoiceCancelled) {
@@ -706,6 +749,7 @@ class _OrderDetailView extends StatelessWidget {
     required this.onValidate,
     required this.onReturn,
     required this.onCancelInvoice,
+    required this.onCancelAtAuthority,
     super.key,
   });
 
@@ -728,6 +772,10 @@ class _OrderDetailView extends StatelessWidget {
 
   /// Ação "Cancelar nota" do pedido FATURADO (privilégio CANCELAR — D12).
   final VoidCallback onCancelInvoice;
+
+  /// O botão de UM documento do "No fisco" ("Cancelar NF-e no fisco" /
+  /// "Cancelar NFS-e no fisco" — privilégio CANCELAR): o ramo diz qual.
+  final void Function(InvoiceBranch branch) onCancelAtAuthority;
 
   OrderFull get order => state.order;
   bool get busy => state.saving;
@@ -930,12 +978,13 @@ class _OrderDetailView extends StatelessWidget {
             // cancelamento na nota = CANCELAR; a nfe-api e o setes-api
             // conferem de novo. "Aplicar" usa o "Cancelar nota" de sempre.
             // NFE.E1.P2: o painel relê a voz a cada execução do cancelamento
-            // da nota (`reloadToken`) — a saga roda fora dele.
+            // da nota (`reloadToken`) — a saga roda fora dele. O painel não
+            // vai ao fisco para cancelar: entrega o clique por callback (só
+            // com CANCELAR) e a página pede o PLANO antes (D-F29, Q-NFE-P2-2).
             if (!order.isOpen && order.items.any((item) => !item.isService))
               NfeFiscalPanel(
                 key: ValueKey('nfe-order-${order.id}'),
                 invoiceId: order.id,
-                documentNumber: '${order.number ?? order.id}',
                 // com serviço, as duas notas aparecem — cada uma com o nome (4b)
                 titleKey: order.hasService ? 'forms.fiscal.sectionNfe' : 'forms.serviceOrder.fiscalSection',
                 dtEmission: order.invoiceDtEmission,
@@ -943,15 +992,19 @@ class _OrderDetailView extends StatelessWidget {
                 parentBusy: busy,
                 canTransmit: CurrentInterface.can('TRANSMITIR'),
                 canConsult: CurrentInterface.can('CONSULTAR'),
-                canCancelAtAuthority: CurrentInterface.can('CANCELAR'),
+                onCancelAtAuthority:
+                    CurrentInterface.can('CANCELAR') ? () => onCancelAtAuthority(InvoiceBranch.merchandise) : null,
                 onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null,
                 reloadToken: state.fiscalEpoch,
               ),
             // NFE.E1.P1 (mudança 4b; D-F235, Q-NFE-P1-5): o pedido faturado com
             // serviço mostra também a NFS-e (nfse-api, ramo `orders`) pela peça
             // comum: transmitir = TRANSMITIR, consultar = CONSULTAR, XML e
-            // DANFSe. O cancelamento da NFS-e no fisco é do "Cancelar nota"
-            // (NFE.E1.P2): a saga cancela a NF-e, a NFS-e e por fim a nota.
+            // DANFSe. NFE.E1.P2: o "Cancelar nota" cancela a NF-e, a NFS-e e
+            // por fim a nota (a saga); e cada painel tem o botão do SEU
+            // documento ("Cancelar NFS-e no fisco") e o "Aplicar o cancelamento
+            // na nota", só com CANCELAR — a ordem entre os botões é livre
+            // (Q-NFE-P2-1, Q-NFE-P2-5).
             if (!order.isOpen && order.hasService)
               NfseFiscalPanel(
                 key: ValueKey('nfse-order-${order.id}'),
@@ -961,6 +1014,9 @@ class _OrderDetailView extends StatelessWidget {
                 parentBusy: busy,
                 canTransmit: CurrentInterface.can('TRANSMITIR'),
                 canConsult: CurrentInterface.can('CONSULTAR'),
+                onCancelAtAuthority:
+                    CurrentInterface.can('CANCELAR') ? () => onCancelAtAuthority(InvoiceBranch.service) : null,
+                onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null,
               ),
             if (order.isOpen) ...[
               const SizedBox(height: 24),

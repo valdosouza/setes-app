@@ -12,7 +12,11 @@
 // (4) documento com a nota cancelada: nada que mude a nota, documentos abrem;
 // (5) a voz indisponível é dita como tal, sem botões;
 // (6) o diálogo do cancelamento no fisco exige 15 caracteres (TJust) e o de
-//     sempre segue sem mínimo.
+//     sempre segue sem mínimo;
+// (7) NFE.E1.P2 mudança 5 (Q-NFE-P2-2): o PAINEL não vai ao fisco para
+//     cancelar — entrega o clique à página, que lê o plano antes; o diálogo do
+//     botão de um documento leva o título do documento e o mínimo de 15 só na
+//     NF-e (RF-NFE-80).
 
 import 'dart:convert';
 import 'dart:io';
@@ -26,6 +30,7 @@ import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:setes_web/app/shared/billing/cancel_invoice_dialog.dart';
 import 'package:setes_web/app/shared/fiscal/fiscal.dart';
 import 'package:setes_widgets/setes_widgets.dart';
@@ -54,6 +59,8 @@ const _authorized = NfeFiscalView(
 );
 
 const _neverSent = NfeFiscalView();
+
+class _NfeMock extends Mock implements NfeDatasource {}
 
 /// Liga todos os callbacks e grava quem foi chamado.
 class _Calls {
@@ -256,6 +263,106 @@ void main() {
     expect(find.text('Situação fiscal indisponível: Fisco indisponível'), findsOneWidget);
     expect(find.text('Transmitir'), findsNothing);
     expect(find.text('Consultar'), findsNothing);
+  });
+
+  // NFE.E1.P2 mudança 5 (Q-NFE-P2-2): nenhuma tela vai ao fisco sem o plano
+  group('o painel entrega o clique do cancelar à página (NFE.E1.P2)', () {
+    Future<({_NfeMock nfe, List<String> clicks})> pumpPanel(WidgetTester tester, NfeFiscalView view,
+        {bool withCallbacks = true}) async {
+      final nfe = _NfeMock();
+      when(() => nfe.getView(any())).thenAnswer((_) async => view);
+      final clicks = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: NfeFiscalPanel(
+              invoiceId: 3437,
+              datasource: nfe,
+              today: _today,
+              onCancelAtAuthority: withCallbacks ? () => clicks.add('cancel') : null,
+              onApplyLocalCancel: withCallbacks ? () => clicks.add('apply') : null,
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      return (nfe: nfe, clicks: clicks);
+    }
+
+    testWidgets('"Cancelar NF-e no fisco" chama a página; a nfe-api não é chamada para cancelar', (tester) async {
+      final t = await pumpPanel(tester, _authorized);
+      await tester.ensureVisible(find.text('Cancelar NF-e no fisco'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar NF-e no fisco'));
+      await tester.pumpAndSettle();
+
+      expect(t.clicks, ['cancel']);
+      expect(find.byType(CancelInvoiceDialog), findsNothing, reason: 'o motivo é pedido pela página, depois do plano');
+      verifyNever(() => t.nfe.cancel(any(), any()));
+      verify(() => t.nfe.getView(3437)).called(1);
+    });
+
+    testWidgets('o fisco cancelou e a nota não: "Aplicar o cancelamento na nota" chama a página', (tester) async {
+      final t = await pumpPanel(
+          tester,
+          const NfeFiscalView(
+              state: FiscalState.cancelled,
+              currentAttempt: 1,
+              transmissions: [NfeTransmission(attempt: 1, environment: 'P', number: '3436')],
+              localCancelPending: true));
+      await tester.tap(find.text('Aplicar o cancelamento na nota'));
+      expect(t.clicks, ['apply']);
+    });
+
+    testWidgets('sem os callbacks (interface sem CANCELAR; a devolução): nenhum cancelar no painel', (tester) async {
+      await pumpPanel(tester, _authorized, withCallbacks: false);
+      expect(find.text('NF-e 3437'), findsOneWidget);
+      expect(find.textContaining('Cancelar'), findsNothing);
+    });
+
+    test('a peça não tem caminho direto ao fisco para cancelar (fonte)', () {
+      final section = File('lib/app/shared/fiscal/nfe_fiscal_section.dart').readAsStringSync();
+      expect(section, isNot(contains('canCancelAtAuthority')));
+      expect(section, isNot(contains('_askCancel')));
+      expect(section, isNot(contains('_cubit.cancel(')));
+      expect(section, contains('onCancelAtAuthority: widget.onCancelAtAuthority,'));
+    });
+  });
+
+  group('diálogo do botão de um documento (NFE.E1.P2; RF-NFE-80)', () {
+    Future<List<String?>> openDialog(WidgetTester tester, InvoiceBranch branch) async {
+      final results = <String?>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => SetesButton(
+            label: 'abrir',
+            onPressed: () async => results.add(await showAuthorityCancelDialog(context, '1901', branch)),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      return results;
+    }
+
+    testWidgets('botão da NF-e: o título da NF-e e o mínimo de 15 caracteres', (tester) async {
+      final results = await openDialog(tester, InvoiceBranch.merchandise);
+      expect(find.text('Cancelar no fisco a NF-e do documento 1901'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'curto');
+      await tester.tap(find.text('Cancelar no fisco'));
+      await tester.pumpAndSettle();
+      expect(find.text('O motivo deve ter pelo menos 15 caracteres'), findsWidgets);
+      expect(results, isEmpty);
+    });
+
+    testWidgets('botão da NFS-e: o título da NFS-e e sem mínimo (a nfse-api completa o curto)', (tester) async {
+      final results = await openDialog(tester, InvoiceBranch.service);
+      expect(find.text('Cancelar no fisco a NFS-e do documento 1901'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'curto');
+      await tester.tap(find.text('Cancelar no fisco'));
+      await tester.pumpAndSettle();
+      expect(results, ['curto']);
+    });
   });
 
   group('diálogo do cancelamento', () {

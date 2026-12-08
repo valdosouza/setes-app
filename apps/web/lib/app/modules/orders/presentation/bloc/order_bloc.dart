@@ -36,7 +36,9 @@ part 'order_state.dart';
 /// Mensagens): a página entrega à PONTE, que deriva o canal.
 /// O CANCELAMENTO DA NOTA (NFE.E1.P2) é a saga comum de `shared/fiscal`
 /// ([InvoiceCancelSaga]): o bloc pede o plano, entrega à página e, com o
-/// motivo, roda a saga — a NF-e e a NFS-e no fisco antes da nota no ERP.
+/// motivo, roda a saga — a NF-e e a NFS-e no fisco antes da nota no ERP. O
+/// botão de UM documento do "No fisco" segue o mesmo caminho (plano, motivo)
+/// e vai só ao fisco daquele documento.
 class OrderBloc extends Bloc<OrderEvent, OrderState> {
   OrderBloc({
     required this.getlist,
@@ -64,6 +66,8 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     on<OrderReturnRequested>(_onReturnRequested);
     on<OrderInvoiceCancelPlanRequested>(_onInvoiceCancelPlanRequested);
     on<OrderInvoiceCancelRequested>(_onInvoiceCancelRequested);
+    on<OrderAuthorityCancelPlanRequested>(_onAuthorityCancelPlanRequested);
+    on<OrderAuthorityCancelRequested>(_onAuthorityCancelRequested);
     on<OrderNegotiationRequested>(_onNegotiationRequested);
     on<OrderNegotiationSaveRequested>(_onNegotiationSaveRequested);
   }
@@ -355,22 +359,46 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
 
   /// 1º passo de todo cancelamento da nota (NFE.E1.P2; D-F140): o PLANO do
   /// setes-api → one-shot [OrderInvoiceCancelPlanReady]; a página decide o
-  /// próximo passo só por ele. Só lê. Falha (403 sem CANCELAR, 409 não
-  /// faturado, 503 voz do fisco indisponível) vai à ponte. O plano só abre
-  /// sobre o detalhe que o pediu: com a tela em outro lugar, some sem aviso.
+  /// próximo passo só por ele. Só lê.
   Future<void> _onInvoiceCancelPlanRequested(
-      OrderInvoiceCancelPlanRequested event, Emitter<OrderState> emit) async {
-    if (_invoiceCancelling || _detail?.id != event.orderId) return;
+          OrderInvoiceCancelPlanRequested event, Emitter<OrderState> emit) =>
+      _readCancelPlan(
+          event.orderId,
+          emit,
+          (plan, number) =>
+              OrderInvoiceCancelPlanReady(plan, documentNumber: number));
+
+  /// O botão de UM documento ("Cancelar NF-e no fisco" / "Cancelar NFS-e no
+  /// fisco" — Q-NFE-P2-2) começa pelo MESMO plano (D-F29: com algo impedindo o
+  /// cancelamento da nota, o fisco cancelaria e a nota ficaria) → one-shot
+  /// [OrderAuthorityCancelPlanReady], com o ramo do botão. Só lê.
+  Future<void> _onAuthorityCancelPlanRequested(
+          OrderAuthorityCancelPlanRequested event, Emitter<OrderState> emit) =>
+      _readCancelPlan(
+          event.orderId,
+          emit,
+          (plan, number) => OrderAuthorityCancelPlanReady(plan,
+              branch: event.branch, documentNumber: number));
+
+  /// Lê o PLANO do cancelamento da nota e entrega o one-shot de [ready] (com o
+  /// plano e o número do pedido). Falha (403 sem CANCELAR, 409 não faturado,
+  /// 503 voz do fisco indisponível) vai à ponte. O plano só abre sobre o
+  /// detalhe que o pediu: com a tela em outro lugar, some sem aviso.
+  Future<void> _readCancelPlan(
+      int orderId,
+      Emitter<OrderState> emit,
+      OrderState Function(InvoiceCancelPlan plan, String documentNumber)
+          ready) async {
+    if (_invoiceCancelling || _detail?.id != orderId) return;
     _invoiceCancelling = true; // duplo-clique: um plano, um diálogo
     try {
       _emitDetail(emit, saving: true);
-      final result = await cancelSaga.plan(event.orderId);
+      final result = await cancelSaga.plan(orderId);
       final detail = _detail;
-      if (detail == null || detail.id != event.orderId) return;
+      if (detail == null || detail.id != orderId) return;
       result.fold(
         (failure) => emit(OrderActionFailure(failure)),
-        (plan) => emit(OrderInvoiceCancelPlanReady(plan,
-            documentNumber: '${detail.number ?? detail.id}')),
+        (plan) => emit(ready(plan, '${detail.number ?? detail.id}')),
       );
       _emitDetail(emit);
     } finally {
@@ -396,6 +424,46 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
       await result.fold(
         (stopped) => _onInvoiceCancelStopped(event.orderId, stopped, emit),
         (outcome) => _onInvoiceCancelDone(event.orderId, outcome, emit),
+      );
+    } finally {
+      _invoiceCancelling = false;
+    }
+  }
+
+  /// O botão de UM documento, com o motivo (Q-NFE-P2-2): SÓ o fisco do ramo
+  /// (saga comum, `atAuthority` — o plano é relido antes, D-F149), sem o
+  /// cancelamento local: a nota fica para o "Aplicar o cancelamento na nota".
+  /// A ordem entre os dois botões é livre (Q-NFE-P2-5). A mesma trava de
+  /// duplo-clique do "Cancelar nota"; depois o detalhe é RELIDO e os painéis
+  /// releem a voz — a pendência ("o fisco cancelou e a nota não") vem deles.
+  Future<void> _onAuthorityCancelRequested(
+      OrderAuthorityCancelRequested event, Emitter<OrderState> emit) async {
+    if (_invoiceCancelling) return;
+    _invoiceCancelling = true;
+    try {
+      if (_detail?.id == event.orderId) _emitDetail(emit, saving: true);
+      final result = await cancelSaga.atAuthority(
+          event.orderId, event.reason, event.branch,
+          standing: event.standing);
+      _fiscalEpoch++;
+      await result.fold(
+        // parou no plano relido ou no fisco: os avisos do "Cancelar nota"
+        (stopped) => _onInvoiceCancelStopped(event.orderId, stopped, emit),
+        (cancelled) async {
+          // o fisco cancelou o documento e a nota segue de pé: diz o próximo
+          // passo, com os avisos de prazo do fisco numa linha abaixo
+          emit(OrderFiscalNotice(
+              cancelled.branch == InvoiceBranch.merchandise
+                  ? 'forms.fiscal.nfeCancelledApplyLocal'
+                  : 'forms.fiscal.nfseCancelledApplyLocal',
+              detail: cancelled.warnings.isEmpty
+                  ? null
+                  : cancelled.warnings.join('\n')));
+          _emitAuthorityIncidents([cancelled], emit);
+          if (_detail?.id == event.orderId) {
+            await _reloadDetail(event.orderId, emit);
+          }
+        },
       );
     } finally {
       _invoiceCancelling = false;

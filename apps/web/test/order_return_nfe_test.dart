@@ -25,4 +25,13 @@ void main() {
     expect(src, isNot(contains('canCancelAtAuthority')));
     expect(src, isNot(contains('onApplyLocalCancel')));
   });
+
+  // NFE.E1.P2 mudança 5: no pedido o "Cancelar NF-e no fisco" virou callback
+  // da página (que lê o plano antes); a devolução segue sem o cancelar
+  test('a devolução segue sem o cancelar: não passa o callback nem abre o diálogo do motivo', () {
+    final src = File('lib/app/modules/order_returns/presentation/page/order_return_page.dart').readAsStringSync();
+    expect(src, isNot(contains('onCancelAtAuthority')));
+    expect(src, isNot(contains('showAuthorityCancelDialog')));
+    expect(src, isNot(contains('OrderAuthorityCancel')));
+  });
 }

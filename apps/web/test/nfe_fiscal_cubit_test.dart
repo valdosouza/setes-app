@@ -10,6 +10,7 @@
 //     Q-NFE-P1-6); o da devolução, no order_return_nfe_test (mudança 5).
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -223,23 +224,16 @@ void main() {
     });
   });
 
+  // NFE.E1.P2 mudança 5 (Q-NFE-P2-2): o cancelar no fisco SAIU do cubit —
+  // nenhuma tela vai ao fisco sem o plano do cancelamento da nota. Os dois
+  // casos que moravam aqui (o motivo e o próximo passo "aplicar na nota"; o
+  // aviso de prazo da UF) passaram para o bloc do pedido, sobre a saga:
+  // order_invoice_cancel_test.dart, grupo 'o botão de UM documento'.
   group('cancelar no fisco', () {
-    test('leva o motivo; o próximo passo é aplicar o cancelamento na nota', () async {
-      final t = _make()
-        ..ds.cancelAnswer = const NfeCancelResult(invoiceId: 3437, state: 'cancelled', applyLocalCancel: true);
-      await t.cubit.cancel('Cliente desistiu da compra');
-      await Future<void>.delayed(Duration.zero);
-      expect(t.ds.calls, ['cancel 3437 Cliente desistiu da compra', 'view 3437']);
-      expect(t.out, [const NfeFiscalNotice('forms.fiscal.nfeCancelledApplyLocal')]);
-    });
-
-    test('prazo da UF vencido só avisa (a recusa é da SEFAZ)', () async {
-      const warning = 'FISCAL_CANCEL_DEADLINE: passaram 30 horas da autorização e o prazo de PR é de 24';
-      final t = _make()
-        ..ds.cancelAnswer = const NfeCancelResult(invoiceId: 3437, warnings: [warning], applyLocalCancel: true);
-      await t.cubit.cancel('Cliente desistiu da compra');
-      await Future<void>.delayed(Duration.zero);
-      expect(t.out, [const NfeFiscalNotice('forms.fiscal.nfeCancelledApplyLocal', detail: warning)]);
+    test('o cubit não cancela: o ato é da saga do cancelamento da nota, pelo bloc do documento', () {
+      final src = File('lib/app/shared/fiscal/nfe_fiscal_cubit.dart').readAsStringSync();
+      expect(src, isNot(contains('Future<void> cancel(')));
+      expect(src, isNot(contains('datasource.cancel(')));
     });
   });
 

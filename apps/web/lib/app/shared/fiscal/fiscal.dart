@@ -3,6 +3,7 @@
 /// do ERP e a saga), NFE.E1.P2.
 library;
 
+export 'authority_cancel_dialog.dart';
 export 'fiscal_format.dart';
 export 'fiscal_state.dart';
 export 'invoice_cancel_datasource.dart';

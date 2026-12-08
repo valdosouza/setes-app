@@ -8,10 +8,16 @@
 // (3) cada ato trava, entrega o desfecho e relê; o desfecho desconhecido de um
 //     ATO avisa e manda consultar; nas leituras a falha é comum;
 // (4) a seção: botões pelo `state` do servidor e pelo privilégio que a página
-//     passa; NENHUM cancelar (fica com a NFE.E1.P2 — Valdo, 2026-12-05, "Sim,
-//     sem o cancelar"); cancelamento no fisco e substituição são DITOS;
+//     passa; SEM os callbacks do cancelar não há cancelar nenhum, e o
+//     cancelamento no fisco e a substituição são só DITOS (como nasceu na
+//     NFE.E1.P1 — Valdo, 2026-12-05, "Sim, sem o cancelar");
 // (5) o pedido misto mostra os dois documentos, "No fisco — NF-e" e "No fisco
-//     — NFS-e", e a página só põe a NFS-e no pedido faturado com serviço.
+//     — NFS-e", e a página só põe a NFS-e no pedido faturado com serviço;
+// (6) NFE.E1.P2 mudança 5 (Q-NFE-P2-1, P2-2): COM os callbacks da página a
+//     seção ganha "Cancelar NFS-e no fisco" (só na autorizada) e "Aplicar o
+//     cancelamento na nota" (o fisco cancelou e a nota não); o painel entrega
+//     o clique e NÃO vai ao fisco; no pedido misto a pendência aparece nas
+//     duas views, cada uma com o botão do seu documento.
 
 import 'dart:async';
 import 'dart:convert';
@@ -135,6 +141,8 @@ Future<List<String>> _pump(
   bool canTransmit = true,
   bool canConsult = true,
   bool documentCancelled = false,
+  bool withCancel = false,
+  bool withApply = false,
 }) async {
   final calls = <String>[];
   await tester.pumpWidget(MaterialApp(
@@ -149,6 +157,8 @@ Future<List<String>> _pump(
           onRefresh: () => calls.add('refresh'),
           onXml: () => calls.add('xml'),
           onDanfse: () => calls.add('danfse'),
+          onCancelAtAuthority: withCancel ? () => calls.add('cancel') : null,
+          onApplyLocalCancel: withApply ? () => calls.add('apply') : null,
         ),
       ),
     ),
@@ -457,7 +467,177 @@ void main() {
     });
   });
 
+  // NFE.E1.P2 mudança 5 (Q-NFE-P2-1, P2-2): os botões do cancelar, por callback
+  group('seção: os botões do cancelar (NFE.E1.P2)', () {
+    const pending = NfseFiscalView(
+        state: NfseState.cancelled,
+        currentAttempt: 1,
+        transmissions: [NfseTransmission(attempt: 1)],
+        localCancelPending: true);
+
+    testWidgets('autorizada, com o callback da página: "Cancelar NFS-e no fisco" entrega o clique', (tester) async {
+      final calls = await _pump(tester, const NfseFiscalState(view: _authorized), withCancel: true, withApply: true);
+      expect(find.text('Aplicar o cancelamento na nota'), findsNothing);
+      await tester.tap(find.text('Cancelar NFS-e no fisco'));
+      expect(calls, ['cancel']);
+    });
+
+    testWidgets('só na autorizada: nunca transmitida, rejeitada e cancelada não têm o botão', (tester) async {
+      for (final view in const [
+        NfseFiscalView(),
+        NfseFiscalView(state: NfseState.rejected, currentAttempt: 1, transmissions: [NfseTransmission(attempt: 1)]),
+        pending,
+      ]) {
+        await _pump(tester, NfseFiscalState(view: view), withCancel: true, withApply: true);
+        expect(find.text('Cancelar NFS-e no fisco'), findsNothing, reason: view.state);
+      }
+    });
+
+    testWidgets('o fisco cancelou e a nota não: a pendência diz o que fazer e "Aplicar o cancelamento na nota"',
+        (tester) async {
+      final calls = await _pump(tester, const NfseFiscalState(view: pending), withCancel: true, withApply: true);
+      expect(
+          find.text('A NFS-e foi cancelada no fisco, mas a nota ainda não foi cancelada no sistema. '
+              'Use "Aplicar o cancelamento na nota".'),
+          findsOneWidget);
+      await tester.tap(find.text('Aplicar o cancelamento na nota'));
+      expect(calls, ['apply']);
+    });
+
+    testWidgets('pedido com a nota já cancelada: nenhum dos dois botões', (tester) async {
+      await _pump(tester, const NfseFiscalState(view: _authorized),
+          withCancel: true, withApply: true, documentCancelled: true);
+      expect(find.text('Cancelar NFS-e no fisco'), findsNothing);
+      await _pump(tester, const NfseFiscalState(view: pending),
+          withCancel: true, withApply: true, documentCancelled: true);
+      expect(find.text('Aplicar o cancelamento na nota'), findsNothing);
+      expect(find.textContaining('A NFS-e foi cancelada no fisco'), findsNothing);
+    });
+
+    testWidgets('o PAINEL entrega o clique à página e não vai ao fisco (o cancelar é da saga)', (tester) async {
+      final ds = _FakeNfse()..view = _authorized;
+      final clicks = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: NfseFiscalPanel(
+              invoiceId: 77,
+              datasource: ds,
+              onCancelAtAuthority: () => clicks.add('cancel'),
+              onApplyLocalCancel: () => clicks.add('apply'),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cancelar NFS-e no fisco'));
+      await tester.pumpAndSettle();
+
+      expect(clicks, ['cancel']);
+      expect(ds.calls, ['view 77'], reason: 'nenhum cancel na nfse-api: quem cancela é a saga, depois do plano');
+    });
+
+    testWidgets('o PAINEL sem os callbacks (interface sem CANCELAR): nenhum cancelar', (tester) async {
+      final ds = _FakeNfse()..view = _authorized;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: NfseFiscalPanel(invoiceId: 77, datasource: ds))),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Cancelar'), findsNothing);
+    });
+  });
+
   group('pedido misto: os dois documentos', () {
+    // NFE.E1.P2 mudança 5: a pendência nas DUAS views, cada painel com o botão
+    // do seu documento (a ordem entre os botões é livre — Q-NFE-P2-5)
+    const nfeNumber = [NfeTransmission(attempt: 1, environment: 'H', number: '5')];
+    const nfeAuthorized = NfeFiscalView(state: FiscalState.authorized, currentAttempt: 1, transmissions: nfeNumber);
+    const nfePending = NfeFiscalView(
+        state: FiscalState.cancelled, currentAttempt: 1, transmissions: nfeNumber, localCancelPending: true);
+    const nfsePending = NfseFiscalView(
+        state: NfseState.cancelled,
+        currentAttempt: 1,
+        transmissions: [NfseTransmission(attempt: 1)],
+        localCancelPending: true);
+    const nfePendingText = 'A NF-e foi cancelada no fisco, mas a nota ainda não foi cancelada no sistema.';
+    const nfsePendingText = 'A NFS-e foi cancelada no fisco, mas a nota ainda não foi cancelada no sistema.';
+    const useApply = ' Use "Aplicar o cancelamento na nota".';
+
+    /// As duas seções do pedido misto, com (ou sem) os callbacks do CANCELAR.
+    Future<List<String>> pumpBoth(WidgetTester tester,
+        {required NfeFiscalView nfe, required NfseFiscalView nfse, bool canCancel = true}) async {
+      final calls = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(children: [
+              NfeFiscalSection(
+                titleKey: 'forms.fiscal.sectionNfe',
+                today: DateTime(2026, 12, 8),
+                state: NfeFiscalState(view: nfe),
+                onCancelAtAuthority: canCancel ? () => calls.add('nfe:cancel') : null,
+                onApplyLocalCancel: canCancel ? () => calls.add('nfe:apply') : null,
+              ),
+              NfseFiscalSection(
+                state: NfseFiscalState(view: nfse),
+                onCancelAtAuthority: canCancel ? () => calls.add('nfse:cancel') : null,
+                onApplyLocalCancel: canCancel ? () => calls.add('nfse:apply') : null,
+              ),
+            ]),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      return calls;
+    }
+
+    Future<void> tap(WidgetTester tester, String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+    }
+
+    testWidgets('NF-e cancelada no fisco e NFS-e autorizada: a NF-e diz a pendência e a NFS-e mostra o botão dela',
+        (tester) async {
+      final calls = await pumpBoth(tester, nfe: nfePending, nfse: _authorized);
+      expect(find.text('$nfePendingText$useApply'), findsOneWidget);
+      expect(find.text('Cancelar NF-e no fisco'), findsNothing);
+      expect(find.text('Aplicar o cancelamento na nota'), findsOneWidget);
+      await tap(tester, 'Cancelar NFS-e no fisco');
+      await tap(tester, 'Aplicar o cancelamento na nota');
+      expect(calls, ['nfse:cancel', 'nfe:apply']);
+    });
+
+    testWidgets('o inverso — NFS-e cancelada no fisco e NF-e autorizada: a NFS-e diz a pendência e a NF-e, o botão',
+        (tester) async {
+      final calls = await pumpBoth(tester, nfe: nfeAuthorized, nfse: nfsePending);
+      expect(find.text('$nfsePendingText$useApply'), findsOneWidget);
+      expect(find.text('Cancelar NFS-e no fisco'), findsNothing);
+      expect(find.text('Aplicar o cancelamento na nota'), findsOneWidget);
+      await tap(tester, 'Cancelar NF-e no fisco');
+      await tap(tester, 'Aplicar o cancelamento na nota');
+      expect(calls, ['nfe:cancel', 'nfse:apply']);
+    });
+
+    testWidgets('as duas canceladas no fisco e a nota de pé: a pendência nas DUAS views, cada uma com o "Aplicar"',
+        (tester) async {
+      await pumpBoth(tester, nfe: nfePending, nfse: nfsePending);
+      expect(find.text('$nfePendingText$useApply'), findsOneWidget);
+      expect(find.text('$nfsePendingText$useApply'), findsOneWidget);
+      expect(find.text('Aplicar o cancelamento na nota'), findsNWidgets(2));
+      expect(find.textContaining('Cancelar N'), findsNothing);
+    });
+
+    testWidgets('sem CANCELAR na interface: nenhum botão do cancelar; a pendência só é dita', (tester) async {
+      await pumpBoth(tester, nfe: nfeAuthorized, nfse: _authorized, canCancel: false);
+      expect(find.textContaining('Cancelar'), findsNothing);
+      await pumpBoth(tester, nfe: nfePending, nfse: nfsePending, canCancel: false);
+      expect(find.textContaining('Aplicar'), findsNothing);
+      expect(find.text(nfePendingText), findsOneWidget);
+      expect(find.text(nfsePendingText), findsOneWidget);
+    });
+
     testWidgets('"No fisco — NF-e" e "No fisco — NFS-e", cada um com o seu selo', (tester) async {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
@@ -484,7 +664,9 @@ void main() {
       expect(find.text('Situação: Autorizada 100'), findsOneWidget);
     });
 
-    test('a página põe a NFS-e só no pedido faturado com serviço, sem nenhum cancelar dela', () {
+    // NFE.E1.P2 mudança 5 (Q-NFE-P2-1, P2-2): até aqui a página não dava nenhum
+    // cancelar à NFS-e; agora dá os dois botões, por callback e só com CANCELAR
+    test('a página põe a NFS-e só no pedido faturado com serviço; os botões do cancelar, só com CANCELAR', () {
       final src = File('lib/app/modules/orders/presentation/page/order_page.dart').readAsStringSync();
       final start = src.indexOf('NfseFiscalPanel(');
       expect(start, greaterThan(0));
@@ -492,7 +674,12 @@ void main() {
       final block = src.substring(start, src.indexOf(RegExp(r'\n {14}\),'), start));
       expect(block, contains("canTransmit: CurrentInterface.can('TRANSMITIR')"));
       expect(block, contains("canConsult: CurrentInterface.can('CONSULTAR')"));
-      expect(block, isNot(contains('CANCELAR')));
+      expect(
+          block,
+          contains(
+              "CurrentInterface.can('CANCELAR') ? () => onCancelAtAuthority(InvoiceBranch.service) : null"));
+      expect(block, contains("onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null"));
+      expect("CurrentInterface.can('CANCELAR')".allMatches(block), hasLength(2));
       expect(src, contains("titleKey: order.hasService ? 'forms.fiscal.sectionNfe'"));
     });
   });

@@ -167,6 +167,21 @@ class OrderInvoiceCancelPlanReady extends OrderState {
   List<Object?> get props => [plan, documentNumber];
 }
 
+/// One-shot: o PLANO lido para o botão de UM documento ("Cancelar NF-e no
+/// fisco" / "Cancelar NFS-e no fisco" — Q-NFE-P2-2). A página decide o
+/// próximo passo só por ele ([InvoiceCancelPlan.authorityStep]); [branch] = o
+/// documento do botão; [documentNumber] = o número do pedido (título do
+/// diálogo do motivo).
+class OrderAuthorityCancelPlanReady extends OrderState {
+  const OrderAuthorityCancelPlanReady(this.plan, {required this.branch, required this.documentNumber});
+  final InvoiceCancelPlan plan;
+  final InvoiceBranch branch;
+  final String documentNumber;
+
+  @override
+  List<Object?> get props => [plan, branch, documentNumber];
+}
+
 /// One-shot: nota cancelada. O destino vem do pedido RELIDO, nunca de uma aba
 /// fixa: [orderStatus] 'A' = o pedido voltou a aberto (a lista volta em
 /// Abertos — D5); 'C' = a nota tem registro fiscal, fica (evento C) e o pedido
@@ -200,8 +215,9 @@ class OrderInvoiceCancelFailure extends OrderState {
 
 /// One-shot: AVISO do cancelamento (dialog informativo, nunca falha): a
 /// situação mudou, o fisco não deu resposta conclusiva, o cancelamento ficou
-/// pela metade. [messageKey] é chave i18n; [detail] é a frase do servidor (ou
-/// chave `core.errors.*`), numa linha abaixo.
+/// pela metade, ou o documento foi cancelado no fisco e falta a nota (o botão
+/// de um documento). [messageKey] é chave i18n; [detail] é a frase do servidor
+/// (ou chave `core.errors.*`), numa linha abaixo.
 class OrderFiscalNotice extends OrderState {
   const OrderFiscalNotice(this.messageKey, {this.detail});
   final String messageKey;

@@ -189,3 +189,37 @@ class OrderInvoiceCancelRequested extends OrderEvent {
   @override
   List<Object?> get props => [orderId, reason, standing];
 }
+
+/// O botão de UM documento no "No fisco" do pedido FATURADO ("Cancelar NF-e
+/// no fisco" / "Cancelar NFS-e no fisco" — NFE.E1.P2, Q-NFE-P2-2): também
+/// começa pelo PLANO do setes-api (D-F29: com algo impedindo o cancelamento
+/// da nota, o fisco cancelaria e a nota ficaria) — one-shot
+/// [OrderAuthorityCancelPlanReady]. Só lê: nada é cancelado.
+class OrderAuthorityCancelPlanRequested extends OrderEvent {
+  const OrderAuthorityCancelPlanRequested(this.orderId, this.branch);
+  final int orderId;
+
+  /// O ramo da nota cujo documento o botão cancela no fisco.
+  final InvoiceBranch branch;
+
+  @override
+  List<Object?> get props => [orderId, branch];
+}
+
+/// O humano deu o motivo no botão de um documento: SÓ o fisco do [branch]
+/// (saga comum, `atAuthority`), sem o cancelamento local — a nota fica para o
+/// "Aplicar o cancelamento na nota". [standing] = os ramos que o plano LIDO
+/// PELA TELA dizia que seguravam a nota (vazio quando nenhuma nota autorizada
+/// vira barreira — homologação, Q-CA5b). A ordem entre os dois botões é livre
+/// (Q-NFE-P2-5).
+class OrderAuthorityCancelRequested extends OrderEvent {
+  const OrderAuthorityCancelRequested(
+      {required this.orderId, required this.reason, required this.branch, required this.standing});
+  final int orderId;
+  final String reason;
+  final InvoiceBranch branch;
+  final Set<InvoiceBranch> standing;
+
+  @override
+  List<Object?> get props => [orderId, reason, branch, standing];
+}

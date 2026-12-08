@@ -8,7 +8,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
-import '../billing/cancel_invoice_dialog.dart';
 import '../feedback/feedback.dart';
 import '../web/open_data_url.dart';
 import 'fiscal_format.dart';
@@ -16,9 +15,6 @@ import 'fiscal_state.dart';
 import 'nfe_datasource.dart';
 import 'nfe_fiscal_cubit.dart';
 import 'nfe_fiscal_entity.dart';
-
-/// Motivo do cancelamento NO FISCO (TJust da NF-e — nfe-api: 15 a 255).
-const int nfeCancelReasonMin = 15;
 
 /// Seção "No fisco" da NF-e (NFE.E1.P1, mudanças 4 e 5) — a VOZ do fisco
 /// (nfe-api) sobre a nota do pedido ou da devolução: selo (D-NE280), tentativa
@@ -75,7 +71,9 @@ class NfeFiscalSection extends StatelessWidget {
   final VoidCallback? onXml;
   final VoidCallback? onDanfe;
 
-  /// "Cancelar NF-e no fisco" (CANCELAR do ramo); null = sem o botão.
+  /// "Cancelar NF-e no fisco" (CANCELAR do ramo); null = sem o botão. O
+  /// clique vai à PÁGINA do documento, que lê o plano antes do fisco
+  /// (NFE.E1.P2; D-F29) — a seção nunca vai ao fisco para cancelar.
   final VoidCallback? onCancelAtAuthority;
 
   /// "Aplicar o cancelamento na nota" — o fluxo de cancelar nota que o
@@ -228,20 +226,22 @@ class NfeFiscalSection extends StatelessWidget {
 }
 
 /// O "No fisco" da NF-e montado: dono do [NfeFiscalCubit] da nota, lê a voz ao
-/// abrir, entrega os desfechos à ponte de feedback, abre XML e DANFE em nova
-/// aba e pede o motivo do cancelamento no fisco. Os privilégios chegam da
-/// página do módulo (ver [NfeFiscalSection]).
+/// abrir, entrega os desfechos à ponte de feedback e abre XML e DANFE em nova
+/// aba. Os privilégios chegam da página do módulo (ver [NfeFiscalSection]).
+///
+/// NFE.E1.P2 (Q-NFE-P2-2): o painel NÃO vai ao fisco para cancelar — entrega
+/// o clique à página por [onCancelAtAuthority] e [onApplyLocalCancel]; quem lê
+/// o plano e roda a saga do cancelamento é o bloc do documento.
 class NfeFiscalPanel extends StatefulWidget {
   const NfeFiscalPanel({
     required this.invoiceId,
-    required this.documentNumber,
     this.titleKey = 'forms.serviceOrder.fiscalSection',
     this.dtEmission,
     this.documentCancelled = false,
     this.parentBusy = false,
     this.canTransmit = false,
     this.canConsult = false,
-    this.canCancelAtAuthority = false,
+    this.onCancelAtAuthority,
     this.onApplyLocalCancel,
     this.reloadToken = 0,
     this.datasource,
@@ -252,8 +252,6 @@ class NfeFiscalPanel extends StatefulWidget {
   /// Id do pedido (ou da devolução) — o `invoiceId` da nfe-api.
   final int invoiceId;
 
-  /// Número mostrado ao usuário (título do diálogo do cancelamento).
-  final String documentNumber;
   final String titleKey;
   final String? dtEmission;
   final bool documentCancelled;
@@ -261,8 +259,11 @@ class NfeFiscalPanel extends StatefulWidget {
   final bool canTransmit;
   final bool canConsult;
 
-  /// O ramo tem o CANCELAR (a devolução não tem até o setes-api:NFE.E1.P11).
-  final bool canCancelAtAuthority;
+  /// "Cancelar NF-e no fisco": a página passa o callback só com o CANCELAR do
+  /// ramo (a devolução não tem até o setes-api:NFE.E1.P11); null = sem botão.
+  final VoidCallback? onCancelAtAuthority;
+
+  /// "Aplicar o cancelamento na nota" — o "Cancelar nota" do documento.
   final VoidCallback? onApplyLocalCancel;
 
   /// Sinal de recarga (NFE.E1.P2): quando MUDA, o painel relê a voz do fisco
@@ -329,20 +330,6 @@ class _NfeFiscalPanelState extends State<NfeFiscalPanel> {
     if (!ok && mounted) showValidationFeedback(context, 'forms.serviceOrder.fiscalDocUnavailable'.tr());
   }
 
-  Future<void> _askCancel() async {
-    final reason = await showCancelInvoiceDialog(
-      context,
-      widget.documentNumber,
-      titleKey: 'forms.fiscal.nfeCancelTitle',
-      explainKey: 'forms.fiscal.nfeCancelExplain',
-      confirmKey: 'forms.fiscal.nfeCancelConfirm',
-      minLength: nfeCancelReasonMin,
-      tooShortKey: 'forms.fiscal.nfeCancelReasonTooShort',
-    );
-    if (reason == null || !mounted) return;
-    await _cubit.cancel(reason);
-  }
-
   @override
   Widget build(BuildContext context) => BlocBuilder<NfeFiscalCubit, NfeFiscalState>(
         bloc: _cubit,
@@ -360,7 +347,7 @@ class _NfeFiscalPanelState extends State<NfeFiscalPanel> {
           onReconfirm: _cubit.reconfirm,
           onXml: _cubit.xml,
           onDanfe: _cubit.danfe,
-          onCancelAtAuthority: widget.canCancelAtAuthority ? _askCancel : null,
+          onCancelAtAuthority: widget.onCancelAtAuthority,
           onApplyLocalCancel: widget.onApplyLocalCancel,
         ),
       );

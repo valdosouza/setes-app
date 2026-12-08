@@ -567,7 +567,6 @@ class _OrderReturnDetailView extends StatelessWidget {
               NfeFiscalPanel(
                 key: ValueKey('nfe-order-return-${orderReturn.id}'),
                 invoiceId: orderReturn.id,
-                documentNumber: '${orderReturn.number ?? orderReturn.id}',
                 dtEmission: orderReturn.invoiceDtEmission,
                 parentBusy: busy,
                 canTransmit: CurrentInterface.can('TRANSMITIR'),

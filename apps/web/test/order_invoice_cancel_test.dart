@@ -15,6 +15,14 @@
 //     já cancelou";
 // (7) duplo clique = uma saga só; depois de cada execução os painéis do "No
 //     fisco" releem (sinal de recarga).
+// Mudança 5 — os botões por documento ("Cancelar NF-e no fisco" e "Cancelar
+// NFS-e no fisco"; Q-NFE-P2-1, P2-2, P2-5):
+// (8) o clique do botão também começa pelo PLANO (D-F29); com o motivo, o bloc
+//     vai SÓ ao fisco daquele documento (`atAuthority`), nunca à cadeia nem à
+//     nota; o sucesso diz "falta cancelar a nota"; o desfecho desconhecido
+//     manda consultar; a ordem entre os dois botões é livre;
+// (9) a página passa os callbacks só com CANCELAR e as peças do "No fisco" não
+//     têm caminho direto para cancelar (fonte).
 
 import 'dart:async';
 import 'dart:convert';
@@ -96,6 +104,9 @@ OrderDetailState _reread([OrderFull order = _invoiced]) =>
 
 typedef _SagaAnswer = Either<InvoiceCancelFailure, InvoiceCancelOutcome>;
 
+/// A resposta do passo no fisco de UM documento (`atAuthority`).
+typedef _AuthorityAnswer = Either<InvoiceCancelFailure, InvoiceAuthorityCancelled>;
+
 _SagaAnswer _stopped(InvoiceCancelStage stage, Failure failure,
         {InvoiceBranch? branch, List<InvoiceAuthorityCancelled> authority = const []}) =>
     Left(InvoiceCancelFailure(stage: stage, branch: branch, failure: failure, authority: authority));
@@ -142,8 +153,23 @@ void main() {
     await pumpEventQueue();
   }
 
+  void authorityAnswers(_AuthorityAnswer answer) =>
+      when(() => saga.atAuthority(any(), any(), any(), standing: any(named: 'standing')))
+          .thenAnswer((_) async => answer);
+
+  /// O humano deu o motivo no botão de UM documento.
+  Future<void> confirmAt(InvoiceBranch branch, {Set<InvoiceBranch> standing = const {_merchandise, _service}}) async {
+    bloc.add(OrderAuthorityCancelRequested(orderId: _id, reason: _reason, branch: branch, standing: standing));
+    await pumpEventQueue();
+  }
+
+  void neverAtAuthority() =>
+      verifyNever(() => saga.atAuthority(any(), any(), any(), standing: any(named: 'standing')));
+  void neverTheChain() => verifyNever(() => saga.call(any(), any(), standing: any(named: 'standing')));
+
   setUpAll(() {
     registerFallbackValue(SearchCriteriaValues.empty);
+    registerFallbackValue(InvoiceBranch.service);
     Localization.load(const Locale('pt'), translations: Translations(_load('pt')));
   });
 
@@ -508,7 +534,7 @@ void main() {
       Widget panel(int token) => MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: NfeFiscalPanel(invoiceId: _id, documentNumber: '1901', datasource: nfe, reloadToken: token),
+                child: NfeFiscalPanel(invoiceId: _id, datasource: nfe, reloadToken: token),
               ),
             ),
           );
@@ -544,6 +570,288 @@ void main() {
       await tester.pumpWidget(panel(1));
       await tester.pumpAndSettle();
       verify(() => nfse.getView(_id)).called(1);
+    });
+  });
+
+  group('o botão de UM documento ("Cancelar … no fisco" — Q-NFE-P2-2)', () {
+    const blocked = InvoiceCancelPlan(orderId: _id, invoiceNumber: '704', blocks: [
+      CancelPlanBlock(field: 'title', message: 'Título 7650/1 tem baixa'),
+      _nfseBlock,
+      _nfeBlock,
+    ]);
+
+    test('o clique lê o PLANO: o one-shot com o plano, o ramo do botão e o número; nada vai ao fisco', () async {
+      when(() => saga.plan(_id)).thenAnswer((_) async => const Right(_both));
+      await openDetail();
+
+      bloc.add(const OrderAuthorityCancelPlanRequested(_id, _service));
+      await pumpEventQueue();
+
+      expect(states, const [
+        _saving,
+        OrderAuthorityCancelPlanReady(_both, branch: _service, documentNumber: '1901'),
+        OrderDetailState(order: _invoiced, negotiation: _negotiation),
+      ]);
+      expect(_both.authorityStep, AuthorityCancelStep.proceed);
+      verify(() => saga.plan(_id)).called(1);
+      neverAtAuthority();
+      neverTheChain();
+    });
+
+    test('com bloqueio local o plano entregue manda LISTAR o que resolver; o fisco não é chamado', () async {
+      when(() => saga.plan(_id)).thenAnswer((_) async => const Right(blocked));
+      await openDetail();
+
+      bloc.add(const OrderAuthorityCancelPlanRequested(_id, _merchandise));
+      await pumpEventQueue();
+
+      final ready = states.whereType<OrderAuthorityCancelPlanReady>().single;
+      expect(ready.branch, _merchandise);
+      expect(ready.plan.authorityStep, AuthorityCancelStep.listBlocks);
+      neverAtAuthority();
+      neverTheChain();
+    });
+
+    test('plano indisponível: a falha vai à ponte; nada vai ao fisco', () async {
+      const unavailable =
+          Failure(message: 'A voz do fisco está indisponível', statusCode: 503, code: FiscalCodes.voiceUnavailable);
+      when(() => saga.plan(_id)).thenAnswer((_) async => const Left(unavailable));
+      await openDetail();
+
+      bloc.add(const OrderAuthorityCancelPlanRequested(_id, _service));
+      await pumpEventQueue();
+
+      expect(states, const [
+        _saving,
+        OrderActionFailure(unavailable),
+        OrderDetailState(order: _invoiced, negotiation: _negotiation),
+      ]);
+      neverAtAuthority();
+    });
+
+    test('liberado: o motivo vai SÓ ao fisco do ramo, com o standing que a tela viu — nunca a cadeia', () async {
+      authorityAnswers(const Right(_nfseDone));
+      await openDetail();
+
+      await confirmAt(_service);
+
+      verify(() => saga.atAuthority(_id, _reason, _service, standing: {_merchandise, _service})).called(1);
+      neverTheChain();
+    });
+
+    test('nenhuma nota autorizada vira barreira (homologação): o standing vazio segue para a saga', () async {
+      authorityAnswers(const Right(_nfeDone));
+      await openDetail();
+
+      await confirmAt(_merchandise, standing: const {});
+
+      verify(() => saga.atAuthority(_id, _reason, _merchandise, standing: <InvoiceBranch>{})).called(1);
+      neverTheChain();
+    });
+
+    for (final (branch, done, key) in const [
+      (_merchandise, _nfeDone, 'forms.fiscal.nfeCancelledApplyLocal'),
+      (_service, _nfseDone, 'forms.fiscal.nfseCancelledApplyLocal'),
+    ]) {
+      test('sucesso (${branch.name}): o aviso "falta cancelar a nota" e o detalhe relido; a nota não é tocada',
+          () async {
+        authorityAnswers(Right(done));
+        await openDetail();
+
+        await confirmAt(branch);
+
+        expect(states, [_saving, OrderFiscalNotice(key), _reread()]);
+        neverTheChain();
+      });
+    }
+
+    test('sucesso com aviso de prazo do fisco: vai no mesmo aviso, numa linha abaixo', () async {
+      const deadline = 'FISCAL_CANCEL_DEADLINE: passaram 30 horas da autorização';
+      authorityAnswers(const Right(InvoiceAuthorityCancelled(branch: InvoiceBranch.merchandise, warnings: [deadline])));
+      await openDetail();
+
+      await confirmAt(_merchandise);
+
+      expect(
+          states, [_saving, const OrderFiscalNotice('forms.fiscal.nfeCancelledApplyLocal', detail: deadline), _reread()]);
+    });
+
+    test('a pendência da nfe-api (incident): o cancelamento vale e a pendência vai em aviso próprio', () async {
+      authorityAnswers(
+          const Right(InvoiceAuthorityCancelled(branch: InvoiceBranch.merchandise, incident: 'file-conflict')));
+      await openDetail();
+
+      await confirmAt(_merchandise);
+
+      expect(states, [
+        _saving,
+        const OrderFiscalNotice('forms.fiscal.nfeCancelledApplyLocal'),
+        const OrderFiscalNotice('forms.fiscal.nfeIncident', detail: 'file-conflict'),
+        _reread(),
+      ]);
+    });
+
+    for (final unknown in const [_network, _notRecorded]) {
+      test('desfecho desconhecido (${unknown.code ?? 'rede'}): "consulte" — nunca "cancelada no fisco"', () async {
+        authorityAnswers(
+            Left(InvoiceCancelFailure(stage: InvoiceCancelStage.authority, branch: _service, failure: unknown)));
+        await openDetail();
+
+        await confirmAt(_service);
+
+        expect(states,
+            [_saving, OrderFiscalNotice('forms.fiscal.nfeOutcomeUnknown', detail: unknown.message), _reread()]);
+        expect(states.whereType<OrderFiscalNotice>().map((n) => n.messageKey),
+            isNot(contains('forms.fiscal.nfseCancelledApplyLocal')));
+      });
+    }
+
+    test('o fisco recusou: a frase da API; nada foi cancelado', () async {
+      authorityAnswers(const Left(
+          InvoiceCancelFailure(stage: InvoiceCancelStage.authority, branch: InvoiceBranch.merchandise, failure: _refused)));
+      await openDetail();
+
+      await confirmAt(_merchandise);
+
+      expect(states, [_saving, const OrderActionFailure(_refused), _reread()]);
+    });
+
+    test('o plano relido antes do fisco mudou (D-F149): "a situação mudou" e o detalhe relido', () async {
+      authorityAnswers(const Left(
+          InvoiceCancelFailure(stage: InvoiceCancelStage.plan, branch: InvoiceBranch.service, failure: _changed)));
+      await openDetail();
+
+      await confirmAt(_service);
+
+      expect(states, [_saving, const OrderFiscalNotice('forms.serviceOrder.fiscalSituationChanged'), _reread()]);
+    });
+
+    test('duplo clique: um fisco só; com o botão em voo, nem o "Cancelar nota" nem outro plano rodam', () async {
+      final gate = Completer<_AuthorityAnswer>();
+      when(() => saga.atAuthority(any(), any(), any(), standing: any(named: 'standing')))
+          .thenAnswer((_) => gate.future);
+      await openDetail();
+
+      bloc
+        ..add(const OrderAuthorityCancelRequested(orderId: _id, reason: _reason, branch: _service, standing: {_service}))
+        ..add(const OrderAuthorityCancelRequested(orderId: _id, reason: _reason, branch: _service, standing: {_service}))
+        ..add(const OrderInvoiceCancelRequested(orderId: _id, reason: _reason, standing: {_service}))
+        ..add(const OrderInvoiceCancelPlanRequested(_id))
+        ..add(const OrderAuthorityCancelPlanRequested(_id, _merchandise));
+      await pumpEventQueue();
+      gate.complete(const Right(_nfseDone));
+      await pumpEventQueue();
+
+      verify(() => saga.atAuthority(any(), any(), any(), standing: any(named: 'standing'))).called(1);
+      neverTheChain();
+      verifyNever(() => saga.plan(any()));
+    });
+
+    test('a ordem é livre e o sinal de recarga anda a cada ida ao fisco: a NFS-e antes da NF-e', () async {
+      await openDetail();
+
+      authorityAnswers(const Right(_nfseDone));
+      await confirmAt(_service);
+      expect((bloc.state as OrderDetailState).fiscalEpoch, 1);
+      authorityAnswers(const Right(_nfeDone));
+      await confirmAt(_merchandise, standing: const {_merchandise});
+      expect((bloc.state as OrderDetailState).fiscalEpoch, 2);
+
+      verifyInOrder([
+        () => saga.atAuthority(_id, _reason, _service, standing: {_merchandise, _service}),
+        () => saga.atAuthority(_id, _reason, _merchandise, standing: {_merchandise}),
+      ]);
+      neverTheChain();
+    });
+  });
+
+  group('os botões por documento: a página, as peças e os textos (fonte)', () {
+    String read(String path) => File(path).readAsStringSync().replaceAll('\r\n', '\n');
+    final page = read('lib/app/modules/orders/presentation/page/order_page.dart');
+
+    test("a página passa os callbacks do cancelar só com CurrentInterface.can('CANCELAR'), cada painel com o seu ramo",
+        () {
+      for (final branch in const ['merchandise', 'service']) {
+        expect(
+            page,
+            contains('onCancelAtAuthority:\n'
+                "                    CurrentInterface.can('CANCELAR') ? () => onCancelAtAuthority(InvoiceBranch.$branch) : null,"),
+            reason: branch);
+      }
+      // os dois painéis entregam o clique; nenhum outro lugar da página o faz
+      expect('onCancelAtAuthority('.allMatches(page), hasLength(2));
+      expect("onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null".allMatches(page),
+          hasLength(2));
+      expect(page, isNot(contains('canCancelAtAuthority')));
+    });
+
+    test('o clique do botão pede o PLANO; o motivo e a ida ao fisco só no passo "seguir" do plano', () {
+      expect(
+          page,
+          contains('onCancelAtAuthority: (branch) => _bloc\n'
+              '          .add(OrderAuthorityCancelPlanRequested(state.order.id, branch))'));
+      final start = page.indexOf('Future<void> _onAuthorityCancelPlan(');
+      final end = page.indexOf('List<String> _fiscalMessages(', start);
+      expect(start, greaterThan(0));
+      expect(end, greaterThan(start));
+      final flow = page.substring(start, end);
+      expect(flow, contains('switch (plan.authorityStep)'));
+      final proceed = flow.indexOf('case AuthorityCancelStep.proceed:');
+      expect(proceed, greaterThan(0));
+      // o diálogo do motivo e o evento que vai ao fisco: uma vez na página, depois do "seguir"
+      expect('showAuthorityCancelDialog('.allMatches(page), hasLength(1));
+      expect('OrderAuthorityCancelRequested('.allMatches(page), hasLength(1));
+      expect(flow.indexOf('showAuthorityCancelDialog('), greaterThan(proceed));
+      expect(flow.indexOf('OrderAuthorityCancelRequested('), greaterThan(proceed));
+      expect(flow, contains('standing: plan.standing'));
+    });
+
+    test('nenhuma peça do "No fisco" vai ao fisco para cancelar: sem caminho direto no painel nem no cubit', () {
+      for (final path in const [
+        'lib/app/shared/fiscal/nfe_fiscal_section.dart',
+        'lib/app/shared/fiscal/nfse_fiscal_section.dart',
+      ]) {
+        final src = read(path);
+        expect(src, isNot(contains('canCancelAtAuthority')), reason: path);
+        expect(src, isNot(contains('_askCancel')), reason: path);
+        expect(src, isNot(contains('_cubit.cancel(')), reason: path);
+        expect(src, isNot(contains('showCancelInvoiceDialog(')), reason: path);
+      }
+      for (final path in const [
+        'lib/app/shared/fiscal/nfe_fiscal_cubit.dart',
+        'lib/app/shared/fiscal/nfse_fiscal_cubit.dart',
+      ]) {
+        expect(read(path), isNot(contains('datasource.cancel(')), reason: path);
+      }
+    });
+
+    test('os quatro textos novos existem em pt e en (forms.fiscal); só o título leva o número', () {
+      const withNumber = {
+        'nfseCancel': false,
+        'nfseCancelTitle': true,
+        'nfseCancelledApplyLocal': false,
+        'nfseLocalCancelPending': false,
+      };
+      for (final lang in const ['pt', 'en']) {
+        final fiscal = (_load(lang)['forms'] as Map<String, dynamic>)['fiscal'] as Map<String, dynamic>;
+        for (final entry in withNumber.entries) {
+          final text = fiscal[entry.key] as String?;
+          expect(text, isNotNull, reason: '$lang ${entry.key}');
+          expect(text!.contains('{}'), entry.value, reason: '$lang ${entry.key}');
+          expect(text.toLowerCase(), isNot(contains('conjugad')), reason: '$lang ${entry.key}');
+        }
+      }
+      final pt = (_load('pt')['forms'] as Map<String, dynamic>)['fiscal'] as Map<String, dynamic>;
+      expect(pt['nfseCancel'], 'Cancelar NFS-e no fisco');
+      expect(pt['nfseCancelTitle'], 'Cancelar no fisco a NFS-e do documento {}');
+    });
+
+    test('nenhum "conjugad" nas peças comuns do "No fisco" (SETES-APP#42)', () {
+      final files = Directory('lib/app/shared/fiscal').listSync().whereType<File>().toList();
+      expect(files, isNotEmpty);
+      for (final file in files) {
+        expect(file.readAsStringSync().toLowerCase(), isNot(contains('conjugad')), reason: file.path);
+      }
     });
   });
 

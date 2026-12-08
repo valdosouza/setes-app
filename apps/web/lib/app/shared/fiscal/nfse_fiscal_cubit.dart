@@ -11,7 +11,8 @@ import 'nfse_fiscal_entity.dart';
 
 // O "No fisco" da NFS-e do PEDIDO com serviço (NFE.E1.P1, mudança 4b; D-F235,
 // Q-NFE-P1-5): ler a voz, transmitir, consultar, XML e DANFSe — sem o
-// cancelar (fica com a saga do cancelamento conjugado, NFE.E1.P2). A peça NÃO
+// cancelar: o cancelamento no fisco é da saga do cancelamento da nota
+// (NFE.E1.P2), pelo bloc do documento, que lê o plano antes. A peça NÃO
 // decide privilégio: a página do módulo passa o `CurrentInterface.can` do ramo
 // (cerca D-PV51); a nfse-api confere de novo. Depois de cada ato a voz é RELIDA
 // do servidor (D-F142). As frases são as da OS (`forms.serviceOrder.fiscal*`).
