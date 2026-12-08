@@ -52,14 +52,20 @@ class OrderDetailState extends OrderState {
     required this.order,
     this.negotiation,
     this.saving = false,
+    this.fiscalEpoch = 0,
   });
 
   final OrderFull order;
   final OrderNegotiation? negotiation;
   final bool saving;
 
+  /// Sinal de recarga do "No fisco" (NFE.E1.P2): muda a cada execução do
+  /// cancelamento — os painéis da NF-e e da NFS-e RELEEM a voz do servidor
+  /// (o app nunca guarda o que a saga fez — D-F28).
+  final int fiscalEpoch;
+
   @override
-  List<Object?> get props => [order, negotiation, saving];
+  List<Object?> get props => [order, negotiation, saving, fiscalEpoch];
 }
 
 /// Efeito one-shot para SnackBar de sucesso (listener-only). [args]
@@ -148,19 +154,69 @@ class OrderReturnOpened extends OrderState {
   List<Object?> get props => [returnId];
 }
 
-/// One-shot: nota cancelada (a lista volta em Abertos — D5).
-class OrderInvoiceCancelled extends OrderState {
-  const OrderInvoiceCancelled(this.result);
-  final OrderBillingCancel result;
+/// One-shot: o PLANO do cancelamento da nota (D-F140) — a página decide o
+/// próximo passo só por ele ([InvoiceCancelPlan.cancelStep]).
+/// [documentNumber] = o número do pedido que o pediu (título do diálogo do
+/// motivo; o número da NOTA vem no plano e pode faltar — D-NE257).
+class OrderInvoiceCancelPlanReady extends OrderState {
+  const OrderInvoiceCancelPlanReady(this.plan, {required this.documentNumber});
+  final InvoiceCancelPlan plan;
+  final String documentNumber;
+
   @override
-  List<Object?> get props => [result];
+  List<Object?> get props => [plan, documentNumber];
 }
 
-/// One-shot: cancelamento recusado — 409 INVOICE_CANCEL_BLOCKED traz
-/// fields[] tipado (o que resolver antes); demais falhas, mensagem da API.
+/// One-shot: nota cancelada. O destino vem do pedido RELIDO, nunca de uma aba
+/// fixa: [orderStatus] 'A' = o pedido voltou a aberto (a lista volta em
+/// Abertos — D5); 'C' = a nota tem registro fiscal, fica (evento C) e o pedido
+/// fica cancelado (a tela segue no detalhe relido); null = a releitura falhou.
+class OrderInvoiceCancelled extends OrderState {
+  const OrderInvoiceCancelled(this.result, {this.orderStatus});
+  final OrderBillingCancel result;
+  final String? orderStatus;
+
+  /// A chave do aviso de sucesso (o número da nota é o argumento).
+  String get messageKey => switch (orderStatus) {
+        'A' => 'forms.order.invoiceCancelled',
+        'C' => 'forms.order.invoiceCancelledOrderCancelled',
+        _ => 'forms.serviceOrder.invoiceCancelled',
+      };
+
+  @override
+  List<Object?> get props => [result, orderStatus];
+}
+
+/// One-shot: a nota NÃO foi cancelada no setes-api — 409
+/// INVOICE_CANCEL_BLOCKED traz fields[] tipado (o que resolver antes); demais
+/// falhas, mensagem da API.
 class OrderInvoiceCancelFailure extends OrderState {
   const OrderInvoiceCancelFailure(this.failure);
   final Failure failure;
+
   @override
   List<Object?> get props => [failure];
+}
+
+/// One-shot: AVISO do cancelamento (dialog informativo, nunca falha): a
+/// situação mudou, o fisco não deu resposta conclusiva, o cancelamento ficou
+/// pela metade. [messageKey] é chave i18n; [detail] é a frase do servidor (ou
+/// chave `core.errors.*`), numa linha abaixo.
+class OrderFiscalNotice extends OrderState {
+  const OrderFiscalNotice(this.messageKey, {this.detail});
+  final String messageKey;
+  final String? detail;
+
+  @override
+  List<Object?> get props => [messageKey, detail];
+}
+
+/// One-shot: avisos NÃO bloqueantes do fisco sobre o que foi cancelado (prazo
+/// vencido) — frases do servidor, uma por linha.
+class OrderFiscalWarnings extends OrderState {
+  const OrderFiscalWarnings(this.warnings);
+  final List<String> warnings;
+
+  @override
+  List<Object?> get props => [warnings];
 }

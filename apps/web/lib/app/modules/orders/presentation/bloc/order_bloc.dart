@@ -2,10 +2,12 @@ import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../shared/fiscal/invoice_cancel_plan.dart';
+import '../../../../shared/fiscal/invoice_cancel_saga.dart';
+import '../../../../shared/fiscal/nfe_fiscal_cubit.dart' show isUnknownNfeOutcome;
 import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/order_entity.dart';
 import '../../domain/usecase/order_billing_invoice.dart';
-import '../../domain/usecase/order_billing_cancel.dart';
 import '../../domain/usecase/order_billing_validate.dart';
 import '../../domain/usecase/order_delete.dart';
 import '../../domain/usecase/order_get.dart';
@@ -32,6 +34,9 @@ part 'order_state.dart';
 /// negociação é RELIDA para a página decidir se coleta cheques (D5).
 /// Falhas carregam o [Failure] INTEIRO no one-shot (Framework de
 /// Mensagens): a página entrega à PONTE, que deriva o canal.
+/// O CANCELAMENTO DA NOTA (NFE.E1.P2) é a saga comum de `shared/fiscal`
+/// ([InvoiceCancelSaga]): o bloc pede o plano, entrega à página e, com o
+/// motivo, roda a saga — a NF-e e a NFS-e no fisco antes da nota no ERP.
 class OrderBloc extends Bloc<OrderEvent, OrderState> {
   OrderBloc({
     required this.getlist,
@@ -42,7 +47,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     required this.itemDelete,
     required this.billingValidate,
     required this.billingInvoice,
-    required this.billingCancel,
+    required this.cancelSaga,
     required this.returnOpen,
     required this.negotiationGet,
     required this.negotiationSave,
@@ -57,6 +62,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     on<OrderBillingValidateRequested>(_onBillingValidateRequested);
     on<OrderBillingInvoiceRequested>(_onBillingInvoiceRequested);
     on<OrderReturnRequested>(_onReturnRequested);
+    on<OrderInvoiceCancelPlanRequested>(_onInvoiceCancelPlanRequested);
     on<OrderInvoiceCancelRequested>(_onInvoiceCancelRequested);
     on<OrderNegotiationRequested>(_onNegotiationRequested);
     on<OrderNegotiationSaveRequested>(_onNegotiationSaveRequested);
@@ -70,7 +76,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
   final OrderItemDelete itemDelete;
   final OrderBillingValidate billingValidate;
   final OrderBillingInvoiceUsecase billingInvoice;
-  final OrderBillingCancelUsecase billingCancel;
+  final InvoiceCancelSaga cancelSaga;
   final OrderReturnOpen returnOpen;
   final OrderNegotiationGet negotiationGet;
   final OrderNegotiationSave negotiationSave;
@@ -105,7 +111,10 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     final detail = _detail;
     if (detail == null) return;
     emit(OrderDetailState(
-        order: detail, negotiation: _negotiation, saving: saving));
+        order: detail,
+        negotiation: _negotiation,
+        saving: saving,
+        fiscalEpoch: _fiscalEpoch));
   }
 
   Future<void> _reloadList(Emitter<OrderState> emit) async {
@@ -344,32 +353,159 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     );
   }
 
-  /// "Cancelar nota" do pedido FATURADO (prompt_cancelamento_nota.md Onda
-  /// 1): a API desfaz o faturamento numa transação; sucesso → one-shot +
-  /// o pedido reaparece em ABERTOS (D5 — troca de aba volta à página 1);
-  /// 409 INVOICE_CANCEL_BLOCKED → one-shot próprio com o fields[] tipado.
+  /// 1º passo de todo cancelamento da nota (NFE.E1.P2; D-F140): o PLANO do
+  /// setes-api → one-shot [OrderInvoiceCancelPlanReady]; a página decide o
+  /// próximo passo só por ele. Só lê. Falha (403 sem CANCELAR, 409 não
+  /// faturado, 503 voz do fisco indisponível) vai à ponte. O plano só abre
+  /// sobre o detalhe que o pediu: com a tela em outro lugar, some sem aviso.
+  Future<void> _onInvoiceCancelPlanRequested(
+      OrderInvoiceCancelPlanRequested event, Emitter<OrderState> emit) async {
+    if (_invoiceCancelling || _detail?.id != event.orderId) return;
+    _invoiceCancelling = true; // duplo-clique: um plano, um diálogo
+    try {
+      _emitDetail(emit, saving: true);
+      final result = await cancelSaga.plan(event.orderId);
+      final detail = _detail;
+      if (detail == null || detail.id != event.orderId) return;
+      result.fold(
+        (failure) => emit(OrderActionFailure(failure)),
+        (plan) => emit(OrderInvoiceCancelPlanReady(plan,
+            documentNumber: '${detail.number ?? detail.id}')),
+      );
+      _emitDetail(emit);
+    } finally {
+      _invoiceCancelling = false;
+    }
+  }
+
+  /// 2º passo: a SAGA comum ([InvoiceCancelSaga] — D-NE22, D-F139): o fisco de
+  /// cada ramo que segurava a nota, a NF-e antes da NFS-e, e por fim a nota no
+  /// ERP. Trava de duplo-clique compartilhada com o pedido do plano. Depois de
+  /// tudo o pedido é RELIDO e os painéis do "No fisco" releem
+  /// ([OrderDetailState.fiscalEpoch]) — o app não guarda o que a saga fez.
   Future<void> _onInvoiceCancelRequested(
       OrderInvoiceCancelRequested event, Emitter<OrderState> emit) async {
     if (_invoiceCancelling) return; // duplo-clique (mesmo guard da devolução)
     _invoiceCancelling = true;
-    _emitDetail(emit, saving: true);
-    final result = await billingCancel(event.orderId, event.reason);
-    _invoiceCancelling = false;
-    await result.fold(
-      (failure) async {
-        emit(OrderInvoiceCancelFailure(failure));
-        _emitDetail(emit);
-      },
-      (cancelResult) async {
-        emit(OrderInvoiceCancelled(cancelResult));
-        _status = 'A';
-        _page = 1;
-        await _reloadList(emit);
-      },
-    );
+    try {
+      // trava os botões só do detalhe DESTE pedido (a tela pode ter saído)
+      if (_detail?.id == event.orderId) _emitDetail(emit, saving: true);
+      final result = await cancelSaga(event.orderId, event.reason,
+          standing: event.standing);
+      _fiscalEpoch++;
+      await result.fold(
+        (stopped) => _onInvoiceCancelStopped(event.orderId, stopped, emit),
+        (outcome) => _onInvoiceCancelDone(event.orderId, outcome, emit),
+      );
+    } finally {
+      _invoiceCancelling = false;
+    }
   }
 
+  /// A nota foi cancelada. O destino vem do pedido RELIDO, nunca de uma aba
+  /// fixa: sem registro fiscal o pedido volta a aberto (aba Abertos — D5;
+  /// troca de aba volta à página 1); com registro fiscal a nota fica (evento
+  /// C), o pedido fica cancelado e a tela segue no detalhe relido.
+  Future<void> _onInvoiceCancelDone(int orderId, InvoiceCancelOutcome outcome,
+      Emitter<OrderState> emit) async {
+    final full = (await get(orderId)).fold((_) => null, (full) => full);
+    emit(OrderInvoiceCancelled(outcome.result, orderStatus: full?.status));
+    _emitAuthorityIncidents(outcome.authority, emit);
+    final warnings = [for (final a in outcome.authority) ...a.warnings];
+    if (warnings.isNotEmpty) emit(OrderFiscalWarnings(warnings));
+    if (full == null) {
+      // a releitura falhou: a lista da aba corrente diz onde o pedido está
+      await _reloadList(emit);
+    } else if (full.isOpen) {
+      _status = 'A';
+      _page = 1;
+      await _reloadList(emit);
+    } else if (_detail?.id == orderId) {
+      _detail = full;
+      _negotiation = await _fetchNegotiation(full.id, emit);
+      _emitDetail(emit);
+    }
+  }
+
+  /// A saga parou: diz ONDE, pelo estágio, e relê o detalhe. O que esta
+  /// execução já cancelou no fisco ([InvoiceCancelFailure.authority]) vira o
+  /// aviso do cancelamento pela metade — a cadeia vai à NF-e antes da NFS-e,
+  /// então "algo já cancelado" antes do passo da nota é a NF-e cancelada e a
+  /// NFS-e de pé. A retomada é por derivação: o plano relido no próximo
+  /// "Cancelar nota" traz só o que restou.
+  Future<void> _onInvoiceCancelStopped(int orderId,
+      InvoiceCancelFailure stopped, Emitter<OrderState> emit) async {
+    final failure = stopped.failure;
+    final halfway = stopped.authority.isNotEmpty;
+    switch (stopped.stage) {
+      case InvoiceCancelStage.plan:
+        // D-F149: o plano relido não deixa ir — nada foi feito NAQUELE documento
+        if (failure.code == FiscalCodes.cancelPlanChanged) {
+          emit(const OrderFiscalNotice(
+              'forms.serviceOrder.fiscalSituationChanged'));
+        } else {
+          emit(OrderActionFailure(failure));
+        }
+        if (halfway) {
+          emit(const OrderFiscalNotice('forms.order.cancelHalfwayNfseStands'));
+        }
+      case InvoiceCancelStage.authority:
+        // desfecho desconhecido nunca é "não aconteceu" (D-F139): a mesma
+        // régua do "No fisco" — manda consultar, com a frase da API
+        final unknown = isUnknownNfeOutcome(failure);
+        if (unknown) {
+          emit(OrderFiscalNotice('forms.fiscal.nfeOutcomeUnknown',
+              detail: failure.message));
+        } else {
+          emit(OrderActionFailure(failure));
+        }
+        if (halfway) {
+          // sem resposta conclusiva ninguém sabe se a NFS-e continua autorizada
+          emit(OrderFiscalNotice(unknown
+              ? 'forms.order.cancelHalfwayNfseUnknown'
+              : 'forms.order.cancelHalfwayNfseStands'));
+        }
+      case InvoiceCancelStage.invoice:
+        if (failure.code == FiscalCodes.invoiceNotCancellable) {
+          // a situação mudou (outra aba já cancelou a nota): diz e relê —
+          // ANTES de qualquer "o fisco já cancelou" (com o fisco e a nota já
+          // cancelados, "aplicar na nota" diria o contrário)
+          emit(OrderFiscalNotice('forms.serviceOrder.fiscalSituationChanged',
+              detail: failure.message));
+        } else {
+          emit(OrderInvoiceCancelFailure(failure));
+          // só com recusa conclusiva: sem resposta do setes-api ninguém sabe
+          // se a nota ficou — o detalhe relido e os painéis dizem
+          if (halfway && !isUnknownNfeOutcome(failure)) {
+            emit(const OrderFiscalNotice(
+                'forms.order.cancelAuthorityDoneInvoiceStands'));
+          }
+        }
+    }
+    _emitAuthorityIncidents(stopped.authority, emit);
+    // relê só se a tela ainda mostra ESTE pedido (o aviso já foi dado)
+    if (_detail?.id == orderId) await _reloadDetail(orderId, emit);
+  }
+
+  /// A pendência que a API do fisco registrou junto com um cancelamento
+  /// ACEITO (na nfe-api, `file-conflict`): o cancelamento vale, mas alguém
+  /// precisa atender — vai no aviso em todo desfecho.
+  void _emitAuthorityIncidents(
+      List<InvoiceAuthorityCancelled> authority, Emitter<OrderState> emit) {
+    for (final cancelled in authority) {
+      final incident = cancelled.incident;
+      if (incident != null && incident.isNotEmpty) {
+        emit(OrderFiscalNotice('forms.fiscal.nfeIncident', detail: incident));
+      }
+    }
+  }
+
+  /// Plano ou saga do cancelamento da nota em voo (guard de duplo-clique).
   bool _invoiceCancelling = false;
+
+  /// Conta as execuções do cancelamento — o sinal de recarga dos painéis do
+  /// "No fisco" ([OrderDetailState.fiscalEpoch]).
+  int _fiscalEpoch = 0;
 
   /// "Recarregar negociação" explícito (a carga normal vem com o detalhe).
   Future<void> _onNegotiationRequested(

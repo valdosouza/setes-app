@@ -243,6 +243,7 @@ class NfeFiscalPanel extends StatefulWidget {
     this.canConsult = false,
     this.canCancelAtAuthority = false,
     this.onApplyLocalCancel,
+    this.reloadToken = 0,
     this.datasource,
     this.today,
     super.key,
@@ -263,6 +264,11 @@ class NfeFiscalPanel extends StatefulWidget {
   /// O ramo tem o CANCELAR (a devolução não tem até o setes-api:NFE.E1.P11).
   final bool canCancelAtAuthority;
   final VoidCallback? onApplyLocalCancel;
+
+  /// Sinal de recarga (NFE.E1.P2): quando MUDA, o painel relê a voz do fisco
+  /// — a página troca o valor depois de um ato feito fora do painel (a saga do
+  /// cancelamento da nota).
+  final int reloadToken;
 
   /// null = o [NfeDatasource] registrado no app (o teste injeta um falso).
   final NfeDatasource? datasource;
@@ -285,6 +291,12 @@ class _NfeFiscalPanelState extends State<NfeFiscalPanel> {
     );
     _sub = _cubit.outcomes.listen(_onOutcome);
     _cubit.load();
+  }
+
+  @override
+  void didUpdateWidget(NfeFiscalPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) _cubit.load();
   }
 
   @override

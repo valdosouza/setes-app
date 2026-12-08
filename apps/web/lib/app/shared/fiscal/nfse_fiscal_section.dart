@@ -200,6 +200,7 @@ class NfseFiscalPanel extends StatefulWidget {
     this.parentBusy = false,
     this.canTransmit = false,
     this.canConsult = false,
+    this.reloadToken = 0,
     this.datasource,
     super.key,
   });
@@ -211,6 +212,11 @@ class NfseFiscalPanel extends StatefulWidget {
   final bool parentBusy;
   final bool canTransmit;
   final bool canConsult;
+
+  /// Sinal de recarga (NFE.E1.P2): quando MUDA, o painel relê a voz do fisco
+  /// — a página troca o valor depois de um ato feito fora do painel (a saga do
+  /// cancelamento da nota).
+  final int reloadToken;
 
   /// null = o [NfseDatasource] registrado no app (o teste injeta um falso).
   final NfseDatasource? datasource;
@@ -232,6 +238,12 @@ class _NfseFiscalPanelState extends State<NfseFiscalPanel> {
     );
     _sub = _cubit.outcomes.listen(_onOutcome);
     _cubit.load();
+  }
+
+  @override
+  void didUpdateWidget(NfseFiscalPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) _cubit.load();
   }
 
   @override

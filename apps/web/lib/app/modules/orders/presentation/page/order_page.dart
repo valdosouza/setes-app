@@ -7,6 +7,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/entity/widgets/entity_date.dart';
 import '../../../../shared/feedback/feedback.dart';
+import '../../../../shared/fiscal/invoice_cancel_plan.dart';
 import '../../../../shared/fiscal/nfe_fiscal_section.dart';
 import '../../../../shared/fiscal/nfse_fiscal_section.dart';
 import '../../../../shared/format/money.dart';
@@ -318,24 +319,80 @@ class _OrderPageState extends State<OrderPage>
       onValidate: () =>
           _bloc.add(OrderBillingValidateRequested(state.order.id)),
       onReturn: () => _bloc.add(OrderReturnRequested(state.order.id)),
-      onCancelInvoice: () => _askCancelInvoice(state.order),
+      // "Cancelar nota" e "Aplicar o cancelamento na nota" começam pelo PLANO
+      // (D-F140): o bloc lê e devolve no one-shot; a decisão é do [_onCancelPlan]
+      onCancelInvoice: () =>
+          _bloc.add(OrderInvoiceCancelPlanRequested(state.order.id)),
     );
   }
 
-  /// "Cancelar nota" (prompt_cancelamento_nota.md D13/D14): confirmação +
-  /// motivo obrigatório no dialog, depois o bloc chama a API.
-  Future<void> _askCancelInvoice(OrderFull order) async {
-    final reason = await showCancelInvoiceDialog(
-        context, order.number?.toString() ?? '${order.id}');
-    if (reason == null || !mounted) return;
-    _bloc.add(OrderInvoiceCancelRequested(orderId: order.id, reason: reason));
+  /// O PLANO do cancelamento da nota chegou (NFE.E1.P2; D-F140): o próximo
+  /// passo vem SÓ dele ([InvoiceCancelPlan.cancelStep]) — a tela nunca decide
+  /// fato fiscal. Bloqueio local ou caixa fechado → lista o que resolver; o
+  /// fisco barra sem ato a oferecer → a frase do servidor; só notas
+  /// AUTORIZADAS seguram → pergunta (dizendo quais vão ao fisco), UM motivo
+  /// (D13) e a saga: a NF-e, a NFS-e e por fim a nota; nada no fisco segura →
+  /// motivo e o cancelamento local.
+  Future<void> _onCancelPlan(OrderInvoiceCancelPlanReady ready) async {
+    final plan = ready.plan;
+    final fiscalMessages = [
+      for (final b in plan.blocks)
+        if (b.field == 'fiscal') b.message,
+    ];
+    switch (plan.cancelStep) {
+      case InvoiceCancelStep.listBlocks:
+        final lines = [
+          for (final b in plan.localBlocks) '• ${b.message}',
+          if (plan.cashierOpen == false) '• ${'forms.serviceOrder.cancelNeedsCashier'.tr()}',
+          for (final m in fiscalMessages) '• $m',
+        ].join('\n');
+        await showValidationFeedback(
+            context, '${'forms.order.cancelInvoiceBlocked'.tr()}\n$lines');
+      case InvoiceCancelStep.authorityMessage:
+        await showInfoFeedback(context, fiscalMessages.join('\n'));
+      case InvoiceCancelStep.notCancellable:
+        // sem bloqueio e sem barreira, mas o servidor disse que não cabe
+        await showValidationFeedback(context, 'forms.order.cancelInvoiceBlocked'.tr());
+      case InvoiceCancelStep.askAuthority:
+        final standing = plan.standing;
+        final nfe = standing.contains(InvoiceBranch.merchandise);
+        final nfse = standing.contains(InvoiceBranch.service);
+        final invoiceNumber = (plan.invoiceNumber ?? '').isEmpty ? ready.documentNumber : plan.invoiceNumber!;
+        // o 2º diálogo da cadeia abre pelo Navigator RAIZ (vive com o app): o
+        // "sim" do 1º não se perde com a página recriada no meio
+        final root = Navigator.of(context, rootNavigator: true).context;
+        final decision = await askDecision(
+          context,
+          message: (nfe && nfse
+                  ? 'forms.order.cancelAtAuthorityAskBoth'
+                  : nfe
+                      ? 'forms.order.cancelAtAuthorityAskNfe'
+                      : 'forms.serviceOrder.cancelAtAuthorityAsk')
+              .tr(args: [invoiceNumber]),
+          yesLabel: 'forms.fiscal.nfeCancelConfirm'.tr(),
+        );
+        if (decision != SetesDecision.yes || _bloc.isClosed || !root.mounted) return;
+        // RF-NFE-80: o mínimo de 15 segue o fisco que vai receber o motivo — só
+        // com a NF-e entre as notas que vão ao fisco (a nfse-api completa o curto)
+        final reason = await showCancelInvoiceDialog(root, ready.documentNumber,
+            minLength: nfe ? nfeCancelReasonMin : null,
+            tooShortKey: nfe ? 'forms.fiscal.nfeCancelReasonTooShort' : null);
+        if (reason == null || _bloc.isClosed) return;
+        _bloc.add(OrderInvoiceCancelRequested(
+            orderId: plan.orderId, reason: reason, standing: standing));
+      case InvoiceCancelStep.localOnly:
+        final reason = await showCancelInvoiceDialog(context, ready.documentNumber);
+        if (reason == null || _bloc.isClosed) return;
+        _bloc.add(OrderInvoiceCancelRequested(
+            orderId: plan.orderId, reason: reason, standing: const {}));
+    }
   }
 
   /// 409 INVOICE_CANCEL_BLOCKED (Q-P4): um código, fields[] tipado com o que
   /// resolver antes — a tela lista; demais falhas seguem a ponte padrão.
   void _onInvoiceCancelFailure(OrderInvoiceCancelFailure state) {
     final failure = state.failure;
-    if (failure.code == 'INVOICE_CANCEL_BLOCKED' && failure.fields.isNotEmpty) {
+    if (failure.code == FiscalCodes.invoiceCancelBlocked && failure.fields.isNotEmpty) {
       final lines = failure.fields.map((f) => '• ${f.message}').join('\n');
       showValidationFeedback(
           context, '${'forms.order.cancelInvoiceBlocked'.tr()}\n$lines');
@@ -479,8 +536,11 @@ class _OrderPageState extends State<OrderPage>
             current is OrderBillingInvoiceFailure ||
             current is OrderNegotiationFailure ||
             current is OrderReturnOpened ||
+            current is OrderInvoiceCancelPlanReady ||
             current is OrderInvoiceCancelled ||
-            current is OrderInvoiceCancelFailure,
+            current is OrderInvoiceCancelFailure ||
+            current is OrderFiscalNotice ||
+            current is OrderFiscalWarnings,
         // PONTE de feedback (Framework de Mensagens): a tela nunca chama
         // ScaffoldMessenger/AlertDialog para desfecho — sucesso = SnackBar
         // via ponte; falha = dialog (SALESMAN_REQUIRED, ORDER_INVOICED
@@ -525,13 +585,31 @@ class _OrderPageState extends State<OrderPage>
             }
             return;
           }
+          if (state is OrderInvoiceCancelPlanReady) {
+            _onCancelPlan(state);
+            return;
+          }
           if (state is OrderInvoiceCancelled) {
-            showSuccessFeedback(context, 'forms.order.invoiceCancelled',
+            // o texto vem do pedido RELIDO: voltou a aberto ou ficou cancelado
+            showSuccessFeedback(context, state.messageKey,
                 args: [state.result.invoiceNumber]);
             return;
           }
           if (state is OrderInvoiceCancelFailure) {
             _onInvoiceCancelFailure(state);
+            return;
+          }
+          if (state is OrderFiscalNotice) {
+            final text = state.messageKey.tr();
+            final detail = state.detail;
+            // o detalhe é a frase do servidor ou uma chave i18n (core.errors.*)
+            showInfoFeedback(context,
+                detail == null || detail.isEmpty ? text : '$text\n${detail.tr()}');
+            return;
+          }
+          if (state is OrderFiscalWarnings) {
+            showInfoFeedback(
+                context, state.warnings.map((w) => '• $w').join('\n'));
             return;
           }
           if (state is OrderReturnOpened) {
@@ -851,6 +929,8 @@ class _OrderDetailView extends StatelessWidget {
             // consultar = CONSULTAR, cancelar no fisco e aplicar o
             // cancelamento na nota = CANCELAR; a nfe-api e o setes-api
             // conferem de novo. "Aplicar" usa o "Cancelar nota" de sempre.
+            // NFE.E1.P2: o painel relê a voz a cada execução do cancelamento
+            // da nota (`reloadToken`) — a saga roda fora dele.
             if (!order.isOpen && order.items.any((item) => !item.isService))
               NfeFiscalPanel(
                 key: ValueKey('nfe-order-${order.id}'),
@@ -865,16 +945,18 @@ class _OrderDetailView extends StatelessWidget {
                 canConsult: CurrentInterface.can('CONSULTAR'),
                 canCancelAtAuthority: CurrentInterface.can('CANCELAR'),
                 onApplyLocalCancel: CurrentInterface.can('CANCELAR') ? onCancelInvoice : null,
+                reloadToken: state.fiscalEpoch,
               ),
             // NFE.E1.P1 (mudança 4b; D-F235, Q-NFE-P1-5): o pedido faturado com
             // serviço mostra também a NFS-e (nfse-api, ramo `orders`) pela peça
             // comum: transmitir = TRANSMITIR, consultar = CONSULTAR, XML e
-            // DANFSe. Sem o cancelar da NFS-e aqui: fica com a saga do
-            // cancelamento conjugado (NFE.E1.P2; Valdo, "Sim, sem o cancelar").
+            // DANFSe. O cancelamento da NFS-e no fisco é do "Cancelar nota"
+            // (NFE.E1.P2): a saga cancela a NF-e, a NFS-e e por fim a nota.
             if (!order.isOpen && order.hasService)
               NfseFiscalPanel(
                 key: ValueKey('nfse-order-${order.id}'),
                 invoiceId: order.id,
+                reloadToken: state.fiscalEpoch,
                 documentCancelled: order.isCancelled,
                 parentBusy: busy,
                 canTransmit: CurrentInterface.can('TRANSMITIR'),
@@ -904,9 +986,10 @@ class _OrderDetailView extends StatelessWidget {
                     icon: Icons.assignment_return_outlined,
                     onPressed: busy ? null : onReturn,
                   ),
-                  // Cancelamento da nota (Onda 1 — nota não transmitida):
-                  // só com o privilégio CANCELAR da interface (D12); a API
-                  // aplica de novo na rota.
+                  // Cancelamento da nota: só com o privilégio CANCELAR da
+                  // interface (D12); a API aplica de novo na rota. O clique
+                  // pede o PLANO (NFE.E1.P2): com NF-e ou NFS-e autorizada,
+                  // a saga cancela no fisco antes da nota.
                   if (CurrentInterface.can('CANCELAR'))
                     SetesButton(
                       label: 'forms.order.cancelInvoice'.tr(),

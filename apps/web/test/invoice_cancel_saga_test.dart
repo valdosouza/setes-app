@@ -13,7 +13,9 @@
 // (5) o botão de um documento (`atAuthority`) relê o plano, vai só ao fisco do
 //     ramo e nunca cancela a nota; a ordem entre os botões é livre (Q-NFE-P2-5);
 // (6) quem converte a falha é a saga: `Failure` passa intacta; o resto vira
-//     falha técnica com o serviço da chamada.
+//     falha técnica com o serviço da chamada;
+// (7) mudança 4: a 1ª leitura do plano, a da tela (`plan`), só lê — devolve o
+//     plano do documento pedido ou a falha convertida.
 
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
@@ -527,6 +529,54 @@ void main() {
           r,
           const Right<InvoiceCancelFailure, InvoiceAuthorityCancelled>(
               InvoiceAuthorityCancelled(branch: _merchandise, warnings: ['FISCAL_CANCEL_DEADLINE'], incident: 'file-conflict')));
+    });
+  });
+
+  // NFE.E1.P2 mudança 4: a 1ª leitura do plano, a da tela (D-F140) — só lê.
+  group('a leitura do plano pela tela (plan)', () {
+    test('devolve o plano e não cancela nada', () async {
+      plans([_both]);
+
+      final r = await saga().plan(_orderId);
+
+      expect(r, Right<Failure, InvoiceCancelPlan>(_both));
+      expect(calls, ['plan']);
+    });
+
+    test('plano sem orderId leva o id pedido', () async {
+      plans([_plan(const [_nfseBlock], orderId: 0)]);
+
+      final r = await saga().plan(_orderId);
+
+      expect(r, Right<Failure, InvoiceCancelPlan>(_onlyService));
+    });
+
+    test('plano de OUTRO documento é falha técnica do setes-api', () async {
+      plans([_plan(const [_nfseBlock], orderId: 9999)]);
+
+      final r = await saga().plan(_orderId);
+
+      expect(r.fold((f) => [f.code, f.supportRef], (_) => null),
+          [ClientFailureCodes.invalidResponse, 'INVALID_RESPONSE · setes-api']);
+    });
+
+    test('o setes-api recusa (403, 409, 503): a falha chega intacta', () async {
+      const unavailable = Failure(message: 'A voz do fisco está indisponível', statusCode: 503, code: FiscalCodes.voiceUnavailable);
+      plans([unavailable]);
+
+      final r = await saga().plan(_orderId);
+
+      expect(r, const Left<Failure, InvoiceCancelPlan>(unavailable));
+      expect(calls, ['plan']);
+    });
+
+    test('o datasource lança o que não é Failure: falha técnica do setes-api', () async {
+      plans([StateError('campo trocado')]);
+
+      final r = await saga().plan(_orderId);
+
+      expect(r.fold((f) => [f.code, f.supportRef], (_) => null),
+          [ClientFailureCodes.invalidResponse, 'INVALID_RESPONSE · setes-api']);
     });
   });
 

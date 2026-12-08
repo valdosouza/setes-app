@@ -109,6 +109,36 @@ class InvoiceCancelSaga {
         _ => invalidResponseFailure(err, service: service),
       };
 
+  /// Lê o plano do [orderId] e LANÇA [Failure]: a do setes-api pela régua do
+  /// [_asFailure], ou a técnica quando a resposta é o plano de OUTRO documento
+  /// (F2B-RG-05: nunca decidir por ele). Plano sem `orderId` leva o id pedido.
+  Future<InvoiceCancelPlan> _readPlan(int orderId) async {
+    final InvoiceCancelPlan plan;
+    try {
+      plan = await invoice.cancelPlan(orderId);
+    } catch (err) {
+      throw _asFailure(err, 'setes-api');
+    }
+    if (plan.orderId == 0) return plan.withOrderId(orderId);
+    if (plan.orderId != orderId) {
+      throw invalidResponseFailure('plano do documento ${plan.orderId} para o documento $orderId',
+          service: 'setes-api');
+    }
+    return plan;
+  }
+
+  /// A 1ª leitura do plano, a da TELA (D-F140): todo cancelamento começa por
+  /// ela — a tela decide o próximo passo só pelo plano
+  /// ([InvoiceCancelPlan.cancelStep], [InvoiceCancelPlan.authorityStep]). Só
+  /// lê; nada é cancelado.
+  Future<Either<Failure, InvoiceCancelPlan>> plan(int orderId) async {
+    try {
+      return Right(await _readPlan(orderId));
+    } on Failure catch (failure) {
+      return Left(failure);
+    }
+  }
+
   /// O fisco de UM ramo: a mercadoria na nfe-api, o serviço na nfse-api.
   Future<InvoiceAuthorityCancelled> _cancelAt(InvoiceBranch branch, int orderId, String reason) async {
     if (branch == InvoiceBranch.merchandise) {
@@ -140,16 +170,10 @@ class InvoiceCancelSaga {
 
     final InvoiceCancelPlan plan;
     try {
-      plan = await invoice.cancelPlan(orderId);
-    } catch (err) {
-      return Left(stopped(InvoiceCancelStage.plan, _asFailure(err, 'setes-api')));
-    }
-    if (plan.orderId != 0 && plan.orderId != orderId) {
-      // o plano de OUTRO documento nunca autoriza ir ao fisco (F2B-RG-05)
-      return Left(stopped(
-          InvoiceCancelStage.plan,
-          invalidResponseFailure('plano relido do documento ${plan.orderId} para o documento $orderId',
-              service: 'setes-api')));
+      plan = await _readPlan(orderId);
+    } on Failure catch (failure) {
+      // não se leu, ou é o plano de OUTRO documento: nunca autoriza ir ao fisco
+      return Left(stopped(InvoiceCancelStage.plan, failure));
     }
     if (!plan.clearToCancel || !_same(plan.standing, expected)) {
       return Left(stopped(InvoiceCancelStage.plan, _changed));

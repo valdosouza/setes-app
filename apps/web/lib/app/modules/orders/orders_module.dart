@@ -1,13 +1,16 @@
 import 'package:core/core.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import '../../shared/fiscal/invoice_cancel_datasource.dart';
+import '../../shared/fiscal/invoice_cancel_saga.dart';
+import '../../shared/fiscal/nfe_datasource.dart';
+import '../../shared/fiscal/nfse_datasource.dart';
 import '../../shared/lookup/datasource/salesman_lookup_datasource.dart';
 import '../../shared/search/search_criteria_datasource.dart';
 import 'data/datasource/order_datasource.dart';
 import 'data/repository/order_repository_impl.dart';
 import 'domain/repository/order_repository.dart';
 import 'domain/usecase/order_billing_invoice.dart';
-import 'domain/usecase/order_billing_cancel.dart';
 import 'domain/usecase/order_billing_validate.dart';
 import 'domain/usecase/order_delete.dart';
 import 'domain/usecase/order_get.dart';
@@ -30,6 +33,9 @@ import 'presentation/page/order_page.dart';
 /// próprio faturamento — D5). Gêmeo do /api/orders na setes-api. Vendedor
 /// reusa o shared/lookup/salesman_lookup_datasource (também usado por
 /// customers) apontado para a lista do PRÓPRIO módulo (D-PV2).
+/// O cancelamento da nota é a saga comum de `shared/fiscal` (NFE.E1.P2),
+/// montada aqui sobre os três datasources globais (setes-api, nfe-api,
+/// nfse-api) — o módulo não tem usecase próprio para isso.
 class OrdersModule extends Module {
   @override
   List<Bind> get binds => [
@@ -63,8 +69,11 @@ class OrdersModule extends Module {
             OrderBillingInvoiceUsecase(repository: i.get<OrderRepository>())),
         Bind.factory<OrderReturnOpen>(
             (i) => OrderReturnOpen(repository: i.get<OrderRepository>())),
-        Bind.factory<OrderBillingCancelUsecase>((i) =>
-            OrderBillingCancelUsecase(repository: i.get<OrderRepository>())),
+        Bind.factory<InvoiceCancelSaga>((i) => InvoiceCancelSaga(
+              invoice: i.get<InvoiceCancelDatasource>(),
+              nfe:     i.get<NfeDatasource>(),
+              nfse:    i.get<NfseDatasource>(),
+            )),
         Bind.factory<OrderNegotiationGet>(
             (i) => OrderNegotiationGet(repository: i.get<OrderRepository>())),
         Bind.factory<OrderNegotiationSave>(
@@ -79,7 +88,7 @@ class OrdersModule extends Module {
               billingValidate: i.get<OrderBillingValidate>(),
               billingInvoice:  i.get<OrderBillingInvoiceUsecase>(),
               returnOpen:      i.get<OrderReturnOpen>(),
-              billingCancel:   i.get<OrderBillingCancelUsecase>(),
+              cancelSaga:      i.get<InvoiceCancelSaga>(),
               negotiationGet:  i.get<OrderNegotiationGet>(),
               negotiationSave: i.get<OrderNegotiationSave>(),
             )),

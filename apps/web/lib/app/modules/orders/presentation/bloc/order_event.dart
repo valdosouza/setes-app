@@ -163,14 +163,29 @@ class OrderReturnRequested extends OrderEvent {
   List<Object?> get props => [orderId];
 }
 
-/// Ação "Cancelar nota" do pedido FATURADO (prompt_cancelamento_nota.md
-/// Onda 1): motivo obrigatório (D13). Sucesso = one-shot
-/// [OrderInvoiceCancelled] + pedido de volta na aba Abertos (D5); 409
-/// INVOICE_CANCEL_BLOCKED vira [OrderInvoiceCancelFailure] com a lista.
+/// 1º passo de todo cancelamento da nota do pedido FATURADO (NFE.E1.P2;
+/// D-F140): o clique em "Cancelar nota" ou em "Aplicar o cancelamento na
+/// nota" pede o PLANO ao setes-api — one-shot [OrderInvoiceCancelPlanReady];
+/// a página decide o próximo passo só por ele. Só lê: nada é cancelado.
+class OrderInvoiceCancelPlanRequested extends OrderEvent {
+  const OrderInvoiceCancelPlanRequested(this.orderId);
+  final int orderId;
+
+  @override
+  List<Object?> get props => [orderId];
+}
+
+/// 2º passo: o humano confirmou e deu o motivo (D13) — roda a saga comum
+/// (`shared/fiscal`): o fisco de cada ramo de [standing], a NF-e antes da
+/// NFS-e, e por fim a nota. [standing] = os ramos que o plano LIDO PELA TELA
+/// dizia que seguravam a nota (vazio = só o cancelamento local). Sucesso =
+/// one-shot [OrderInvoiceCancelled]; onde parou, o aviso ou a falha do passo.
 class OrderInvoiceCancelRequested extends OrderEvent {
-  const OrderInvoiceCancelRequested({required this.orderId, required this.reason});
+  const OrderInvoiceCancelRequested({required this.orderId, required this.reason, required this.standing});
   final int orderId;
   final String reason;
+  final Set<InvoiceBranch> standing;
+
   @override
-  List<Object?> get props => [orderId, reason];
+  List<Object?> get props => [orderId, reason, standing];
 }
