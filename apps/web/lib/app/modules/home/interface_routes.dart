@@ -70,6 +70,9 @@ const Map<String, String> interfaceRoutes = {
   'orders': '/home/orders/',
   // Devolução de Mercadoria (grupo Vendas — nasce no pedido faturado)
   'order-returns': '/home/order-returns/',
+  // Controle de sequência de notas (setes-app:NFE.E1.P3 — D-NE250, D-NE258:
+  // a situação de cada número; inutilizar faixa pela nfe-api, só o admin)
+  'invoice-sequence-control': '/home/invoice-sequence-control/',
   // Tabelas de Preço e Serviços (prompt_modulo_services.md, D1–D7 2026-09-01 —
   // grupo Cadastros; serviço = tb_product kind='S' + grade de preços)
   'price-lists': '/home/price-lists/',

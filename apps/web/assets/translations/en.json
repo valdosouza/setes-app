@@ -1436,6 +1436,61 @@
       "confirmReverse": "Confirm Reversal",
       "reversedDone": "Last event reversed — {} check(s) affected"
     },
+    "invoiceSequence": {
+      "serie": "Series",
+      "environment": "Environment",
+      "environmentH": "Homologation",
+      "environmentP": "Production",
+      "from": "From number",
+      "to": "To number",
+      "query": "Search",
+      "model": "Model 55 (NF-e)",
+      "prompt": "Enter the series, the environment and the number range, then search",
+      "empty": "No numbers in the range",
+      "recordedAt": "Recorded at {}",
+      "voidRange": "Void range",
+      "situations": {
+        "authorized": "Authorized",
+        "cancelled": "Cancelled",
+        "denied": "Denied",
+        "voided": "Voided",
+        "inUse": "Number generated — in use by an order, no tax authority record",
+        "missing": "Missing"
+      },
+      "errors": {
+        "serie": "Series from 0 to 999",
+        "environment": "Choose the environment: homologation or production",
+        "number": "Enter numbers from 1 to 999999999",
+        "order": "The last number cannot be lower than the first",
+        "range": "Ask for at most 1000 numbers at a time"
+      },
+      "availability": {
+        "notEnabled": "Voiding is not available: model 55 is not enabled",
+        "emitterUnavailable": "The issuer could not be read from nfe-api: voiding is not available now",
+        "otherEnvironment": "Voiding only applies to the environment model 55 is using ({})"
+      },
+      "void": {
+        "title": "Void number range",
+        "reason": "Reason (15 to 255 characters)",
+        "reasonLength": "The reason must have 15 to 255 characters",
+        "confirm": "Void",
+        "environmentNote": "The range will be voided in {}",
+        "done": "Range voided: series {}, from number {} to {}",
+        "invalid": "nfe-api refused the request data",
+        "refused": "The void was not accepted",
+        "rejected": "The tax authority rejected the void (code {})",
+        "inFlightSame": "There is already a pending void request for this range (year {}). Wait 10 minutes from the request and resend the same range",
+        "inFlightOther": "There is already a pending void request for another range: series {}, from number {} to {}, year {}",
+        "busy": "Another request is in progress: try again in a moment",
+        "pending": "The tax authority did not answer: the range is pending. Resend the same range",
+        "authFailed": "Credential refused: the range is pending. Check the certificate and resend the same range after 10 minutes",
+        "unavailable": "Service unavailable: nothing is pending. Try again",
+        "notAdmin": "Voiding is an action of the establishment administrator",
+        "failed": "The range could not be voided",
+        "resend": "Resend the same range (year {})",
+        "resendNow": "Resend the same range"
+      }
+    },
     "cashier": {
       "noCashierOpen": "No cashier session open today",
       "openCashier": "Open Cashier",
@@ -1793,7 +1848,8 @@
       "services": "Services",
       "service-tax-rules": "Service Tax Rules",
       "bank-slips": "Bank Slips",
-      "checks": "Checks"
+      "checks": "Checks",
+      "invoice-sequence-control": "Invoice Sequence Control"
     },
     "privileges": {
       "view": "View",

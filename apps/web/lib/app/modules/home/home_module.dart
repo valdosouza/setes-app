@@ -26,6 +26,7 @@ import '../price_lists/price_lists_module.dart';
 import '../service_list/service_list_module.dart';
 import '../interface_fields/interface_fields_module.dart';
 import '../interfaces/interfaces_module.dart';
+import '../invoice_sequence_control/invoice_sequence_control_module.dart';
 import '../merchandise/merchandise_module.dart';
 import '../modules/modules_module.dart';
 import '../order_returns/order_returns_module.dart';
@@ -162,6 +163,9 @@ class HomeModule extends Module {
             // Devolução de Mercadoria (grupo Vendas — ajuste de Entrada
             // ancorado no pedido de venda faturado, molde orders)
             ModuleRoute('/order-returns', module: OrderReturnsModule()),
+            // Controle de sequência de notas (setes-app:NFE.E1.P3 — D-NE250:
+            // a situação de cada número e a inutilização de faixa pela nfe-api)
+            ModuleRoute('/invoice-sequence-control', module: InvoiceSequenceControlModule()),
             // Painel Sistema/Admin de campos configuráveis (Fase 2, decisão 6)
             ModuleRoute('/interface-fields', module: InterfaceFieldsModule()),
             // Painel de configurações do sistema (Framework de Configurações)

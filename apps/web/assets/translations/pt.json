@@ -1436,6 +1436,61 @@
       "confirmReverse": "Confirmar Estorno",
       "reversedDone": "Último evento estornado — {} cheque(s) afetado(s)"
     },
+    "invoiceSequence": {
+      "serie": "Série",
+      "environment": "Ambiente",
+      "environmentH": "Homologação",
+      "environmentP": "Produção",
+      "from": "Do número",
+      "to": "Até o número",
+      "query": "Consultar",
+      "model": "Modelo 55 (NF-e)",
+      "prompt": "Informe a série, o ambiente e o intervalo de números e consulte",
+      "empty": "Nenhum número no intervalo",
+      "recordedAt": "Registrado em {}",
+      "voidRange": "Inutilizar faixa",
+      "situations": {
+        "authorized": "Autorizada",
+        "cancelled": "Cancelada",
+        "denied": "Denegada",
+        "voided": "Inutilizada",
+        "inUse": "Número gerado — em uso por um pedido, sem registro do fisco",
+        "missing": "Faltando"
+      },
+      "errors": {
+        "serie": "Série de 0 a 999",
+        "environment": "Escolha o ambiente: homologação ou produção",
+        "number": "Informe os números de 1 a 999999999",
+        "order": "O número final não pode ser menor que o inicial",
+        "range": "Peça no máximo 1000 números por vez"
+      },
+      "availability": {
+        "notEnabled": "A inutilização não está disponível: o modelo 55 não está habilitado",
+        "emitterUnavailable": "Não foi possível ler o emitente na nfe-api: a inutilização não está disponível agora",
+        "otherEnvironment": "A inutilização vale só para o ambiente em uso pelo modelo 55 ({})"
+      },
+      "void": {
+        "title": "Inutilizar faixa de numeração",
+        "reason": "Motivo (de 15 a 255 caracteres)",
+        "reasonLength": "O motivo precisa ter de 15 a 255 caracteres",
+        "confirm": "Inutilizar",
+        "environmentNote": "A faixa será inutilizada em {}",
+        "done": "Faixa inutilizada: série {}, do número {} ao {}",
+        "invalid": "A nfe-api recusou os dados do pedido",
+        "refused": "A inutilização não foi aceita",
+        "rejected": "O fisco recusou a inutilização (código {})",
+        "inFlightSame": "Já há pedido de inutilização pendente para esta faixa (ano {}). Espere 10 minutos desde o pedido e reenvie a mesma faixa",
+        "inFlightOther": "Já há pedido de inutilização pendente para outra faixa: série {}, do número {} ao {}, ano {}",
+        "busy": "Há outro pedido em andamento: tente de novo em instantes",
+        "pending": "O fisco não respondeu: a faixa ficou pendente. Reenvie a mesma faixa",
+        "authFailed": "Credencial recusada: a faixa ficou pendente. Confira o certificado e reenvie a mesma faixa depois de 10 minutos",
+        "unavailable": "Serviço indisponível: nada ficou pendente. Tente de novo",
+        "notAdmin": "A inutilização é ato do administrador do estabelecimento",
+        "failed": "Não foi possível inutilizar a faixa",
+        "resend": "Reenviar a mesma faixa (ano {})",
+        "resendNow": "Reenviar a mesma faixa"
+      }
+    },
     "cashier": {
       "noCashierOpen": "Nenhum caixa aberto hoje",
       "openCashier": "Abrir Caixa",
@@ -1793,7 +1848,8 @@
       "services": "Serviços",
       "service-tax-rules": "Regras de Tributação de Serviço",
       "bank-slips": "Boletos",
-      "checks": "Cheques"
+      "checks": "Cheques",
+      "invoice-sequence-control": "Controle de Sequência de Notas"
     },
     "privileges": {
       "view": "Visualizar",
