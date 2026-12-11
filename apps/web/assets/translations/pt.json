@@ -1448,6 +1448,8 @@
       "prompt": "Informe a série, o ambiente e o intervalo de números e consulte",
       "empty": "Nenhum número no intervalo",
       "recordedAt": "Registrado em {}",
+      "previousLife": "Este número é de uma vida anterior da nota: o DANFE dele não está disponível aqui",
+      "panelTitle": "No fisco — nota nº {}",
       "voidRange": "Inutilizar faixa",
       "situations": {
         "authorized": "Autorizada",

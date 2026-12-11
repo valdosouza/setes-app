@@ -1448,6 +1448,8 @@
       "prompt": "Enter the series, the environment and the number range, then search",
       "empty": "No numbers in the range",
       "recordedAt": "Recorded at {}",
+      "previousLife": "This number belongs to a previous life of the invoice: its DANFE is not available here",
+      "panelTitle": "At the tax authority — invoice no. {}",
       "voidRange": "Void range",
       "situations": {
         "authorized": "Authorized",

@@ -11,6 +11,7 @@ import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 import 'package:setes_web/app/modules/invoice_sequence_control/domain/entity/invoice_sequence_entity.dart';
 import 'package:setes_web/app/modules/invoice_sequence_control/domain/entity/number_void_entity.dart';
@@ -18,10 +19,14 @@ import 'package:setes_web/app/modules/invoice_sequence_control/domain/repository
 import 'package:setes_web/app/modules/invoice_sequence_control/domain/usecase/invoice_sequence_usecases.dart';
 import 'package:setes_web/app/modules/invoice_sequence_control/presentation/bloc/invoice_sequence_bloc.dart';
 import 'package:setes_web/app/modules/invoice_sequence_control/presentation/page/invoice_sequence_page.dart';
+import 'package:setes_web/app/shared/fiscal/fiscal.dart';
 
 /// setes-app:NFE.E1.P3 mudança 3 (T1): a página mostra o texto de cada
 /// situação, o botão "Inutilizar faixa" só para o admin e só no ambiente da
 /// habilitação do 55 (Q-NFE-P3-1), e a resposta da nfe-api traduzida na tela.
+/// Mudança 4: a linha abre o "No fisco" da nota pela peça comum (D-NE281),
+/// sem ação; o número de vida anterior não abre (Q-NFE-P3-5) e o número em uso
+/// abre o pedido ao lado (Q-NFE-P3-6).
 Map<String, dynamic> _load(String lang) =>
     jsonDecode(File('assets/translations/$lang.json').readAsStringSync()) as Map<String, dynamic>;
 
@@ -59,7 +64,26 @@ const _items = [
 
 const _reason = 'Numeros pulados por falha no sistema';
 
-Future<_FakeRepo> _pump(WidgetTester tester, {_FakeRepo? repo}) async {
+class _NfeMock extends Mock implements NfeDatasource {}
+
+/// A voz da nota com a tentativa vigente de chave [key] (null = sem tentativa).
+NfeFiscalView _view(int invoiceId, String? key) => NfeFiscalView.fromJson({
+      'invoiceId': invoiceId,
+      'state': key == null ? 'never_sent' : 'authorized',
+      'authorityRecorded': key != null,
+      'currentAttempt': key == null ? null : 1,
+      'transmissions': [
+        if (key != null)
+          {'attempt': 1, 'environment': 'H', 'accessKey': key, 'protocol': '141260000000002', 'lastKind': 'A', 'lastCode': '100', 'number': 2, 'serie': 1},
+      ],
+      'voices': [
+        if (key != null) {'attempt': 1, 'event': 1, 'kind': 'A', 'authorityCode': '100', 'source': 'P'},
+      ],
+      'xmlAvailable': key != null,
+      'danfeAvailable': key != null,
+    });
+
+Future<_FakeRepo> _pump(WidgetTester tester, {_FakeRepo? repo, NfeDatasource? nfe}) async {
   final r = repo ?? _FakeRepo();
   final bloc = InvoiceSequenceBloc(
     getlist: InvoiceSequenceGetlist(repository: r),
@@ -70,7 +94,7 @@ Future<_FakeRepo> _pump(WidgetTester tester, {_FakeRepo? repo}) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(home: InvoiceSequencePage(title: 'Controle', bloc: bloc)));
+  await tester.pumpWidget(MaterialApp(home: InvoiceSequencePage(title: 'Controle', bloc: bloc, nfe: nfe ?? _NfeMock())));
   await tester.pumpAndSettle();
   return r;
 }
@@ -99,6 +123,12 @@ Future<void> _voidRange(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapRow(WidgetTester tester, int number) async {
+  await tester.tap(find.byKey(ValueKey('invoiceSequence.row.$number')));
+  await tester.pumpAndSettle();
+}
+
+final _panel = find.byType(NfeFiscalPanel);
 final _voidButton = find.byKey(const ValueKey('invoiceSequence.void'));
 final _availability = find.byKey(const ValueKey('invoiceSequence.availability'));
 
@@ -213,5 +243,74 @@ void main() {
     expect(find.text('Faixa inutilizada: série 1, do número 4 ao 4'), findsOneWidget);
     // D-NE309: refaz a consulta depois do 201
     expect(repo.queries, hasLength(2));
+  });
+
+  group('linha → "No fisco" (mudança 4)', () {
+    testWidgets('a autorizada abre o painel sem ação, e o DANFE sai do botão dele', (tester) async {
+      final nfe = _NfeMock();
+      when(() => nfe.getView(3437)).thenAnswer((_) async => _view(3437, 'K2'));
+      when(() => nfe.danfe(3437)).thenAnswer((_) async => 'JVBERi0=');
+      await _pump(tester, nfe: nfe);
+      await _query(tester);
+      await _tapRow(tester, 2);
+      final panel = tester.widget<NfeFiscalPanel>(_panel);
+      expect(panel.invoiceId, 3437);
+      expect(panel.canTransmit, isFalse);
+      expect(panel.canConsult, isFalse);
+      expect(panel.onCancelAtAuthority, isNull);
+      expect(panel.onApplyLocalCancel, isNull);
+      expect(find.text('No fisco — nota nº 2'), findsOneWidget);
+      await tester.ensureVisible(find.text('DANFE'));
+      await tester.tap(find.text('DANFE'));
+      await tester.pumpAndSettle();
+      verify(() => nfe.danfe(3437)).called(1);
+    });
+
+    testWidgets('a inutilizada e a faltando sem pedido não abrem nada', (tester) async {
+      final nfe = _NfeMock();
+      await _pump(tester, nfe: nfe);
+      await _query(tester);
+      await _tapRow(tester, 4);
+      await _tapRow(tester, 6);
+      expect(_panel, findsNothing);
+      verifyNever(() => nfe.getView(any()));
+    });
+
+    testWidgets('número de vida anterior (chave diferente ou sem tentativa) avisa e não abre o painel', (tester) async {
+      final nfe = _NfeMock();
+      when(() => nfe.getView(3436)).thenAnswer((_) async => _view(3436, 'K-NOVA'));
+      when(() => nfe.getView(3438)).thenAnswer((_) async => _view(3438, null));
+      await _pump(tester, nfe: nfe);
+      await _query(tester);
+      const message = 'Este número é de uma vida anterior da nota: o DANFE dele não está disponível aqui';
+      await _tapRow(tester, 1);
+      expect(find.text(message), findsOneWidget);
+      expect(_panel, findsNothing);
+      await tester.tap(find.text('OK').last);
+      await tester.pumpAndSettle();
+      await _tapRow(tester, 3);
+      expect(find.text(message), findsOneWidget);
+      expect(_panel, findsNothing);
+    });
+
+    testWidgets('falha ao ler a voz mostra a falha e não abre o painel', (tester) async {
+      final nfe = _NfeMock();
+      when(() => nfe.getView(3437)).thenThrow(const NetworkFailure(detail: 'NETWORK · nfe-api'));
+      await _pump(tester, nfe: nfe);
+      await _query(tester);
+      await _tapRow(tester, 2);
+      expect(_panel, findsNothing);
+      expect(find.textContaining('NETWORK · nfe-api'), findsOneWidget);
+    });
+
+    testWidgets('o número em uso abre o "No fisco" do pedido ao lado, sem comparar chave', (tester) async {
+      final nfe = _NfeMock();
+      when(() => nfe.getView(3440)).thenAnswer((_) async => _view(3440, null));
+      await _pump(tester, nfe: nfe);
+      await _query(tester);
+      await _tapRow(tester, 5);
+      expect(tester.widget<NfeFiscalPanel>(_panel).invoiceId, 3440);
+      expect(find.text('No fisco — nota nº 5'), findsOneWidget);
+    });
   });
 }

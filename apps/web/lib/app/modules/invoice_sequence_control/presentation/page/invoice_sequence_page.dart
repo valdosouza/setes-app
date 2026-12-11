@@ -1,3 +1,4 @@
+import 'package:core/core.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/feedback/feedback.dart';
+import '../../../../shared/fiscal/fiscal.dart';
 import '../../domain/entity/invoice_sequence_entity.dart';
 import '../../domain/entity/number_void_entity.dart';
 import '../bloc/invoice_sequence_bloc.dart';
@@ -18,14 +20,21 @@ import '../bloc/void_notice.dart';
 /// admin inutiliza uma faixa pela nfe-api, só no ambiente da habilitação do 55
 /// (Q-NFE-P3-1). A tela não mostra prazo (Q-NFE-P3-3) nem diz que um número
 /// faltando "deve" ser inutilizado (RF-NFE-60).
+///
+/// A linha abre o "No fisco" da nota pela mesma peça do pedido (D-NE281), sem
+/// ação: só a voz, o XML e o DANFE.
 class InvoiceSequencePage extends StatefulWidget {
-  const InvoiceSequencePage({required this.title, this.bloc, super.key});
+  const InvoiceSequencePage({required this.title, this.bloc, this.nfe, super.key});
 
   /// Nome da interface no menu (trCatalog) — título da tela.
   final String title;
 
   /// O bloc (os testes passam o seu; a rota usa o do módulo).
   final InvoiceSequenceBloc? bloc;
+
+  /// O datasource da NF-e — lê a voz da nota e vai ao painel. null = o
+  /// registrado no app (`app_module.dart`); os testes passam um falso.
+  final NfeDatasource? nfe;
 
   @override
   State<InvoiceSequencePage> createState() => _InvoiceSequencePageState();
@@ -75,6 +84,56 @@ class _InvoiceSequencePageState extends State<InvoiceSequencePage> {
         from: _int(_from),
         to: _int(_to),
       )));
+
+  NfeDatasource get _nfe => widget.nfe ?? Modular.get<NfeDatasource>();
+
+  /// A linha → o "No fisco" (D-NE281). O número em uso abre o pedido ao lado
+  /// (Q-NFE-P3-6). O número de nota abre só se a chave da linha for a da
+  /// tentativa vigente: o painel e o DANFE da nfe-api são sempre da vida
+  /// vigente da nota, e o número de uma vida anterior abriria outro documento
+  /// (Q-NFE-P3-5).
+  Future<void> _openRow(InvoiceSequenceItem item) async {
+    final invoiceId = item.panelInvoiceId;
+    if (invoiceId == null) return;
+    if (!item.inUse) {
+      final NfeFiscalView view;
+      try {
+        view = await _nfe.getView(invoiceId);
+      } on Failure catch (failure) {
+        if (mounted) await showFailureFeedback(context, failure);
+        return;
+      } catch (e) {
+        if (mounted) await showFailureFeedback(context, Failure(message: 'core.errors.generic', supportRef: '$e'));
+        return;
+      }
+      final currentKey = view.current?.accessKey;
+      if (currentKey == null || currentKey != item.accessKey) {
+        if (mounted) await showValidationFeedback(context, 'forms.invoiceSequence.previousLife'.tr());
+        return;
+      }
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => SetesAlertDialog(
+        title: SetesText('forms.invoiceSequence.panelTitle'.tr(args: ['${item.number}'])),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            // sem canTransmit/canConsult/cancelar: só a voz, o XML e o DANFE
+            child: NfeFiscalPanel(key: ValueKey('invoiceSequence.panel.$invoiceId'), invoiceId: invoiceId, datasource: _nfe),
+          ),
+        ),
+        actions: [
+          SetesButton(
+            label: 'register.close'.tr(),
+            kind: SetesButtonKind.text,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _openVoidDialog(String environment) async {
     final request = await showDialog<NumberVoidRequest>(
@@ -234,6 +293,7 @@ class _InvoiceSequencePageState extends State<InvoiceSequencePage> {
       leading: SetesRowCode('${item.number}', widest: widest),
       title: SetesText(situationLabel(item)),
       subtitle: details.isEmpty ? null : SetesText(details.join(' · ')),
+      onTap: item.panelInvoiceId == null ? null : () => _openRow(item),
     );
   }
 
