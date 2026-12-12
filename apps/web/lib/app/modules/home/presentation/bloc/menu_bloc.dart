@@ -22,10 +22,14 @@ class MenuModuleSelected extends MenuEvent {
 }
 
 class MenuInterfaceSelected extends MenuEvent {
-  const MenuInterfaceSelected({required this.interfaceItem});
+  const MenuInterfaceSelected({required this.interfaceItem, this.moduleIndex});
   final MenuInterface interfaceItem;
+
+  /// Módulo em que a tela foi clicada (MENU.E3.P1, PM-29): a mesma tela pode estar em mais de um módulo, e o menu marca o de onde
+  /// ela foi aberta (`UX-NAV-02`). null = o módulo aberto não muda.
+  final int? moduleIndex;
   @override
-  List<Object?> get props => [interfaceItem];
+  List<Object?> get props => [interfaceItem, moduleIndex];
 }
 
 /// Recolhe/mostra a 2ª coluna do menu lateral (interfaces do módulo) — onda D
@@ -137,10 +141,17 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     }
   }
 
+  /// Grava a tela e o módulo de onde ela veio: a gaveta abre telas de qualquer módulo, e ao alargar a janela a coluna mostra esse
+  /// módulo com a tela marcada — não a cópia dela no módulo que estava aberto antes. Com o módulo vindo, a 2ª coluna se mostra de
+  /// novo, como no clique de módulo ([_onModuleSelected]).
   void _onInterfaceSelected(MenuInterfaceSelected event, Emitter<MenuState> emit) {
     final current = state;
     if (current is MenuLoaded) {
-      emit(current.copyWith(selectedInterface: event.interfaceItem));
+      emit(current.copyWith(
+        selectedInterface: event.interfaceItem,
+        selectedModuleIndex: event.moduleIndex,
+        interfacesCollapsed: event.moduleIndex != null ? false : null,
+      ));
     }
   }
 }

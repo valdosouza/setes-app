@@ -260,7 +260,7 @@ class _SideMenu extends StatelessWidget {
                           title: SetesText(_interfaceTitle(item)),
                           selected: loaded.selectedInterface?.id == item.id,
                           onTap: () {
-                            bloc.add(MenuInterfaceSelected(interfaceItem: item));
+                            bloc.add(MenuInterfaceSelected(interfaceItem: item, moduleIndex: loaded.selectedModuleIndex));
                             navigateToInterface(item);
                           },
                         );
@@ -286,7 +286,7 @@ class _DrawerMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
         children: [
-          for (final module in loaded.modules)
+          for (final (moduleIndex, module) in loaded.modules.indexed)
             SetesExpansionTile(
               title: SetesText(_moduleTitle(module)),
               leading: SetesIcon(_moduleIcon(module)),
@@ -295,7 +295,8 @@ class _DrawerMenu extends StatelessWidget {
                   SetesListTile(
                     title: SetesText(_interfaceTitle(item)),
                     onTap: () {
-                      bloc.add(MenuInterfaceSelected(interfaceItem: item));
+                      // O módulo do grupo vai junto: a mesma tela pode estar em mais de um (MENU.E3.P1, `UX-NAV-02`).
+                      bloc.add(MenuInterfaceSelected(interfaceItem: item, moduleIndex: moduleIndex));
                       Navigator.of(context).pop();
                       navigateToInterface(item);
                     },

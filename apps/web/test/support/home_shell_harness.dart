@@ -26,18 +26,26 @@ void loadPtTranslations() {
   Localization.load(const Locale('pt'), translations: Translations(json));
 }
 
+/// O menu padrão dos testes do shell: três telas, nenhuma repetida.
+const defaultTestMenu = [
+  MenuModule(id: 1, description: 'Cadastros', interfaces: [
+    MenuInterface(id: 7, description: 'Clientes'),
+    MenuInterface(id: 8, description: 'Fornecedores'),
+  ]),
+  MenuModule(id: 2, description: 'Financeiro', interfaces: [MenuInterface(id: 9, description: 'Boletos')]),
+];
+
 class _Menus implements MenuRepository {
+  _Menus(this.menu);
+  final List<MenuModule> menu;
+
   @override
-  Future<Either<Failure, List<MenuModule>>> getMenus() async => const Right([
-        MenuModule(id: 1, description: 'Cadastros', interfaces: [
-          MenuInterface(id: 7, description: 'Clientes'),
-          MenuInterface(id: 8, description: 'Fornecedores'),
-        ]),
-        MenuModule(id: 2, description: 'Financeiro', interfaces: [MenuInterface(id: 9, description: 'Boletos')]),
-      ]);
+  Future<Either<Failure, List<MenuModule>>> getMenus() async => Right(menu);
 }
 
-MenuBloc buildMenuBloc() => MenuBloc(usecase: GetMenusUsecase(repository: _Menus()))..add(const MenuLoadRequested());
+/// [menu] troca o menu do teste (sem ele, o [defaultTestMenu]).
+MenuBloc buildMenuBloc({List<MenuModule> menu = defaultTestMenu}) =>
+    MenuBloc(usecase: GetMenusUsecase(repository: _Menus(menu)))..add(const MenuLoadRequested());
 
 /// Formulário com a forma do da fábrica: casca com barra própria + campo com controller no estado da tela.
 class FormLike extends StatefulWidget {
@@ -70,13 +78,30 @@ class _FormLikeState extends State<FormLike> {
       );
 }
 
+/// A tela como módulo, igual ao `home_module` (`ModuleRoute('/customers', …)`): aceita `/home/customers` e `/home/customers/`, a
+/// rota que o clique no menu usa (`interfaceRoutes`).
+class _CustomersLike extends Module {
+  @override
+  List<ModularRoute> get routes => [ChildRoute('/', child: (_, __) => const FormLike())];
+}
+
+/// O destino de tela sem rota, `/home/pending/` (com a barra no fim, por isso módulo).
+class _PendingLike extends Module {
+  @override
+  List<ModularRoute> get routes => [ChildRoute('/', child: (_, __) => const Text('pending'))];
+}
+
 class _HomeLike extends Module {
   _HomeLike(this.shell);
   final Widget Function() shell;
 
   @override
   List<ModularRoute> get routes => [
-        ChildRoute('/', child: (_, __) => shell(), children: [ChildRoute('/customers', child: (_, __) => const FormLike())]),
+        ChildRoute('/', child: (_, __) => shell(), children: [
+          ModuleRoute('/customers', module: _CustomersLike()),
+          // O destino de tela sem rota (`navigateToInterface` → `/home/pending/`).
+          ModuleRoute('/pending', module: _PendingLike()),
+        ]),
       ];
 }
 
@@ -87,13 +112,18 @@ class _Root extends Module {
   List<ModularRoute> get routes => [ModuleRoute('/home', module: _HomeLike(shell))];
 }
 
-/// Sobe o app em `/home/customers` (o formulário aberto no `RouterOutlet` do shell) numa janela de [size].
-Future<void> bootShell(WidgetTester tester, {required Size size, required Widget Function() shell}) async {
+/// Sobe o app em [initialRoute] (padrão `/home/customers`: o formulário aberto no `RouterOutlet` do shell) numa janela de [size].
+Future<void> bootShell(
+  WidgetTester tester, {
+  required Size size,
+  required Widget Function() shell,
+  String initialRoute = '/home/customers',
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   formBuilds = 0;
-  Modular.setInitialRoute('/home/customers');
+  Modular.setInitialRoute(initialRoute);
   await tester.pumpWidget(ModularApp(
     module: _Root(shell),
     child: MaterialApp.router(routeInformationParser: Modular.routeInformationParser, routerDelegate: Modular.routerDelegate),
