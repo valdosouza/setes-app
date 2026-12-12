@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:core/core.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
@@ -35,6 +36,28 @@ void main() {
     await tester.tap(find.text('campo'));
     await tester.pump();
     expect(taps, 1);
+  });
+
+  // UX.E2.P1 (lacuna 1, UX-CTR-01): o esmaecido de 60% deixava o texto da aba
+  // a 2,69:1. O que diz que a aba está congelada é a faixa com o cadeado e a
+  // frase; o texto fica no contraste do tema.
+  testWidgets('congelada: sem opacidade, o texto da aba passa no fundo', (tester) async {
+    final theme = SetesTheme.build(compact: true);
+    await tester.pumpWidget(MaterialApp(
+      theme: theme,
+      home: const Scaffold(body: OwnEstablishmentFrozen(frozen: true, child: Text('campo'))),
+    ));
+    expect(find.textContaining('próprio estabelecimento'), findsOneWidget);
+    expect(find.ancestor(of: find.text('campo'), matching: find.byType(Opacity)), findsNothing);
+
+    final color = tester.widget<RichText>(find.descendant(of: find.text('campo'), matching: find.byType(RichText)))
+        .text
+        .style!
+        .color!;
+    final ratio = SetesContrast.ratio(color, theme.scaffoldBackgroundColor);
+    expect(ratio, greaterThanOrEqualTo(SetesContrast.text),
+        reason: 'texto da aba ${SetesTheme.colorToHex(color)} sobre '
+            '${SetesTheme.colorToHex(theme.scaffoldBackgroundColor)} = ${ratio.toStringAsFixed(2)}:1');
   });
 
   test('freezeChainTabs congela só os índices da cadeia/tributação — a aba do papel fica fora', () {

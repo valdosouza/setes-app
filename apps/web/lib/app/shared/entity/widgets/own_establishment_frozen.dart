@@ -39,12 +39,10 @@ class OwnEstablishmentFrozen extends StatelessWidget {
             ),
           ),
         ),
-        Expanded(
-          child: AbsorbPointer(
-            absorbing: true,
-            child: Opacity(opacity: 0.6, child: child),
-          ),
-        ),
+        // Sem esmaecer: com 60% de opacidade o texto da aba caía a 2,69:1
+        // (UX-CTR-01, passo UX.E2.P1). A faixa com o cadeado e a frase diz
+        // que a aba está congelada.
+        Expanded(child: AbsorbPointer(absorbing: true, child: child)),
       ],
     );
   }
