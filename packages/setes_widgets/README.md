@@ -88,7 +88,8 @@ Cada componente tem seu arquivo em `lib/src/setes_<nome>.dart` e é exportado po
 As cores, a escala de texto e a densidade vêm de `SetesTheme.build` (`packages/core/lib/src/theme/setes_theme.dart`):
 
 - **Cores.** A primária padrão é o azul do "7" da logomarca e a secundária é o azul-marinho. Cada estabelecimento pode trocar as duas no cadastro do tema (decisão 16). Por isso a tela pede a cor ao tema e nunca escreve o valor.
-- **Cores semânticas.** `success`, `warning`, `danger` e `info` (`SetesTokens`) servem para ícone, selo e borda. Não use como cor de texto: o contraste com o fundo é baixo.
+- **Contraste.** O texto chega a 4,5:1 e o ícone e a borda a 3:1 em toda superfície clara do tema (`UX-CTR-01` e `UX-CTR-02`). Onde o azul padrão é texto (botões, aba e item selecionados, rótulo do campo em foco), o tema usa um tom mais escuro, `SetesColors.blueText`; a barra e o botão preenchido ficam no azul da logomarca. A régua é `SetesContrast` (`packages/core/lib/src/theme/setes_contrast.dart`), e o teste de guarda é `apps/web/test/setes_theme_contrast_test.dart`.
+- **Cores semânticas.** `success`, `warning`, `danger` e `info` (`SetesTokens`) servem para ícone, selo, borda e texto: dão 4,5:1 em toda superfície clara do tema.
 - **Densidade.** É compacta no desktop (Windows, macOS e Linux, inclusive no navegador) e segue o padrão do Material no toque (Android e iOS).
 - **Fonte.** Roboto.
 
