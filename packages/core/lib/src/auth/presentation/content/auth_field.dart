@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
+import '../../../theme/setes_theme.dart';
 import 'auth_styles.dart';
 
 /// Campo padrão das telas de auth: rótulo branco em negrito + caixa
@@ -75,7 +76,9 @@ class _AuthFieldState extends State<AuthField> {
       );
 }
 
-/// Botão de destaque das telas de auth (ENTRAR do flyer — verde Setes).
+/// Botão de destaque das telas de auth (ENTRAR do flyer — verde Setes, no tom
+/// forte que dá ao rótulo branco 4,5:1 parado, com o mouse e com o foco:
+/// UX-CTR-01, passo UX.E2.P1).
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     required this.label,
@@ -96,7 +99,7 @@ class AuthPrimaryButton extends StatelessWidget {
           label: label.toUpperCase(),
           onPressed: onPressed,
           loading: loading,
-          backgroundColor: const Color(0xFF3E9B4F), // SetesColors.green
+          backgroundColor: SetesColors.greenStrong,
           foregroundColor: Colors.white,
           borderRadius: 26,
           textStyle: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2),
