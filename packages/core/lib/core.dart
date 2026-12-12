@@ -49,6 +49,7 @@ export 'src/preference/presentation/locale_sync.dart';
 export 'src/preference/presentation/widget/language_selector.dart';
 
 export 'src/theme/setes_theme.dart';
+export 'src/theme/setes_contrast.dart';
 export 'src/theme/tokens/setes_tokens.dart';
 export 'src/theme/domain/entity/institution_theme.dart';
 export 'src/theme/domain/repository/theme_repository.dart';
