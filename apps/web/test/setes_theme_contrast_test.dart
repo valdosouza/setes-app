@@ -134,6 +134,8 @@ void main() {
                     th.inputDecorationTheme.floatingLabelStyle,
                     <WidgetState>{WidgetState.focused})
                 ?.color,
+            'hoje do calendário':
+                th.datePickerTheme.todayForegroundColor?.resolve(<WidgetState>{}),
           };
 
       // S5: o azul padrão gravado pelo cliente na paleta é o azul padrão.
@@ -364,6 +366,52 @@ void main() {
       final failures = <String>[];
       _check(failures, 'rótulo em foco no diálogo', _textColor(tester, 'Nome'),
           _dialogColor(tester), SetesContrast.text);
+      expect(failures, isEmpty, reason: failures.join('\n'));
+    });
+
+    testWidgets(
+        'W-calendario: o "hoje", o ano corrente e o mês e ano do topo '
+        '(Q-UX-E2P1-6)', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: theme,
+        home: const Scaffold(body: SizedBox.expand()),
+      ));
+      final BuildContext context = tester.element(find.byType(Scaffold));
+      final failures = <String>[];
+      Color dialog() => _painted(tester.widget<Material>(find
+          .descendant(of: find.byType(Dialog), matching: find.byType(Material))
+          .first));
+
+      // O dia 12 é hoje e não está selecionado (o selecionado é o dia 1).
+      showDatePicker(
+        context: context,
+        initialDate: DateTime(2026, 12, 1),
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2030, 12, 31),
+        currentDate: DateTime(2026, 12, 12),
+      );
+      await tester.pumpAndSettle();
+      _check(failures, '"hoje" (12) no calendário', _textColor(tester, '12'),
+          dialog(), SetesContrast.text);
+      _check(failures, 'mês e ano do topo', _textColor(tester, 'December 2026'),
+          dialog(), SetesContrast.text);
+      Navigator.of(tester.element(find.text('12'))).pop();
+      await tester.pumpAndSettle();
+
+      // Na grade de anos, 2026 é o ano corrente e não está selecionado.
+      showDatePicker(
+        context: context,
+        initialDate: DateTime(2025, 6, 1),
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2030, 12, 31),
+        currentDate: DateTime(2026, 12, 12),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('June 2025'));
+      await tester.pumpAndSettle();
+      _check(failures, 'ano corrente (2026) na grade', _textColor(tester, '2026'),
+          dialog(), SetesContrast.text);
+
       expect(failures, isEmpty, reason: failures.join('\n'));
     });
 

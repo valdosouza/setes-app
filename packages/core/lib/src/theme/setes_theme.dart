@@ -167,6 +167,20 @@ class SetesTheme {
             foregroundColor: textPrimary, disabledForegroundColor: disabledText),
       ),
       tabBarTheme: TabBarThemeData(labelColor: textPrimary),
+      // Calendário (Q-UX-E2P1-6): o "hoje" e o ano corrente, quando não
+      // selecionados, no tom de texto; o mês e ano do topo no cinza escuro do
+      // tema (o Material usa onSurface a 60%). O fundo do selecionado e a
+      // borda do "hoje" seguem na primária.
+      datePickerTheme: DatePickerThemeData(
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return scheme.onPrimary;
+          if (states.contains(WidgetState.disabled)) {
+            return scheme.primary.withValues(alpha: 0.38);
+          }
+          return textPrimary;
+        }),
+        subHeaderForegroundColor: scheme.onSurfaceVariant,
+      ),
       // Faixa da marca: primária com texto branco (flyer Setes)
       appBarTheme: AppBarTheme(
         backgroundColor: brandPrimary,
