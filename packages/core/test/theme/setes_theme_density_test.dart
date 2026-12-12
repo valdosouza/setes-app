@@ -12,8 +12,12 @@ void main() {
     expect(theme.visualDensity, VisualDensity.compact);
     expect(theme.inputDecorationTheme.isDense, isTrue);
     expect(theme.inputDecorationTheme.contentPadding, SetesDensity.fieldPadding);
-    // rótulo flutuante: 16 × 0,75 do Material = 12 px, como era
-    expect(theme.inputDecorationTheme.floatingLabelStyle?.fontSize,
+    // rótulo flutuante: 16 × 0,75 do Material = 12 px, como era (o estilo
+    // tem cor por estado desde o UX.E2.P1: resolvido no estado parado)
+    expect(
+        WidgetStateProperty.resolveAs<TextStyle?>(
+                theme.inputDecorationTheme.floatingLabelStyle, <WidgetState>{})
+            ?.fontSize,
         SetesDensity.floatingLabelFontSize);
     expect(theme.appBarTheme.toolbarHeight, SetesDensity.toolbarHeight);
     expect(theme.textTheme.bodyLarge?.fontSize, SetesDensity.fieldFontSize);

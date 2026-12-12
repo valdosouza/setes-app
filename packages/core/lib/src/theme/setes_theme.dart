@@ -15,19 +15,26 @@ class SetesColors {
   static const Color greenDark  = Color(0xFF2E7D32); // gradientes/hover
   static const Color navy       = Color(0xFF1B3A5F); // títulos e faixa institucional
 
+  // Tons de texto (UX-CTR-01, passo UX.E2.P1): a mesma cor, mais escura, até
+  // 4,5:1 parado, com o mouse em cima e com o foco do teclado (cada estado
+  // sozinho; o toque fica de fora, Q-UX-E2P1-5).
+  static const Color blueText    = Color(0xFF296293); // o azul padrão quando é texto: 5,25:1 parado no diálogo
+  static const Color greenStrong = Color(0xFF2F743B); // fundo do ENTRAR: branco sobre ele 5,70:1 parado
+
   // Neutros estruturais (weberpsetes: kBgLightColor/kSecondaryColor/k*TextColor)
   static const Color bgLight    = Color(0xFFF2F4FC); // fundo geral
   static const Color bgDark     = Color(0xFFEBEDFA);
   static const Color surface    = Color(0xFFF5F6FC); // cartões/menus
-  static const Color gray       = Color(0xFF8793B2); // ícones/secundários
+  static const Color gray       = Color(0xFF566385); // texto pequeno (bodySmall): 4,61:1 na superfície mais escura (UX-CTR-01)
   static const Color titleText  = Color(0xFF30384D);
   static const Color bodyText   = Color(0xFF4D5875);
 
-  // Semânticas
-  static const Color success    = Color(0xFF4CAF50);
-  static const Color warning    = Color(0xFFFFC107);
-  static const Color danger     = Color(0xFFE53935);
-  static const Color info       = Color(0xFF2196F3);
+  // Semânticas: servem também como texto, 4,5:1 em toda superfície clara do
+  // tema (UX-CTR-01). O danger é o erro do campo (branco sobre ele 5,98:1).
+  static const Color success    = Color(0xFF317033);
+  static const Color warning    = Color(0xFF7E5F00);
+  static const Color danger     = Color(0xFFC31D19);
+  static const Color info       = Color(0xFF0965AE);
 }
 
 class SetesMetrics {
@@ -59,8 +66,8 @@ class SetesDensity {
 
   /// Rótulo que sobe para a borda do campo: o Material o reduz a 75 % — com
   /// a base em 16 ele fica nos 12 px de antes (com a base em 14 ficaria em
-  /// 10,5 px, pequeno demais — visto no passeio de 2026-10-17). Só o tamanho:
-  /// a cor de foco/erro continua vindo do Material.
+  /// 10,5 px, pequeno demais — visto no passeio de 2026-10-17). A cor do erro
+  /// continua vindo do Material; a do foco é o tom de texto (UX.E2.P1).
   static const double floatingLabelFontSize = 16;
 
   /// Barras (AppBar do sistema e das telas).
@@ -103,6 +110,27 @@ class SetesTheme {
       menuSelected: scheme.primaryContainer,
     );
 
+    // Tom de texto (UX-CTR-01; Q-UX-E2P1-2, "só no texto"): o azul padrão,
+    // onde é texto, vai a SetesColors.blueText. A primária do esquema não muda:
+    // a barra, as caixas de marcar, a borda de foco e o botão preenchido ficam
+    // no azul da logomarca. Outra cor de cliente segue como veio (UX.E3.P4).
+    final Color textPrimary =
+        brandPrimary == SetesColors.blue ? SetesColors.blueText : brandPrimary;
+    // Rótulo desabilitado dos botões: o mesmo do Material.
+    final Color disabledText = scheme.onSurface.withValues(alpha: 0.38);
+
+    // Rótulo que sobe para a borda do campo: 16 px no compacto
+    // (SetesDensity) e, com foco e sem erro, o tom de texto; nos outros
+    // estados a cor é a do Material.
+    final floatingLabelStyle = WidgetStateTextStyle.resolveWith((states) {
+      final bool focusedOk = states.contains(WidgetState.focused) &&
+          !states.contains(WidgetState.error);
+      return TextStyle(
+        fontSize: dense ? SetesDensity.floatingLabelFontSize : null,
+        color: focusedOk ? textPrimary : null,
+      );
+    });
+
     const baseText = TextTheme();
     return ThemeData(
       useMaterial3: true,
@@ -112,16 +140,33 @@ class SetesTheme {
       // Densidade (SetesDensity): compacta no desktop, padrão no toque.
       visualDensity: dense ? VisualDensity.compact : VisualDensity.standard,
       inputDecorationTheme: dense
-          ? const InputDecorationTheme(
+          ? InputDecorationTheme(
               isDense: true,
               contentPadding: SetesDensity.fieldPadding,
-              floatingLabelStyle:
-                  TextStyle(fontSize: SetesDensity.floatingLabelFontSize),
+              floatingLabelStyle: floatingLabelStyle,
             )
-          : null,
-      listTileTheme: dense
-          ? const ListTileThemeData(visualDensity: SetesDensity.listDensity)
-          : null,
+          : InputDecorationTheme(floatingLabelStyle: floatingLabelStyle),
+      // Item selecionado de lista e de menu: texto e ícone no tom de texto.
+      listTileTheme: ListTileThemeData(
+        visualDensity: dense ? SetesDensity.listDensity : null,
+        selectedColor: textPrimary,
+      ),
+      // Onde o azul é texto: os rótulos dos botões (a camada do mouse e do
+      // foco sai da mesma cor) e o da aba selecionada (o indicador segue na
+      // primária).
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+            foregroundColor: textPrimary, disabledForegroundColor: disabledText),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: textPrimary, disabledForegroundColor: disabledText),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+            foregroundColor: textPrimary, disabledForegroundColor: disabledText),
+      ),
+      tabBarTheme: TabBarThemeData(labelColor: textPrimary),
       // Faixa da marca: primária com texto branco (flyer Setes)
       appBarTheme: AppBarTheme(
         backgroundColor: brandPrimary,
