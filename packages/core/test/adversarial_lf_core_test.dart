@@ -88,7 +88,16 @@ class _Rig {
       baseUrl: _base,
       session: session,
     );
-    final repo = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api));
+    // AUTH.E3.P1: login e seleção na auth-api (mesmo roteiro de rotas); o `/api/core/me` no setes-api
+    final auth = AuthApiClient(
+      client: MockClient((req) async {
+        final route = routes[req.url.path];
+        return route == null ? _r('{"error":"rota inexistente no rig"}', 404) : route(req);
+      }),
+      baseUrl: _base,
+      session: session,
+    );
+    final repo = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: auth), meDatasource: SessionMeDatasource(client: api));
     bloc = AuthBloc(
       loginUsecase: LoginUsecase(repository: repo),
       selectUsecase: SelectInstitutionUsecase(repository: repo),
@@ -229,7 +238,7 @@ void main() {
   // ---------------------------------------------------------------------------------------------------------------------------------
   group('(2) D-F219 × AuthBloc', () {
     Future<_Rig> login(String token, {bool keep = false}) async {
-      final rig = _Rig({'/auth/login': _ok(jsonEncode({'ok': true, 'token': token, 'context': <String, Object?>{}}))});
+      final rig = _Rig({'/v1/login': _ok(jsonEncode({'ok': true, 'token': token, 'context': <String, Object?>{}}))});
       await rig.add(AuthLoginRequested(email: 'a@b.c', password: 'x', keepConnected: keep));
       return rig;
     }
@@ -269,10 +278,10 @@ void main() {
         for (final viaSelection in [false, true]) {
           final rig = viaSelection
               ? _Rig({
-                  '/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'),
-                  '/auth/select-institution': _ok(jsonEncode({'ok': true, 'token': token})),
+                  '/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'),
+                  '/v1/select-institution': _ok(jsonEncode({'ok': true, 'token': token})),
                 })
-              : _Rig({'/auth/login': _ok(jsonEncode({'ok': true, 'token': token}))});
+              : _Rig({'/v1/login': _ok(jsonEncode({'ok': true, 'token': token}))});
           await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x', keepConnected: true));
           if (viaSelection) {
             expect(rig.states.last, isA<AuthNeedsSelection>(), reason: '$name (seleção)');
@@ -340,7 +349,7 @@ void main() {
     test('[RESISTIU] o login com "manter conectado" desligado nunca grava o token no dispositivo, e o `CLIENT_CLOCK` não troca a sessão que '
         'JÁ existia no ProductToken (login recusado ≠ logout)', () async {
       final now = _nowSec();
-      final rig = _Rig({'/auth/login': _ok(jsonEncode({'ok': true, 'token': _jwt(exp: now - 10)}))});
+      final rig = _Rig({'/v1/login': _ok(jsonEncode({'ok': true, 'token': _jwt(exp: now - 10)}))});
       rig.session.value = 'sessao-anterior';
       await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       expect(rig.session.value, 'sessao-anterior');
@@ -356,7 +365,7 @@ void main() {
       final bornExpired = await login(_jwt(iat: now, exp: now)); // jsonwebtoken: expiresIn '24' ⇒ exp = floor(iat + 0,024) = iat
       final failure = (bornExpired.states.last as AuthError).failure;
       expect(failure.code, _invalid);
-      expect(failure.supportRef, 'INVALID_RESPONSE · setes-api');
+      expect(failure.supportRef, 'INVALID_RESPONSE · auth-api'); // a emissora do token desde a A2 (AUTH.E3.P1)
       await bornExpired.close();
       // a fronteira dos 5 min: dentro = servidor; fora = relógio do aparelho
       final inside = await login(_jwt(iat: now - 290, exp: now - 1));
@@ -385,7 +394,7 @@ void main() {
   // ---------------------------------------------------------------------------------------------------------------------------------
   group('(3) login × token vazio / seleção vazia', () {
     Future<String> describe(String body) async {
-      final rig = _Rig({'/auth/login': _ok(body)});
+      final rig = _Rig({'/v1/login': _ok(body)});
       await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       final s = rig.states.last;
       await rig.close();
@@ -418,26 +427,26 @@ void main() {
       };
       final got = <String, String>{for (final e in cases.entries) e.key: await describe(e.value)};
       expect(got, {
-        'token vazio': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'token só espaços (cai no D-F219)': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'selectionToken vazio com lista': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'selectionToken nulo com lista': 'erro $_invalid/INVALID_RESPONSE · setes-api',
+        'token vazio': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'token só espaços (cai no D-F219)': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'selectionToken vazio com lista': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'selectionToken nulo com lista': 'erro $_invalid/INVALID_RESPONSE · auth-api',
         '`select` como texto + token': 'autenticado',   // `select != true` ⇒ lê o `token`: a forma antiga/neutra do contrato
-        '`select:true` com token e sem selectionToken': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'institutions nulo': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'institutions é objeto': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'institutions com item nulo': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'institutions com item texto': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'institutions vazio': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'token numérico': 'erro $_invalid/INVALID_RESPONSE · setes-api',
-        'token objeto': 'erro $_invalid/INVALID_RESPONSE · setes-api',
+        '`select:true` com token e sem selectionToken': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'institutions nulo': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'institutions é objeto': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'institutions com item nulo': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'institutions com item texto': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'institutions vazio': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'token numérico': 'erro $_invalid/INVALID_RESPONSE · auth-api',
+        'token objeto': 'erro $_invalid/INVALID_RESPONSE · auth-api',
       });
     });
 
     test('[FATO LF-ADV-03] a "lista" da seleção é conferida só por TAMANHO: `institutions:[{}]` (item sem `institutionId`/`name`) vira UMA linha '
         'em branco com id 0 — o operador a toca e o `select-institution` volta 4xx de negócio. Só um servidor fora do contrato manda isso '
         '(o setes-api sempre preenche os 4 campos — auth.service.ts); limite conhecido, não achado', () async {
-      final rig = _Rig({'/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":[{}]}')});
+      final rig = _Rig({'/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":[{}]}')});
       await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       final s = rig.states.last as AuthNeedsSelection;
       expect([s.session.institutions.single.institutionId, s.session.institutions.single.name], [0, '']);
@@ -457,7 +466,10 @@ void main() {
       for (final body in ['{"ok":true}', '{"ok":true,"data":null}']) {
         final api = ApiClient(client: MockClient((_) async => _r(body)), baseUrl: _base);
         final menus = await MenuRepositoryImpl(datasource: MenuRemoteDatasource(client: api)).getMenus();
-        final me = await AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).getMe();
+        final me = await AuthRepositoryImpl(
+                datasource: AuthRemoteDatasource(client: AuthApiClient(client: MockClient((_) async => _r(body)), baseUrl: _base)),
+                meDatasource: SessionMeDatasource(client: api))
+            .getMe();
         expect(menus.isRight(), isTrue, reason: body);
         expect(me.fold((l) => null, (r) => r.userId), 0, reason: body);
       }

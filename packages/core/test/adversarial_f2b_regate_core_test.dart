@@ -159,15 +159,15 @@ void main() {
   // ---------------------------------------------------------------------
   // 2. Rotas `/auth/*` sem o Bearer da sessão (F2B-ADV-16)
   // ---------------------------------------------------------------------
-  group('rotas /auth/* do setes-api', () {
+  group('rotas de acesso da auth-api (AUTH.E3.P1 — antes /auth/* do setes-api)', () {
     Future<String?> bearerOf(String path, {String? overrideToken}) async {
       String? auth;
-      final api = ApiClient(
+      final api = AuthApiClient(
           client: MockClient((req) async {
             auth = req.headers['Authorization'];
             return _json(200, {'ok': true, 'token': 'NOVO'});
           }),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: ProductToken()..value = 'SESSAO');
       await api.post(path, const {}, overrideToken: overrideToken);
       return auth;
@@ -175,11 +175,11 @@ void main() {
 
     test('[RESISTIU] login, recuperação e troca de senha (sem authMiddleware no setes-api) seguem SEM o Bearer da sessão; a seleção leva o token de seleção',
         () async {
-      expect(await bearerOf('/auth/login'), isNull);
-      expect(await bearerOf('/auth/recovery-password'), isNull);
-      expect(await bearerOf('/auth/change-password'), isNull);
-      expect(await bearerOf('/auth/select-institution', overrideToken: 'SELECAO'), 'Bearer SELECAO');
-      expect(await bearerOf('/api/core/me'), 'Bearer SESSAO');
+      expect(await bearerOf('/v1/login'), isNull);
+      expect(await bearerOf('/v1/recovery-password'), isNull);
+      expect(await bearerOf('/v1/change-password'), isNull);
+      expect(await bearerOf('/v1/select-institution', overrideToken: 'SELECAO'), 'Bearer SELECAO');
+      expect(await bearerOf('/v1/access'), 'Bearer SESSAO');
     });
 
     test('[CORRIGIDO F2B-RG-04 LOW] /auth/switch-institution exige a sessão no setes-api (authMiddleware — setes-api auth.routes.ts:303) e precisa levar o Bearer',
@@ -187,7 +187,7 @@ void main() {
       // hoje a isenção é por PREFIXO (api_client.dart:146): o switch sai sem token → 401 "Token ausente",
       // e como a requisição "não levou a sessão" o 401 nem expira nada — a troca de institution
       // simplesmente nunca funciona por este cliente
-      expect(await bearerOf('/auth/switch-institution'), 'Bearer SESSAO');
+      expect(await bearerOf('/v1/switch-institution'), 'Bearer SESSAO');
     });
   });
 

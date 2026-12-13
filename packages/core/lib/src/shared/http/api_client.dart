@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../../core/config/app_config.dart';
@@ -36,10 +36,11 @@ abstract final class ClientFailureCodes {
   static const all = {invalidResponse, configuration, sessionNotAccepted, clock};
 }
 
-/// As rotas de `/auth` que NÃO levam a sessão (o setes-api as serve sem o
-/// `authMiddleware`): o 401 delas é de negócio. Qualquer outra `/auth/…` (a
-/// `switch-institution`) leva o Bearer da sessão.
-const _publicAuthPaths = {'/auth/login', '/auth/select-institution', '/auth/recovery-password', '/auth/change-password'};
+/// As rotas de acesso que NÃO levam a sessão (a auth-api as serve sem o
+/// `authMiddleware` — `auth-api src/login/auth.routes.ts`; AUTH.E3.P1): o 401
+/// delas é de negócio. Qualquer outra (a `switch-institution`, a
+/// `my-password`) leva o Bearer da sessão.
+const _publicAuthPaths = {'/v1/login', '/v1/select-institution', '/v1/recovery-password', '/v1/change-password'};
 
 /// O `data` OBJETO do envelope `{ ok: true, data: {…} }` — senão falha técnica
 /// [ClientFailureCodes.invalidResponse] (F2B-ADV-04: `{}` virava "não
@@ -114,6 +115,12 @@ abstract class ProductApiClient {
 
   final http.Client _client;
 
+  /// O transporte HTTP deste cliente — só para os testes montarem o cliente
+  /// IRMÃO de outra API sobre o MESMO `MockClient` (AUTH.E3.P1: o login na
+  /// auth-api e o `/api/core/me` no setes-api, nos gates do login).
+  @visibleForTesting
+  http.Client get httpClient => _client;
+
   /// A base, sem barra final (F2B-ADV-10: `…/nfse/` + `/v1` virava `//v1`).
   final String baseUrl;
 
@@ -185,7 +192,7 @@ abstract class ProductApiClient {
     // o token da SESSÃO que esta requisição leva. O de seleção do login
     // (overrideToken) não é sessão, e as rotas PÚBLICAS de `/auth` (login,
     // seleção, recuperação e troca de senha — LISTA, nunca o prefixo: a
-    // `/auth/switch-institution` exige a sessão — F2B-RG-04/SOCD-02) não a
+    // `/v1/switch-institution` exige a sessão — F2B-RG-04/SOCD-02) não a
     // levam: o 401 delas é de NEGÓCIO (senha errada), nunca expiração (F2B-ADV-16).
     final sessionToken = overrideToken == null && !_publicAuthPaths.contains(path) ? session.value : null;
     final bearer = overrideToken ?? sessionToken;

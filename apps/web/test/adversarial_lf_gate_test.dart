@@ -47,6 +47,7 @@ import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 
 import 'support/service_order_bloc_factory.dart';
+import 'support/auth_repo_over.dart';
 
 const _base = 'https://api.setes.example';
 const _nfseBase = 'https://nfse.setes.example';
@@ -131,7 +132,7 @@ class _AuthRig {
       baseUrl: _base,
       session: session,
     );
-    final repo = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api));
+    final repo = authRepoOver(api);
     bloc = AuthBloc(
       loginUsecase: LoginUsecase(repository: repo),
       selectUsecase: SelectInstitutionUsecase(repository: repo),
@@ -300,7 +301,7 @@ void main() {
     testWidgets('[RESISTIU] LoginForm real: o token que o relógio do aparelho já dá por vencido abre o diálogo "Erro" com a frase do catálogo '
         '("A data e a hora deste computador parecem erradas…") e "Informe o código CLOCK · <hora> ao suporte"; o botão não fica girando, '
         'nada inline, nada gravado (nem com "Manter conectado")', (tester) async {
-      final rig = _AuthRig({'/auth/login': _ok(jsonEncode({'ok': true, 'token': _jwt(exp: _nowSec() - 30, iat: _nowSec() - 2 * 86400)}))});
+      final rig = _AuthRig({'/v1/login': _ok(jsonEncode({'ok': true, 'token': _jwt(exp: _nowSec() - 30, iat: _nowSec() - 2 * 86400)}))});
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: LoginForm(bloc: rig.bloc)))));
       await _settle(tester);
       await tester.enterText(find.byType(TextField).at(0), 'a@b.c');
@@ -345,8 +346,8 @@ void main() {
     testWidgets('[RESISTIU] a seleção de estabelecimento cujo JWT final já nasce vencido para o aparelho: diálogo "Erro" com o CLOCK, nada '
         'gravado, a tela cai no botão "Entrar" (como toda falha do select) — nunca no spinner nem em "autenticado" mudo', (tester) async {
       final rig = _AuthRig({
-        '/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'),
-        '/auth/select-institution': _ok(jsonEncode({'ok': true, 'token': _jwt(exp: _nowSec() - 5)})),
+        '/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'),
+        '/v1/select-institution': _ok(jsonEncode({'ok': true, 'token': _jwt(exp: _nowSec() - 5)})),
       });
       rig.bloc.add(const AuthLoginRequested(email: 'a@b.c', password: 'x', keepConnected: true));
       await tester.runAsync(() => pumpEventQueue(times: 60));

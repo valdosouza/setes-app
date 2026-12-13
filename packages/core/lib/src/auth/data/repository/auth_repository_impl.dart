@@ -6,11 +6,16 @@ import '../../domain/entity/auth_session.dart';
 import '../../domain/entity/session_user.dart';
 import '../../domain/repository/auth_repository.dart';
 import '../datasource/auth_remote_datasource.dart';
+import '../datasource/session_me_datasource.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  const AuthRepositoryImpl({required this.datasource});
+  const AuthRepositoryImpl({required this.datasource, required this.meDatasource});
 
+  /// auth-api: login, seleção e senha (AUTH.E3.P1).
   final AuthRemoteDatasource datasource;
+
+  /// setes-api: `/api/core/me` (o `session-context` é dele — D-AU1).
+  final SessionMeDatasource meDatasource;
 
   @override
   Future<Either<Failure, AuthSession>> login(String email, String password) async {
@@ -19,7 +24,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on Failure catch (f) {
       return Left(f);
     } catch (e) {
-      return Left(invalidResponseFailure(e, service: 'setes-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
+      return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
     }
   }
 
@@ -33,14 +38,14 @@ class AuthRepositoryImpl implements AuthRepository {
     } on Failure catch (f) {
       return Left(f);
     } catch (e) {
-      return Left(invalidResponseFailure(e, service: 'setes-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
+      return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
     }
   }
 
   @override
   Future<Either<Failure, SessionUser>> getMe() async {
     try {
-      return Right(await datasource.getMe());
+      return Right(await meDatasource.getMe());
     } on Failure catch (f) {
       return Left(f);
     } catch (e) {
@@ -56,7 +61,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on Failure catch (f) {
       return Left(f);
     } catch (e) {
-      return Left(invalidResponseFailure(e, service: 'setes-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
+      return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
     }
   }
 
@@ -69,7 +74,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on Failure catch (f) {
       return Left(f);
     } catch (e) {
-      return Left(invalidResponseFailure(e, service: 'setes-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
+      return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
     }
   }
 }

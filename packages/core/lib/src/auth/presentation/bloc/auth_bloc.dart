@@ -182,13 +182,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Failure? _unusableToken(String token) {
     final exp = jwtExpiry(token);
-    if (exp == null) return invalidResponseFailure('token sem exp legível', service: 'setes-api');
+    if (exp == null) return invalidResponseFailure('token sem exp legível', service: 'auth-api');
     final now = DateTime.now();
     final nowSeconds = now.millisecondsSinceEpoch ~/ 1000;
     if (nowSeconds >= exp) {
       final iat = jwtIssuedAt(token);
       if (iat != null && (nowSeconds - iat).abs() <= _clockSkewSeconds) {
-        return invalidResponseFailure('token emitido já vencido (iat=$iat exp=$exp agora=$nowSeconds)', service: 'setes-api');
+        return invalidResponseFailure('token emitido já vencido (iat=$iat exp=$exp agora=$nowSeconds)', service: 'auth-api');
       }
       String utc(int seconds) => DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toIso8601String();
       return Failure(

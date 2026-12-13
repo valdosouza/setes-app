@@ -63,6 +63,7 @@ import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 
 import 'support/service_order_bloc_factory.dart';
+import 'support/auth_repo_over.dart';
 
 const _pageSrc = 'lib/app/modules/service_orders/presentation/page/service_order_page.dart';
 const _blocSrc = 'lib/app/modules/service_orders/presentation/bloc/service_order_bloc.dart';
@@ -831,7 +832,7 @@ void main() {
             'post': () => api.post('/api/x', {'a': 1}),
             'put': () => api.put('/api/x/1', {'a': 1}),
             'delete': () => api.delete('/api/x/1'),
-            'post seleção': () => api.post('/auth/select-institution', {'institutionId': 1}, overrideToken: 'jwt.de.selecao'),
+            'post seleção': () => api.post('/v1/select-institution', {'institutionId': 1}, overrideToken: 'jwt.de.selecao'),
           };
           for (final MapEntry(key: verb, value: call) in calls.entries) {
             Object? caught;
@@ -903,7 +904,7 @@ void main() {
     _superseded('[FATO PSO-ADV-03] os repositórios do CORE (auth ×5, menu, preferências ×2, tema ×2) viram QUALQUER erro que não é `Failure` em `NetworkFailure()` SEM o código: o setes-api que RESPONDEU 200 com uma página HTML (host/proxy trocado) dá, na troca de estabelecimento do login, "Sem resposta do serviço — rede, proxy ou tempo." e nenhum "Informe o código …" — a D-F204 diz "sem resposta" de quem respondeu, e a D-F205 não chega a essa falha',
         () async {
       final api = ApiClient(client: MockClient((_) async => http.Response('<html>Plesk</html>', 200)), baseUrl: 'https://api.setes.example');
-      final repo = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api));
+      final repo = authRepoOver(api);
       final f = (await repo.selectInstitution('jwt.de.selecao', 1)).fold((l) => l, (_) => null)!;
       expect([f is NetworkFailure, f.message.tr(), f.supportRef, f.code], [true, 'Sem resposta do serviço — rede, proxy ou tempo.', null, null]);
       final sources = [
@@ -919,7 +920,7 @@ void main() {
     test('[CORRIGIDO D-F210 — invalidResponseFailure no core — era o ACHADO PSO-ADV-03 LOW] a resposta que o core não consegue ler (200 sem o envelope) é falha TÉCNICA da resposta (`CLIENT_INVALID_RESPONSE` com o texto no ref — a peça `invalidResponseFailure`), nunca "sem resposta do serviço"',
         () async {
       final api = ApiClient(client: MockClient((_) async => http.Response('<html>Plesk</html>', 200)), baseUrl: 'https://api.setes.example');
-      final f = (await AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).selectInstitution('jwt.de.selecao', 1))
+      final f = (await authRepoOver(api).selectInstitution('jwt.de.selecao', 1))
           .fold((l) => l, (_) => null)!;
       expect([f is NetworkFailure, f.code], [false, ClientFailureCodes.invalidResponse]);
     });

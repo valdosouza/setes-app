@@ -62,11 +62,14 @@ class AppModule extends Module {
         // e a aba Usuários do Estabelecimento — bind global.
         Bind.lazySingleton<UserDatasource>(
             (i) => UserDatasourceImpl(client: i.get<ApiClient>())),
-        // UserBadge (home): identificação do usuário logado via /api/core/me.
-        // Binds próprios no root — os do AuthModule são descartados ao sair de '/'.
+        // UserBadge (home): identificação do usuário logado via /api/core/me
+        // (setes-api — SessionMeDatasource; o resto do repositório é da
+        // auth-api, AUTH.E3.P1). Binds próprios no root — os do AuthModule são
+        // descartados ao sair de '/'.
         Bind.factory<GetMeUsecase>((i) => GetMeUsecase(
               repository: AuthRepositoryImpl(
-                datasource: AuthRemoteDatasource(client: i.get<ApiClient>()),
+                datasource: AuthRemoteDatasource(client: i.get<AuthApiClient>()),
+                meDatasource: SessionMeDatasource(client: i.get<ApiClient>()),
               ),
             )),
         // Preferências do usuário (decisão 14) — usadas em qualquer módulo pós-login

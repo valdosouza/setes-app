@@ -128,11 +128,11 @@ void main() {
       final session = ProductToken()..value = 'SESSAO-VIVA'; // voltou ao login pelo "voltar" do navegador
       var expired = 0;
       session.addExpiredListener(() => expired++);
-      final api = ApiClient(
+      final api = AuthApiClient(  // AUTH.E3.P1: o login é da auth-api
           client: MockClient((_) async => _json(401, {'error': 'Email ou senha inválidos'})),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
-      await expectLater(api.post('/auth/login', {'email': 'a@b.c', 'password': 'x'}), throwsA(isA<UnauthorizedFailure>()));
+      await expectLater(api.post('/v1/login', {'email': 'a@b.c', 'password': 'x'}), throwsA(isA<UnauthorizedFailure>()));
       // o login não leva o Bearer da sessão (o 401 dele não é expiração)
       expect([expired, session.value], [0, 'SESSAO-VIVA']);
     });
