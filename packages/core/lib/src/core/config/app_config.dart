@@ -24,11 +24,19 @@ class AppConfig {
   /// build sem a URL FALHA ALTO na abertura ([missingConfiguration]).
   static const String nfeApiUrl = String.fromEnvironment('NFE_API_URL');
 
+  /// auth-api (AUTH.E3.P1, D-AU7): a autoridade de acesso — login, seleção,
+  /// senha e administração de acesso — e a EMISSORA do token. Mesma origem de
+  /// configuração das outras (apps/web/.env → `AUTH_API_URL`; build publicado
+  /// com `--dart-define` — `build-web.ps1`) e SEM padrão: um build sem a URL
+  /// FALHA ALTO na abertura ([missingConfiguration]).
+  static const String authApiUrl = String.fromEnvironment('AUTH_API_URL');
+
   /// O que está faltando ou torto na configuração deste build (vazio = ok) —
   /// uma linha por definição, com o motivo.
   static List<String> missingConfiguration() => [
         ...urlProblems('NFSE_API_URL', nfseApiUrl),
         ...urlProblems('NFE_API_URL', nfeApiUrl),
+        ...urlProblems('AUTH_API_URL', authApiUrl),
         ...urlProblems('API_URL', baseApiUrl),
       ];
 

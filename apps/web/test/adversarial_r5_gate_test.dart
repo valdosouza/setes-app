@@ -326,6 +326,17 @@ void main() {
   // 3. build-web.ps1 × AppConfig.urlProblems × o navegador
   // ---------------------------------------------------------------------
   group('build-web.ps1 — "a MESMA regra do app" e o que o NAVEGADOR recusa', () {
+    test('[AUTH.E3.P1, D-AU7] o script exige as QUATRO URLs pela mesma regra e as passa ao build (a 4ª é a da auth-api)', () {
+      final src = File('build-web.ps1').readAsStringSync();
+      for (final name in ['API_URL', 'NFSE_API_URL', 'NFE_API_URL', 'AUTH_API_URL']) {
+        expect(src, contains("Test-ApiUrl '$name' "), reason: '$name validada');
+        expect(src, contains('"--dart-define=$name='), reason: '$name no build');
+      }
+      expect(src, contains(r'[string]$AuthApiUrl = $env:AUTH_API_URL'));
+      // o arquivo segue com BOM (o PS 5.1 lê .ps1 sem BOM pela página ANSI e os acentos quebram o parse)
+      expect(File('build-web.ps1').readAsBytesSync().take(3).toList(), [0xEF, 0xBB, 0xBF]);
+    });
+
     Future<Map<String, bool>> scriptVerdicts(List<String> cases) async {
       final src = File('build-web.ps1').readAsStringSync();
       final fn = RegExp(r'^function Test-ApiUrl[\s\S]*?^\}', multiLine: true).firstMatch(src)!.group(0)!;

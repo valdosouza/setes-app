@@ -117,4 +117,9 @@ void main() {
     // nos testes não há --dart-define: a URL da nfse-api falta (o main falha alto)
     expect(AppConfig.missingConfiguration(), contains('NFSE_API_URL (vazia)'));
   });
+
+  test('AppConfig.missingConfiguration aponta AUTH_API_URL quando o build não a define (AUTH.E3.P1, D-AU7: a 4ª URL)', () {
+    // sem padrão, como a NFSE_API_URL: um build sem a URL da auth-api falha alto na abertura
+    expect(AppConfig.missingConfiguration(), contains('AUTH_API_URL (vazia)'));
+  });
 }
