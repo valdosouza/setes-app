@@ -26,7 +26,7 @@ http.Response _json(int status, Object body) =>
 
 void main() {
   group('prazo de 15 s da pergunta ao emissor × relogin (F2B-RG-06)', () {
-    /// O confirmador REAL (`ApiClient.sessionAlive`) com o `/api/core/me` PENDURADO até [me] completar.
+    /// O confirmador REAL (`AuthApiClient.sessionAlive`, o emissor desde a A2 — AUTH.E3.P1) com o `/api/core/me` PENDURADO até [me] completar.
     ({ProductToken session, NfseApiClient nfse, Completer<http.Response> me, List<String> meAuth, List<int> expired}) rig() {
       final session = ProductToken()
         ..value = 'A'
@@ -35,12 +35,12 @@ void main() {
       session.addExpiredListener(() => expired.add(1));
       final me = Completer<http.Response>();
       final meAuth = <String>[];
-      final erp = ApiClient(
+      final erp = AuthApiClient(
           client: MockClient((req) async {
             meAuth.add('${req.headers['Authorization']}');
             return me.future;
           }),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
       session.confirmer = erp.sessionAlive;
       final nfse = NfseApiClient(

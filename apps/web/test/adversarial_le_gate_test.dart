@@ -951,7 +951,8 @@ void main() {
         final t = ProductToken()..value = 'jwt-c';
         var died = 0;
         t.addExpiredListener(() => died++);
-        final erp = ApiClient(client: MockClient((_) async => _r(body, status)), baseUrl: _base, session: t);
+        // o EMISSOR desde a A2 é a auth-api (AUTH.E3.P1): a confirmação vai a ela (`GET /v1/access`)
+        final erp = AuthApiClient(client: MockClient((_) async => _r(body, status)), baseUrl: _base, session: t);
         t.confirmer = erp.sessionAlive;
         final nfse = NfseApiClient(
             client: MockClient((_) async => _r('{"error":"kid desconhecido","code":"AUTH_KID_UNKNOWN"}', 401)), baseUrl: _nfseBase, session: t);

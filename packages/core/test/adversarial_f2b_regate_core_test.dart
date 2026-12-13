@@ -33,19 +33,19 @@ void main() {
   // 1. O confirmador da D-F148
   // ---------------------------------------------------------------------
   group('D-F148 — o EMISSOR confirma o 401 da nfse-api', () {
-    test('[RESISTIU] laço: o confirmador REAL (sessionAlive) faz UM GET /api/core/me no setes-api, com o MESMO Bearer, e nunca volta à nfse-api',
+    test('[RESISTIU] laço: o confirmador REAL (sessionAlive) faz UM GET /v1/access na auth-api (o emissor desde a A2, AUTH.E3.P1), com o MESMO Bearer, e nunca volta à nfse-api',
         () async {
       final session = ProductToken()..value = 'T';
       var expired = 0;
       session.addExpiredListener(() => expired++);
       final erpCalls = <String>[];
       final nfseCalls = <String>[];
-      final erp = ApiClient(
+      final erp = AuthApiClient(
           client: MockClient((req) async {
             erpCalls.add('${req.method} ${req.url.path} ${req.headers['Authorization']}');
             return _json(200, {'ok': true, 'data': {'userId': 1}});
           }),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
       session.confirmer = erp.sessionAlive; // como o AppWidget liga
       final nfse = NfseApiClient(
@@ -58,7 +58,7 @@ void main() {
       await expectLater(nfse.get('/v1/nfse/invoices/1'),
           throwsA(isA<Failure>().having((f) => f.code, 'code', ClientFailureCodes.sessionNotAccepted)));
       expect(nfseCalls, ['GET /v1/nfse/invoices/1']);
-      expect(erpCalls, ['GET /api/core/me Bearer T']);
+      expect(erpCalls, ['GET /v1/access Bearer T']);
       expect([expired, session.value], [0, 'T']);
     });
 
@@ -86,12 +86,12 @@ void main() {
       var expired = 0;
       session.addExpiredListener(() => expired++);
       final gate = Completer<void>();
-      final erp = ApiClient(
+      final erp = AuthApiClient(
           client: MockClient((req) async {
             await gate.future;
             return _json(401, {'error': 'Token expirado', 'code': 'UNAUTHORIZED'});
           }),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
       session.confirmer = erp.sessionAlive;
       final nfse = NfseApiClient(client: MockClient((_) async => _nfse401('Token expirado')), baseUrl: 'http://nfse', session: session);

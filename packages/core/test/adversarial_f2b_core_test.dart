@@ -167,9 +167,9 @@ void main() {
       final session = ProductToken()..value = 'T';
       var expired = 0;
       session.addExpiredListener(() => expired++);
-      final erp = ApiClient(
+      final erp = AuthApiClient(
           client: MockClient((_) async => _json(401, {'error': 'Token expirado', 'code': 'UNAUTHORIZED'})),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
       session.confirmer = erp.sessionAlive; // como o AppWidget liga
       final nfse = NfseApiClient(

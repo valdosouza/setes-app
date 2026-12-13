@@ -860,7 +860,8 @@ void main() {
     test('[RESISTIU] D-F148 intacto: o 401 da nfse-api pergunta ao EMISSOR; o `sessionAlive` do setes-api SEM rede "não prova a morte" (true) → `SESSION_NOT_ACCEPTED` com a origem, a sessão FICA; e a rede caída no próprio emissor nunca expira a sessão',
         () async {
       final token = ProductToken()..value = 'jwt.vivo';
-      final erp = ApiClient(client: MockClient((_) async => throw _failedToFetch('https://api.interna/api/core/me')), baseUrl: 'https://api.interna', session: token);
+      // o EMISSOR desde a A2 é a auth-api (AUTH.E3.P1): o `sessionAlive` dela sem rede não prova a morte
+      final erp = AuthApiClient(client: MockClient((_) async => throw _failedToFetch('https://auth.interna/v1/access')), baseUrl: 'https://auth.interna', session: token);
       token.confirmer = erp.sessionAlive;
       final nfse = NfseApiClient(
         client: MockClient((_) async => http.Response(jsonEncode({'error': 'kid desconhecido', 'code': 'AUTH_INVALID_TOKEN'}), 401)),
