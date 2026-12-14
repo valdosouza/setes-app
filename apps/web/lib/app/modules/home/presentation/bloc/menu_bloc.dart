@@ -102,7 +102,9 @@ class MenuError extends MenuState {
   List<Object?> get props => [failure];
 }
 
-/// Menus 100% via GET /api/core/menus (decisões 1, 21) — nada hard-coded.
+/// Menus 100% vindos das APIs (decisões 1, 21) — nada hard-coded: o arranjo do
+/// GET /api/core/menus (setes-api) com o veredito do GET /v1/access (auth-api;
+/// AUTH.E3.P2), pelo `AccessMenuRepository` ligado no `HomeModule`.
 class MenuBloc extends Bloc<MenuEvent, MenuState> {
   MenuBloc({required this.usecase}) : super(MenuInitial()) {
     on<MenuLoadRequested>(_onLoad);

@@ -46,6 +46,8 @@ export 'src/menu/domain/usecase/get_menus_usecase.dart';
 export 'src/menu/data/model/menu_model.dart';
 export 'src/menu/data/datasource/menu_remote_datasource.dart';
 export 'src/menu/data/repository/menu_repository_impl.dart';
+export 'src/menu/domain/menu_access.dart';
+export 'src/menu/data/repository/access_menu_repository.dart';
 
 export 'src/preference/domain/repository/preference_repository.dart';
 export 'src/preference/domain/usecase/get_preferences_usecase.dart';

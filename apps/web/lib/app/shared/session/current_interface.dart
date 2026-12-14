@@ -1,9 +1,11 @@
 import 'package:core/core.dart';
 import 'package:flutter/foundation.dart';
 
-/// Interface (tela) ATUAL — carrega os privilégios que o /api/core/menus
-/// devolve por interface (decisão 21 da Fase 1: os privilégios ligam/desligam
-/// AÇÕES nas telas; VISUALIZAR decide o menu).
+/// Interface (tela) ATUAL — carrega os privilégios do item do menu da tela
+/// (decisão 21 da Fase 1: os privilégios ligam/desligam AÇÕES nas telas;
+/// VISUALIZAR decide o menu). Desde a AUTH.E3.P2 (D-AU3 (3)), os verbos de
+/// cada item são os do veredito da auth-api (`GET /v1/access`), aplicados ao
+/// arranjo do setes-api (`/api/core/menus`) pelo `AccessMenuRepository`.
 ///
 /// D-PV17 (Valdo 2026-10-18/20 — `prompt_privilegios_interfaces.md`): a
 /// interface de um botão é a do MÓDULO da tela aberta. Navegar entre módulos

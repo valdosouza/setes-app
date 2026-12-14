@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-/// Árvore de menus (decisão 21): módulos → interfaces → privilégios,
-/// já filtrada pelo backend — o app só renderiza.
+/// Árvore de menus (decisão 21): módulos → interfaces → privilégios. O
+/// arranjo vem do setes-api e o veredito (que telas, que verbos) da auth-api
+/// (AUTH.E3.P2 — `applyAccess`); o app só compõe e renderiza.
 class MenuModule extends Equatable {
   const MenuModule({
     this.id,
