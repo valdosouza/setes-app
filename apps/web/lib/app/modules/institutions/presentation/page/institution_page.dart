@@ -20,7 +20,9 @@ import '../../../../shared/register/register_search_page.dart';
 import '../../../../shared/search/search_criteria_datasource.dart';
 import '../../../../shared/search/search_criterion.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
+import '../../../../shared/users/datasource/user_person_datasource.dart';
 import '../../data/datasource/institution_datasource.dart';
+import '../../data/datasource/institution_license_datasource.dart';
 import '../../domain/entity/object_institution.dart';
 import '../bloc/institution_bloc.dart';
 import '../../../../shared/institution_interfaces/institution_interfaces_tab.dart';
@@ -48,7 +50,9 @@ class InstitutionPage extends StatefulWidget {
 class _InstitutionPageState extends State<InstitutionPage> {
   late final InstitutionBloc _bloc;
   late final InstitutionDatasource _datasource;
+  late final InstitutionLicenseDatasource _licenseDatasource;
   late final UserDatasource _userDatasource;
+  late final UserPersonDatasource _userPersonDatasource;
   late final CountryLookupDatasource _countryLookup;
   late final StateLookupDatasource _stateLookup;
   late final CityLookupDatasource _cityLookup;
@@ -72,7 +76,9 @@ class _InstitutionPageState extends State<InstitutionPage> {
     // Abas Interfaces (contrato) e Usuários: CRUD autônomo via datasource,
     // fora do draft do bloc (precedente dos privilégios da tela Interfaces).
     _datasource = Modular.get<InstitutionDatasource>();
+    _licenseDatasource = Modular.get<InstitutionLicenseDatasource>();
     _userDatasource = Modular.get<UserDatasource>();
+    _userPersonDatasource = Modular.get<UserPersonDatasource>();
     _countryLookup = Modular.get<CountryLookupDatasource>();
     _stateLookup = Modular.get<StateLookupDatasource>();
     _cityLookup = Modular.get<CityLookupDatasource>();
@@ -136,7 +142,9 @@ class _InstitutionPageState extends State<InstitutionPage> {
         creating: state.creating,
         saving: state.saving,
         datasource: _datasource,
+        licenseDatasource: _licenseDatasource,
         userDatasource: _userDatasource,
+        userPersonDatasource: _userPersonDatasource,
         countryLookup: _countryLookup,
         stateLookup: _stateLookup,
         cityLookup: _cityLookup,
@@ -198,7 +206,9 @@ class _InstitutionFormView extends StatefulWidget {
     required this.creating,
     required this.saving,
     required this.datasource,
+    required this.licenseDatasource,
     required this.userDatasource,
+    required this.userPersonDatasource,
     required this.countryLookup,
     required this.stateLookup,
     required this.cityLookup,
@@ -215,7 +225,10 @@ class _InstitutionFormView extends StatefulWidget {
   final bool creating;
   final bool saving;
   final InstitutionDatasource datasource;
+  /// Contrato de interfaces: auth-api (AUTH.E3.P1).
+  final InstitutionLicenseDatasource licenseDatasource;
   final UserDatasource userDatasource;
+  final UserPersonDatasource userPersonDatasource;
   final CountryLookupDatasource countryLookup;
   final StateLookupDatasource stateLookup;
   final CityLookupDatasource cityLookup;
@@ -448,7 +461,7 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
                   // (sincroniza a cada toggle; só na edição).
                   InstitutionInterfacesTab(
                     institutionId: creating ? null : draft.id,
-                    datasource: widget.datasource,
+                    datasource: widget.licenseDatasource,
                   ),
                   // Usuários do institution (workflow 2026-07-12): lista
                   // filtrada + botão + com o institution IMPLÍCITO —
@@ -456,6 +469,7 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
                   InstitutionUsersTab(
                     institutionId: creating ? null : draft.id,
                     datasource: widget.userDatasource,
+                    personDatasource: widget.userPersonDatasource,
                   ),
                 ],
               ),

@@ -10,6 +10,7 @@ import 'shared/interface_config/datasource/interface_config_datasource.dart';
 import 'shared/routing/route_fallback.dart';
 import 'shared/session/session_context.dart';
 import 'shared/users/datasource/user_datasource.dart';
+import 'shared/users/datasource/user_person_datasource.dart';
 
 /// Módulo raiz (decisão 12: flutter_modular v5 para rotas e DI).
 /// Auth vem PRONTO do packages/core (decisão 25 — modelo GestaoERPApps):
@@ -59,9 +60,13 @@ class AppModule extends Module {
         // preenchido na entrada da Home, somente leitura para as telas.
         Bind.singleton<SessionContext>((_) => SessionContext()),
         // Usuários (workflow 2026-07-12): compartilhado entre o módulo users
-        // e a aba Usuários do Estabelecimento — bind global.
+        // e a aba Usuários do Estabelecimento — bind global. A lista e a
+        // leitura são da auth-api; criar e editar seguem no setes-api
+        // (AUTH.E3.P1; D-F4: um datasource por API).
         Bind.lazySingleton<UserDatasource>(
-            (i) => UserDatasourceImpl(client: i.get<ApiClient>())),
+            (i) => UserDatasourceImpl(client: i.get<AuthApiClient>())),
+        Bind.lazySingleton<UserPersonDatasource>(
+            (i) => UserPersonDatasourceImpl(client: i.get<ApiClient>())),
         // UserBadge (home): identificação do usuário logado via /api/core/me
         // (setes-api — SessionMeDatasource; o resto do repositório é da
         // auth-api, AUTH.E3.P1). Binds próprios no root — os do AuthModule são

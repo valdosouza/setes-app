@@ -7,6 +7,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/feedback/form_pendency.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
+import '../../../../shared/users/datasource/user_person_datasource.dart';
 import '../../../../shared/users/entity/user_entity.dart';
 
 /// Perfis oferecidos na criação pelo Super via aba (workflow 2026-07-12:
@@ -26,12 +27,16 @@ class InstitutionUsersTab extends StatefulWidget {
   const InstitutionUsersTab({
     required this.institutionId,
     required this.datasource,
+    required this.personDatasource,
     super.key,
   });
 
   /// null = inclusão (aba orienta salvar o estabelecimento primeiro).
   final int? institutionId;
+  /// Lista, leitura e vínculos: auth-api (AUTH.E3.P1).
   final UserDatasource datasource;
+  /// Criar e editar: setes-api (P-AUTH-2; a divisão é do AUTH.E3.P3).
+  final UserPersonDatasource personDatasource;
 
   @override
   State<InstitutionUsersTab> createState() => _InstitutionUsersTabState();
@@ -78,6 +83,7 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
       builder: (_) => _UserDialog(
         institutionId: widget.institutionId!,
         datasource: widget.datasource,
+        personDatasource: widget.personDatasource,
       ),
     );
     if (saved == true && mounted) {
@@ -93,6 +99,7 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
       builder: (_) => _UserDialog(
         institutionId: widget.institutionId!,
         datasource: widget.datasource,
+        personDatasource: widget.personDatasource,
         editingId: item.id,
         initialKind: item.kind,
       ),
@@ -160,12 +167,14 @@ class _UserDialog extends StatefulWidget {
   const _UserDialog({
     required this.institutionId,
     required this.datasource,
+    required this.personDatasource,
     this.editingId,
     this.initialKind,
   });
 
   final int institutionId;
   final UserDatasource datasource;
+  final UserPersonDatasource personDatasource;
   final int? editingId;
 
   /// Perfil atual do vínculo (edição) — null na inclusão.
@@ -301,11 +310,11 @@ class _UserDialogState extends State<_UserDialog> {
         active:      _active,
       );
       if (_creating) {
-        await widget.datasource.post(user,
+        await widget.personDatasource.post(user,
             institutionId: widget.institutionId, kind: _kind);
       } else {
         // D-UC2: o "ativo" vai ao VÍNCULO com ESTE estabelecimento (o super informa o alvo)
-        await widget.datasource.put(user, institutionId: widget.institutionId);
+        await widget.personDatasource.put(user, institutionId: widget.institutionId);
         // Perfil mudou → sincroniza SÓ o vínculo deste institution,
         // preservando os demais (a aba é do Super — endpoint de vínculos).
         if (_kindEditable && _kind != widget.initialKind) {

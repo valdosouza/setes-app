@@ -7,6 +7,7 @@ import '../../shared/lookup/datasource/country_lookup_datasource.dart';
 import '../../shared/lookup/datasource/state_lookup_datasource.dart';
 import '../../shared/search/search_criteria_datasource.dart';
 import 'data/datasource/institution_datasource.dart';
+import 'data/datasource/institution_license_datasource.dart';
 import 'data/repository/institution_repository_impl.dart';
 import 'domain/repository/institution_repository.dart';
 import 'domain/usecase/institution_delete.dart';
@@ -27,6 +28,9 @@ class InstitutionsModule extends Module {
   List<Bind> get binds => [
         Bind.lazySingleton<InstitutionDatasource>(
             (i) => InstitutionDatasourceImpl(client: i.get<ApiClient>())),
+        // AUTH.E3.P1: a licença (aba Interfaces) na auth-api
+        Bind.lazySingleton<InstitutionLicenseDatasource>(
+            (i) => InstitutionLicenseDatasource(client: i.get<AuthApiClient>())),
         Bind.lazySingleton<InstitutionRepository>((i) =>
             InstitutionRepositoryImpl(
                 datasource: i.get<InstitutionDatasource>())),

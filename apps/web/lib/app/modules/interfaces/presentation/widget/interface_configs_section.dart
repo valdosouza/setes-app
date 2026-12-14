@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/feedback/feedback.dart';
-import '../../data/datasource/interface_datasource.dart';
+import '../../data/datasource/interface_config_catalog_datasource.dart';
 import '../../domain/entity/interface_config_catalog_entity.dart';
 
 /// Seção "Configurações" da tela de Interfaces (Framework de Configurações,
@@ -24,7 +24,7 @@ class InterfaceConfigsSection extends StatefulWidget {
 
   /// null = interface ainda não salva (modo inclusão).
   final int? interfaceId;
-  final InterfaceDatasource datasource;
+  final InterfaceConfigCatalogDatasource datasource;
 
   /// Chamado depois de gravar uma config: a API acrescenta o CONFIGURAR da
   /// interface na mesma transação (D-PV25) — a tela pai espelha o par na

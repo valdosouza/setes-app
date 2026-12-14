@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
 import '../../shared/search/search_criteria_datasource.dart';
+import 'data/datasource/interface_config_catalog_datasource.dart';
 import 'data/datasource/interface_datasource.dart';
 import 'data/repository/interface_repository_impl.dart';
 import 'domain/repository/interface_repository.dart';
@@ -19,8 +20,11 @@ import 'presentation/page/interface_page.dart';
 class InterfacesModule extends Module {
   @override
   List<Bind> get binds => [
+        // AUTH.E3.P1 (D-AU2): o registro na auth-api; as configs no setes-api
         Bind.lazySingleton<InterfaceDatasource>(
-            (i) => InterfaceDatasourceImpl(client: i.get<ApiClient>())),
+            (i) => InterfaceDatasourceImpl(client: i.get<AuthApiClient>())),
+        Bind.lazySingleton<InterfaceConfigCatalogDatasource>(
+            (i) => InterfaceConfigCatalogDatasourceImpl(client: i.get<ApiClient>())),
         Bind.lazySingleton<InterfaceRepository>(
             (i) => InterfaceRepositoryImpl(datasource: i.get<InterfaceDatasource>())),
         Bind.factory<InterfaceGetlist>(
@@ -37,10 +41,10 @@ class InterfacesModule extends Module {
               put:     i.get<InterfacePut>(),
               delete:  i.get<InterfaceDelete>(),
             )),
-        // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
+        // Pesquisa avançada (D-BA2) — amarrada à rota do PRÓPRIO módulo, na auth-api (AUTH.E3.P1)
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>
-            SearchCriteriaDatasourceImpl(
-                client: i.get<ApiClient>(), basePath: '/api/interfaces')),
+            AuthSearchCriteriaDatasourceImpl(
+                client: i.get<AuthApiClient>(), basePath: '/v1/interfaces')),
       ];
 
   @override

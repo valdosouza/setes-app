@@ -3,10 +3,13 @@ import 'package:core/core.dart';
 import '../../search/search_criterion.dart';
 import '../entity/user_entity.dart';
 
-/// Datasource remoto de Usuário: /api/users na setes-api — COMPARTILHADO
-/// (regra de promoção: módulo users + aba Usuários do Estabelecimento).
-/// Bind GLOBAL no AppModule. Guard da API: adminGuard — super opera
-/// qualquer institution; admin do cliente é FORÇADO à do JWT.
+/// Datasource remoto de Usuário: `/v1/users` na auth-api (AUTH.E3.P1, D-AU1:
+/// o vínculo, a credencial e a concessão são dela) — COMPARTILHADO (regra de
+/// promoção: módulo users + aba Usuários do Estabelecimento). Bind GLOBAL no
+/// AppModule. Guard da API: adminGuard — super opera qualquer institution;
+/// admin do cliente é FORÇADO à do JWT. Criar e editar a pessoa ficam no
+/// setes-api, pelo [UserPersonDatasource] (D-F4; as duas APIs nessas telas são
+/// do AUTH.E3.P3).
 abstract class UserDatasource {
   /// [institutionId] restringe aos vinculados (aba do Estabelecimento);
   /// para o admin do cliente a API força a institution do JWT.
@@ -20,13 +23,6 @@ abstract class UserDatasource {
       SearchCriteriaValues criteria = SearchCriteriaValues.empty});
   /// [institutionId] = o vínculo em foco para o "ativo" (D-UC2; só o super escolhe — o admin tem o alvo forçado ao JWT).
   Future<UserEntity> get(int id, {int? institutionId});
-
-  /// A API gera o id (MAX+1 da tb_entity) e aplica o MD5 da senha.
-  /// [institutionId]+[kind] criam o vínculo na MESMA transação (workflow
-  /// 2026-07-12 — primeiro admin do cliente nasce já vinculado).
-  Future<int> post(UserEntity user, {int? institutionId, String? kind});
-  /// [institutionId] = o vínculo alvo do "ativo" (super). D-PV19/D-UC1: a exclusão de usuário NÃO existe.
-  Future<void> put(UserEntity user, {int? institutionId});
 
   /// Privilégios de acesso do usuário no institution alvo (ACL —
   /// workflow 2026-07-12). [institutionId] obrigatório para o super;
@@ -50,7 +46,7 @@ abstract class UserDatasource {
 class UserDatasourceImpl implements UserDatasource {
   const UserDatasourceImpl({required this.client});
 
-  final ApiClient client;
+  final AuthApiClient client;
 
   @override
   Future<PagedResult<UserListItem>> getList(String filter,
@@ -65,40 +61,22 @@ class UserDatasourceImpl implements UserDatasource {
       if (pageSize != null) 'pageSize=$pageSize',
       if (!criteria.isEmpty) criteria.toQueryParam(),
     ];
-    final json = await client.get('/api/users?${params.join('&')}');
+    final json = await client.get('/v1/users?${params.join('&')}');
     return PagedResult.fromJson(json, UserListItem.fromJson);
   }
 
   @override
   Future<UserEntity> get(int id, {int? institutionId}) async {
     final query = institutionId != null ? '?institutionId=$institutionId' : '';
-    final json = await client.get('/api/users/$id$query');
+    final json = await client.get('/v1/users/$id$query');
     return UserEntity.fromJson(json['data'] as Map<String, dynamic>);
-  }
-
-  @override
-  Future<int> post(UserEntity user, {int? institutionId, String? kind}) async {
-    final json = await client.post('/api/users', {
-      ...user.toJson(),
-      if (institutionId != null) 'institutionId': institutionId,
-      if (kind != null) 'kind': kind,
-    });
-    return (json['data']['id'] as num).toInt();
-  }
-
-  @override
-  Future<void> put(UserEntity user, {int? institutionId}) async {
-    await client.put('/api/users/${user.id}', {
-      ...user.toJson(),
-      if (institutionId != null) 'institutionId': institutionId,
-    });
   }
 
   @override
   Future<List<UserInterfacePrivileges>> getPrivileges(int userId,
       {int? institutionId}) async {
     final query = institutionId != null ? '?institutionId=$institutionId' : '';
-    final json = await client.get('/api/users/$userId/privileges$query');
+    final json = await client.get('/v1/users/$userId/privileges$query');
     final data = json['data'] as List<dynamic>? ?? [];
     return data
         .map((e) => UserInterfacePrivileges.fromJson(e as Map<String, dynamic>))
@@ -108,7 +86,7 @@ class UserDatasourceImpl implements UserDatasource {
   @override
   Future<void> setPrivileges(int userId, int interfaceId,
       List<int> privilegeIds, {int? institutionId}) async {
-    await client.put('/api/users/$userId/privileges/$interfaceId', {
+    await client.put('/v1/users/$userId/privileges/$interfaceId', {
       if (institutionId != null) 'institutionId': institutionId,
       'privilegeIds': privilegeIds,
     });
@@ -116,7 +94,7 @@ class UserDatasourceImpl implements UserDatasource {
 
   @override
   Future<List<UserInstitutionGrant>> getInstitutions(int userId) async {
-    final json = await client.get('/api/users/$userId/institutions');
+    final json = await client.get('/v1/users/$userId/institutions');
     final data = json['data'] as List<dynamic>? ?? [];
     return data
         .map((e) => UserInstitutionGrant.fromJson(e as Map<String, dynamic>))
@@ -126,7 +104,7 @@ class UserDatasourceImpl implements UserDatasource {
   @override
   Future<void> setInstitutions(
       int userId, List<({int institutionId, String kind})> links) async {
-    await client.put('/api/users/$userId/institutions', {
+    await client.put('/v1/users/$userId/institutions', {
       'links': [
         for (final link in links)
           {'institutionId': link.institutionId, 'kind': link.kind},
