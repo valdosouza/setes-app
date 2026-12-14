@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
+import '../../../access/domain/usecase/get_access_usecase.dart';
 import '../../../shared/http/api_client.dart';
 import '../../../shared/storage/local_prefs.dart';
 import '../../../theme/presentation/cubit/theme_cubit.dart';
@@ -27,7 +28,8 @@ class UserBadgeEntry {
   final bool? checked;
 }
 
-/// Identificação do usuário logado (GET /api/core/me) + menu com "Sair".
+/// Identificação do usuário logado (GET /api/core/me do setes-api) e o perfil
+/// do veredito da auth-api (GET /v1/access, AUTH.E3.P2), + menu com "Sair".
 ///
 /// Logout ATIVO revoga o "Manter conectado" (pedido do Valdo): limpa o
 /// token persistido E a flag keep_connected, zera o tema para o padrão
@@ -36,12 +38,17 @@ class UserBadge extends StatefulWidget {
   const UserBadge({
     super.key,
     this.usecase,
+    this.accessUsecase,
     this.compact = false,
     this.entriesBuilder,
   });
 
   /// Optional usecase for tests; when null, uses `Modular.get<GetMeUsecase>()`.
   final GetMeUsecase? usecase;
+
+  /// O perfil do subtítulo (veredito da auth-api). Opcional para teste; nulo
+  /// usa `Modular.get<GetAccessUsecase>()`.
+  final GetAccessUsecase? accessUsecase;
 
   /// Só o ícone (barra do celular): o nome vai para o topo do menu.
   final bool compact;
@@ -57,6 +64,7 @@ class UserBadge extends StatefulWidget {
 
 class _UserBadgeState extends State<UserBadge> {
   SessionUser? _user;
+  String _profile = '';
   List<UserBadgeEntry> _entries = const [];
 
   @override
@@ -66,6 +74,12 @@ class _UserBadgeState extends State<UserBadge> {
     usecase().then((result) {
       if (!mounted) return;
       result.fold((_) {}, (user) => setState(() => _user = user));
+    });
+    // Leitura que falha deixa o selo sem o perfil (só nome e institution).
+    final accessUsecase = widget.accessUsecase ?? Modular.get<GetAccessUsecase>();
+    accessUsecase().then((result) {
+      if (!mounted) return;
+      result.fold((_) {}, (access) => setState(() => _profile = access.profile));
     });
   }
 
@@ -112,7 +126,7 @@ class _UserBadgeState extends State<UserBadge> {
     final name = _user?.name ?? '';
     final subtitle = [
       if (_user?.institutionName != null) _user!.institutionName!,
-      if (_user?.role.isNotEmpty ?? false) _user!.role,
+      if (_profile.isNotEmpty) _profile,
     ].join(' · ');
 
     return SetesPopupMenuButton<String>(

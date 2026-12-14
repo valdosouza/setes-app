@@ -69,7 +69,8 @@ class AppModule extends Module {
             (i) => UserPersonDatasourceImpl(client: i.get<ApiClient>())),
         // UserBadge (home): identificação do usuário logado via /api/core/me
         // (setes-api — SessionMeDatasource; o resto do repositório é da
-        // auth-api, AUTH.E3.P1). Binds próprios no root — os do AuthModule são
+        // auth-api, AUTH.E3.P1); o perfil do selo é o da /v1/access (bind
+        // abaixo, AUTH.E3.P2). Binds próprios no root — os do AuthModule são
         // descartados ao sair de '/'.
         Bind.factory<GetMeUsecase>((i) => GetMeUsecase(
               repository: AuthRepositoryImpl(

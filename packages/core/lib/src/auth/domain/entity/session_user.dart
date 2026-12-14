@@ -1,11 +1,13 @@
 import 'package:equatable/equatable.dart';
 
-/// Usuário logado (GET /api/core/me) — exibido no UserBadge da home.
+/// Usuário logado (GET /api/core/me do setes-api) — a IDENTIDADE e o contexto
+/// de sessão, exibidos no UserBadge da home. O perfil e o "sou admin ou super"
+/// NÃO moram aqui: vêm do veredito da auth-api (`SessionAccess`, `GET
+/// /v1/access` — AUTH.E3.P2, D-AU3 (3)).
 class SessionUser extends Equatable {
   const SessionUser({
     required this.userId,
     required this.name,
-    required this.role,
     required this.institutionId,
     this.institutionName,
     this.context,
@@ -13,7 +15,6 @@ class SessionUser extends Equatable {
 
   final int userId;
   final String name;
-  final String role;
   final int institutionId;
   final String? institutionName;
 
@@ -21,10 +22,7 @@ class SessionUser extends Equatable {
   /// ex.: isSalesman) — re-hidrata o SessionContext do app no refresh.
   final Map<String, dynamic>? context;
 
-  /// Perfil com poder de administração (super OU admin da institution).
-  bool get isAdmin => role == 'super' || role == 'admin';
-
   @override
   List<Object?> get props =>
-      [userId, name, role, institutionId, institutionName, context];
+      [userId, name, institutionId, institutionName, context];
 }

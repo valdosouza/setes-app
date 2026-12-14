@@ -5,7 +5,7 @@
 // caso de cliente) e prova: o ☰ está na tela, nada o cobre e o toque nele abre a gaveta. Com as ações antigas (~360 px) o toque no
 // ☰ cai nas ações e a gaveta não abre (conferido).
 import 'package:core/core.dart';
-import 'package:dartz/dartz.dart' show Right;
+import 'package:dartz/dartz.dart' show Left, Right;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -14,18 +14,36 @@ import 'support/home_shell_harness.dart';
 
 class _AuthRepo extends Mock implements AuthRepository {}
 
+class _AccessRepo extends Mock implements AccessRepository {}
+
+/// O veredito da auth-api com o [profile] dado (AUTH.E3.P2: o perfil do selo vem da `/v1/access`).
+GetAccessUsecase _access(String profile) {
+  final repo = _AccessRepo();
+  when(repo.getAccess).thenAnswer((_) async => Right(SessionAccess(
+        profile: profile,
+        vendor: false,
+        isSuper: profile == 'super',
+        isAdmin: profile != 'user',
+        interfaces: const [],
+      )));
+  return GetAccessUsecase(repository: repo);
+}
+
+GetMeUsecase _me() {
+  final auth = _AuthRepo();
+  when(auth.getMe).thenAnswer((_) async => const Right(SessionUser(
+        userId: 1,
+        name: 'GESTAO COMPUTACIONAL LTDA ADMINISTRADOR DO SISTEMA',
+        institutionId: 1,
+        institutionName: 'Setes',
+      )));
+  return GetMeUsecase(repository: auth);
+}
+
 void main() {
   setUpAll(loadPtTranslations);
 
   testWidgets('a 375 px o ☰ aparece, nada o cobre e o toque abre a gaveta com os módulos', (tester) async {
-    final auth = _AuthRepo();
-    when(auth.getMe).thenAnswer((_) async => const Right(SessionUser(
-          userId: 1,
-          name: 'GESTAO COMPUTACIONAL LTDA ADMINISTRADOR DO SISTEMA',
-          role: 'admin',
-          institutionId: 1,
-          institutionName: 'Setes',
-        )));
     final bloc = buildMenuBloc();
     await bootShell(
       tester,
@@ -33,7 +51,7 @@ void main() {
       shell: () => testShell(
         bloc,
         logo: testLogo(160), // logomarca larga (4:1)
-        barAccount: UserBadge(compact: true, usecase: GetMeUsecase(repository: auth)),
+        barAccount: UserBadge(compact: true, usecase: _me(), accessUsecase: _access('admin')),
       ),
     );
 
@@ -55,4 +73,31 @@ void main() {
 
     await tearDownShell(tester, bloc);
   });
+
+  // AUTH.E3.P2: o subtítulo do menu do selo é a institution do `/api/core/me` e o perfil da `/v1/access` (não mais o `role` do `/me`).
+  // Com o veredito indisponível, o selo aparece sem o perfil.
+  for (final (label, access, subtitle) in [
+    ('admin', _access('admin'), 'Setes · admin'),
+    ('veredito indisponível', null, 'Setes'),
+  ]) {
+    testWidgets('o menu do selo mostra a institution e o perfil da /v1/access ($label)', (tester) async {
+      final failing = _AccessRepo();
+      when(failing.getAccess).thenAnswer((_) async => const Left(Failure(message: 'indisponível', statusCode: 503, code: 'SESSION_UNAVAILABLE')));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: UserBadge(
+            compact: true,
+            usecase: _me(),
+            accessUsecase: access ?? GetAccessUsecase(repository: failing),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(UserBadge));
+      await tester.pumpAndSettle();
+      expect(find.text(subtitle), findsOneWidget);
+      expect(find.textContaining('admin'), label == 'admin' ? findsOneWidget : findsNothing,
+          reason: 'o perfil aparece só quando o veredito chega');
+    });
+  }
 }
