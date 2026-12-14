@@ -7,7 +7,9 @@ import 'dart:convert';
 
 import 'package:core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
+// ignore: depend_on_referenced_packages
 import 'package:http/testing.dart';
 import 'package:setes_web/app/shared/session/session_context.dart';
 
