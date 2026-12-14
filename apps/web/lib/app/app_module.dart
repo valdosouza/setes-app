@@ -77,6 +77,15 @@ class AppModule extends Module {
                 meDatasource: SessionMeDatasource(client: i.get<ApiClient>()),
               ),
             )),
+        // AUTH.E3.P2 (D-AU3 (3)): o veredito da sessão — perfil, "sou admin ou super" e os verbos por tela — vem
+        // da GET /v1/access da auth-api, lida viva (D-AU8). Bind global: o menu (home), o selo do usuário e a tela
+        // de usuários o leem (D-F4: datasource dedicado da auth-api).
+        Bind.lazySingleton<AccessRemoteDatasource>(
+            (i) => AccessRemoteDatasource(client: i.get<AuthApiClient>())),
+        Bind.lazySingleton<AccessRepository>(
+            (i) => AccessRepositoryImpl(datasource: i.get<AccessRemoteDatasource>())),
+        Bind.factory<GetAccessUsecase>(
+            (i) => GetAccessUsecase(repository: i.get<AccessRepository>())),
         // Preferências do usuário (decisão 14) — usadas em qualquer módulo pós-login
         Bind.lazySingleton<PreferenceRemoteDatasource>(
             (i) => PreferenceRemoteDatasource(client: i.get<ApiClient>())),

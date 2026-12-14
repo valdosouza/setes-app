@@ -34,6 +34,12 @@ export 'src/auth/presentation/page/login_page.dart';
 export 'src/auth/presentation/page/recovery_password_page.dart';
 export 'src/auth/presentation/page/select_institution_page.dart';
 
+export 'src/access/domain/entity/session_access.dart';
+export 'src/access/domain/repository/access_repository.dart';
+export 'src/access/domain/usecase/get_access_usecase.dart';
+export 'src/access/data/datasource/access_remote_datasource.dart';
+export 'src/access/data/repository/access_repository_impl.dart';
+
 export 'src/menu/domain/entity/menu_entity.dart';
 export 'src/menu/domain/repository/menu_repository.dart';
 export 'src/menu/domain/usecase/get_menus_usecase.dart';
