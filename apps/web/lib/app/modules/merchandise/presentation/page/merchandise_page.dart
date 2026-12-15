@@ -1,5 +1,6 @@
 import 'package:core/core.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,10 +13,14 @@ import '../../../../shared/feedback/form_pendency.dart';
 import '../../../../shared/field_config/entity/field_config_entity.dart';
 import '../../../../shared/field_config/field_config_loader.dart';
 import '../../../../shared/field_config/field_config_of.dart';
+import '../../../../shared/linked/linked_card.dart';
+import '../../../../shared/linked/linked_panel.dart';
+import '../../../../shared/linked/open_linked_interface.dart';
 import '../../../../shared/register/register_form_shell.dart';
 import '../../../../shared/register/register_search_page.dart';
 import '../../../../shared/search/search_criteria_datasource.dart';
 import '../../../../shared/search/search_criterion.dart';
+import '../../../../shared/session/current_interface.dart';
 import '../../data/datasource/merchandise_lookup_datasource.dart';
 import '../../domain/decimal_pt_br.dart';
 import '../../domain/entity/merchandise_entity.dart';
@@ -38,8 +43,13 @@ import '../widget/gtin_taken.dart';
 /// caminho do payload (`ncm`, `baseUnit.gtin`, `prices.0.aliqKickback`).
 /// Catálogo de campos da interface pelo FieldConfigLoader (caption,
 /// obrigatório e máscara do cliente, pelos nomes das colunas).
+///
+/// Painel de vínculos abaixo das abas (D-PR25 §10.1/§10.5; PROD.E2.P4): só
+/// no produto já salvo, com as contagens do GET /:id/links; os cartões
+/// desligam enquanto houver edição pendente.
 class MerchandisePage extends StatefulWidget {
-  const MerchandisePage({required this.title, this.initialId, super.key});
+  const MerchandisePage(
+      {required this.title, this.initialId, this.navigate, super.key});
 
   /// Nome da interface no menu (trCatalog) — título das duas telas.
   final String title;
@@ -47,6 +57,10 @@ class MerchandisePage extends StatefulWidget {
   /// Deep link `?id=N` (PROD.E2.P3): abre direto a ficha desse produto —
   /// a volta da sub-rota "Unidades e GTIN" e o F5 da ficha.
   final int? initialId;
+
+  /// Navegador dos cartões do painel de vínculos; null = o do Modular (o
+  /// teste injeta um falso).
+  final LinkedNavigate? navigate;
 
   @override
   State<MerchandisePage> createState() => _MerchandisePageState();
@@ -133,6 +147,7 @@ class _MerchandisePageState extends State<MerchandisePage>
         fieldConfig: fieldConfig,
         onSave: (event) => _bloc.add(event),
         onBack: () => _bloc.add(const MerchandiseBackToListPressed()),
+        navigate: widget.navigate,
         onDelete: state.editing == null
             ? null
             : () => _bloc.add(MerchandiseDeleteRequested(state.editing!.id)),
@@ -169,6 +184,9 @@ class _MerchandisePageState extends State<MerchandisePage>
 }
 
 
+void _modularNavigate(String url, Object? title) =>
+    Modular.to.navigate(url, arguments: title);
+
 /// double → texto pt-BR com 2 casas ('' para null).
 String _formatDecimal(double? value) =>
     value == null ? '' : value.toStringAsFixed(2).replaceAll('.', ',');
@@ -197,6 +215,7 @@ class _MerchandiseFormView extends StatefulWidget {
     required this.onSave,
     required this.onBack,
     required this.onDelete,
+    this.navigate,
     super.key,
   });
 
@@ -207,6 +226,7 @@ class _MerchandiseFormView extends StatefulWidget {
   final void Function(MerchandiseSaveRequested event) onSave;
   final VoidCallback onBack;
   final VoidCallback? onDelete;
+  final LinkedNavigate? navigate;
 
   @override
   State<_MerchandiseFormView> createState() => _MerchandiseFormViewState();
@@ -260,6 +280,40 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
 
   MerchandiseFull? get _editing => widget.state.editing;
 
+  /// Retrato dos valores ao abrir o produto salvo (null = produto novo, sem
+  /// painel) — a edição pendente é a diferença para ele (escolha 1 da ficha
+  /// do PROD.E2.P4): voltar o valor ao original religa os cartões.
+  List<Object?>? _original;
+
+  /// Pendência desenhada por último — o ouvinte dos campos de texto só
+  /// redesenha quando ela muda, não a cada tecla.
+  bool _drawnPending = false;
+
+  List<Object?> _values() => [
+        for (final c in _textControllers) c.text,
+        _kind, _active, _categoryId, _brandId, _financialPlansId,
+        _measureId, _packageId, _origin, _purpose,
+        for (final row in _priceRows) ...[
+          _priceControllers[row.priceListId]!.text,
+          _commissionControllers[row.priceListId]!.text,
+        ],
+      ];
+
+  List<TextEditingController> get _textControllers => [
+        _identifier, _description, _gtin, _note, _ncm, _cest,
+        ..._priceControllers.values,
+        ..._commissionControllers.values,
+      ];
+
+  bool get _pending {
+    final original = _original;
+    return original != null && !listEquals(_values(), original);
+  }
+
+  void _onTextEdited() {
+    if (mounted && _pending != _drawnPending) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -300,6 +354,12 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
       for (final path in ['prices.$i.priceTag', 'prices.$i.aliqKickback']) {
         _gridFocus[path] = FocusNode();
         _gridKeys[path] = GlobalKey<FormFieldState<String>>();
+      }
+    }
+    if (editing != null) {
+      _original = _values();
+      for (final c in _textControllers) {
+        c.addListener(_onTextEdited);
       }
     }
   }
@@ -992,6 +1052,43 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
     );
   }
 
+  void _navigate(String url, Object? title) =>
+      (widget.navigate ?? _modularNavigate)(url, title);
+
+  /// Painel de vínculos (D-PR25 §10.1/§10.5; PROD.E2.P4): só no produto já
+  /// salvo; cartões desligados com edição pendente; "Unidades e GTIN" é
+  /// sub-rota do próprio módulo (sempre visível); "Regras de tributação" é
+  /// vinculada C pela rota do destino, visível se o usuário tem a tela
+  /// (D-PV17 — menu ainda não carregado libera).
+  Widget? _linkedPanel() {
+    final editing = _editing;
+    if (editing == null) return null;
+    final pending = _pending;
+    _drawnPending = pending;
+    final links = widget.state.links;
+    final id = editing.id;
+    return LinkedPanel(cards: [
+      LinkedCard(
+        icon: Icons.qr_code_2,
+        titleKey: 'forms.merchandise.tradeUnits.title',
+        count: links?.tradeUnits,
+        enabled: !pending,
+        onOpen: () => _navigate('/home/merchandise/$id/trade-units', null),
+      ),
+      if (!CurrentInterface.menuLoaded ||
+          CurrentInterface.byKey('tax-rules') != null)
+        LinkedCard(
+          icon: Icons.gavel_outlined,
+          titleKey: 'menu.interfaces.tax-rules',
+          count: links?.taxRules,
+          enabled: !pending,
+          onOpen: () => openLinkedInterface(
+              'tax-rules', {'product': id}, '/home/merchandise/?id=$id',
+              navigate: _navigate),
+        ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) => RegisterFormShell(
         // D-PV2: o onDelete só chega na EDIÇÃO (salvar novo pede INSERIR)
@@ -1001,6 +1098,7 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
         onBack: widget.onBack,
         onSave: _save,
         onDelete: widget.onDelete != null ? _confirmDelete : null,
+        linkedPanel: _linkedPanel(),
         child: Column(
           children: [
             SetesTabBar(
