@@ -1,6 +1,6 @@
-// Política de senha (D-EA5/D-EA16/A-EA9 — Onda 3 do endurecer): o espelho Dart contra o VETOR de casos do setes-api
-// (`setes-api/src/shared/auth/password-policy.vector.json` — o MESMO arquivo que a suíte TS lê) e a lista do app contra a da API
-// (`setes-api/data/common-passwords.txt`), entrada por entrada. Pastas-irmãs (inclusive nas worktrees); `SETES_API_DIR` sobrescreve.
+// Política de senha (D-EA5/D-EA16/A-EA9 — Onda 3 do endurecer): o espelho Dart contra o VETOR de casos da auth-api
+// (`auth-api/src/credential/password-policy.vector.json` — o MESMO arquivo que a suíte TS lê) e a lista do app contra a da API
+// (`auth-api/data/common-passwords.txt`), entrada por entrada. Pastas-irmãs (inclusive nas worktrees); `AUTH_API_DIR` sobrescreve.
 // Sem os arquivos a suíte FALHA ALTO (nunca "passa calada").
 import 'dart:convert';
 import 'dart:io';
@@ -9,18 +9,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:setes_validators/setes_validators.dart';
 import 'package:setes_validators/src/common_passwords.g.dart';
 
-String _apiDir() => Platform.environment['SETES_API_DIR'] ?? '../../../setes-api';
+String _apiDir() => Platform.environment['AUTH_API_DIR'] ?? '../../../auth-api';
 
 File _apiFile(String relative) {
   final file = File('${_apiDir()}/$relative');
   if (!file.existsSync()) {
-    throw StateError('D-EA5: ${file.absolute.path} NÃO existe — o espelho Dart precisa do setes-api ao lado (ou SETES_API_DIR)');
+    throw StateError('D-EA5: ${file.absolute.path} NÃO existe — o espelho Dart precisa da auth-api ao lado (ou AUTH_API_DIR)');
   }
   return file;
 }
 
 void main() {
-  final vector = jsonDecode(_apiFile('src/shared/auth/password-policy.vector.json').readAsStringSync()) as Map<String, dynamic>;
+  final vector = jsonDecode(_apiFile('src/credential/password-policy.vector.json').readAsStringSync()) as Map<String, dynamic>;
   final cases = (vector['cases'] as List).cast<Map<String, dynamic>>();
   final messages = (vector['messages'] as Map).cast<String, String>();
 
