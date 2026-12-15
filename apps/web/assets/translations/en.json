@@ -148,6 +148,7 @@
       "alreadyExists": "Already registered on another record"
     },
     "taxRules": {
+      "linkedFromProduct": "Opened from product {}",
       "tabSelector": "Selector",
       "tabIcms": "ICMS",
       "tabIcmsSt": "ICMS-ST",
@@ -2324,6 +2325,8 @@
   "linked": {
     "open": "Open",
     "saveFirst": "Save the record to open",
-    "noCount": "—"
+    "noCount": "—",
+    "back": "Back",
+    "openedFrom": "Opened from another record"
   }
 }

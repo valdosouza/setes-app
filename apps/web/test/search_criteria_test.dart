@@ -78,6 +78,37 @@ void main() {
       expect(v.withoutRejected(unknown)!.values.keys, ['createdAt']);
     });
 
+    test('fromQueryMap() — o inverso do toQueryJson: lookup, faixa, lista, bool e texto (PROD.E2.P4)', () {
+      final v = SearchCriteriaValues.fromQueryMap(const {
+        'product': 12,
+        'd': {'from': 1, 'to': 5},
+        'o': ['S'],
+        'b': true,
+        't': ' x ',
+      });
+      expect(v.values.keys, ['product', 'd', 'o', 'b', 't']);
+      final product = v.values['product']! as SearchLookupValue;
+      expect([product.id, product.name], [12, '12']);
+      final range = v.values['d']! as SearchRange;
+      expect([range.from, range.to], [1, 5]);
+      expect(v.values['o'], ['S']);
+      expect(v.values['b'], true);
+      expect(v.values['t'], 'x');
+      expect(SearchCriteriaValues.fromQueryMap(const {'product': 12}).toQueryJson(), '{"product":12}');
+    });
+
+    test('fromQueryMap() deixa fora o que não tem forma de critério; mapa vazio = vazio', () {
+      for (final raw in const <Map<String, Object?>>[
+        {'n': 1.5},
+        {'m': {'a': 1}},
+        {'t': '  '},
+        {'v': null},
+        {},
+      ]) {
+        expect(SearchCriteriaValues.fromQueryMap(raw).isEmpty, isTrue, reason: '$raw');
+      }
+    });
+
     test('without() remove um critério (chip x)', () {
       final v = SearchCriteriaValues.from({'a': 'x', 'b': true}).without('a');
       expect(v.values.keys, ['b']);

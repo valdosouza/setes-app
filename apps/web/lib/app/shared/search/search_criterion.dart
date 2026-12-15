@@ -146,6 +146,31 @@ class SearchCriteriaValues {
     });
     return SearchCriteriaValues(out);
   }
+
+  /// O inverso do [toQueryJson] (D-PR25 §10.5 item 2; PROD.E2.P4): o
+  /// `criteria` cru que a tela vinculada recebe na URL vira o estado da
+  /// pesquisa. Inteiro solto = `lookup` — o id viaja e, sem o nome, o chip
+  /// mostra o id (P4-1); `{from, to}` = faixa; lista = opções (os textos);
+  /// bool e texto como vêm. O que não tem forma de critério (número não
+  /// inteiro, mapa sem pontas, null) fica fora, e o vazio sai pela limpeza
+  /// do [from].
+  static SearchCriteriaValues fromQueryMap(Map<String, Object?> raw) =>
+      from(raw.map((key, value) => MapEntry(
+            key,
+            switch (value) {
+              int id => SearchLookupValue(id: id, name: '$id'),
+              bool flag => flag,
+              String text => text,
+              List<dynamic> list => [
+                  for (final item in list)
+                    if (item is String) item,
+                ],
+              Map<dynamic, dynamic> range
+                  when range.containsKey('from') || range.containsKey('to') =>
+                SearchRange(from: range['from'], to: range['to']),
+              _ => null,
+            },
+          )));
 }
 
 /// Recusa de critério da pesquisa avançada (400 malformado/desconhecido · 422 valor

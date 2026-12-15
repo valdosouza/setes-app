@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:setes_web/app/modules/home/home_module.dart';
 import 'package:setes_web/app/modules/home/interface_routes.dart';
 import 'package:setes_web/app/shared/linked/linked_card.dart';
+import 'package:setes_web/app/shared/linked/linked_origin_banner.dart';
 import 'package:setes_web/app/shared/linked/linked_route.dart';
 import 'package:setes_web/app/shared/linked/linked_routes.dart';
 import 'package:setes_web/app/shared/linked/open_linked_interface.dart';
@@ -182,6 +183,40 @@ void main() {
       expect(find.text('—'), findsOneWidget);
       await tester.tap(find.text('Abrir'));
       expect(opened, 0);
+    });
+  });
+
+  // PROD.E2.P4: a faixa da lista aberta por vinculada C (D-PR25 §10.5 item 5) — a volta sem leading na lista.
+  group('LinkedOriginBanner', () {
+    Future<void> pump(WidgetTester tester, {VoidCallback? onBack}) => tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: LinkedOriginBanner(text: 'Aberta a partir do produto 12', onBack: onBack)),
+        ));
+
+    testWidgets('mostra o texto; com onBack, "Voltar" chama o retorno', (tester) async {
+      var back = 0;
+      await pump(tester, onBack: () => back++);
+      expect(find.text('Aberta a partir do produto 12'), findsOneWidget);
+      await tester.tap(find.text('Voltar'));
+      expect(back, 1);
+    });
+
+    testWidgets('sem onBack não há botão', (tester) async {
+      await pump(tester);
+      expect(find.text('Aberta a partir do produto 12'), findsOneWidget);
+      expect(find.text('Voltar'), findsNothing);
+    });
+
+    test('as chaves novas existem e não estão vazias no pt.json e no en.json', () {
+      for (final lang in ['pt', 'en']) {
+        final json = jsonDecode(File('assets/translations/$lang.json').readAsStringSync()) as Map<String, dynamic>;
+        for (final path in ['linked.back', 'linked.openedFrom', 'forms.taxRules.linkedFromProduct']) {
+          Object? node = json;
+          for (final part in path.split('.')) {
+            node = node is Map<String, dynamic> ? node[part] : null;
+          }
+          expect(node, isA<String>().having((s) => s.trim(), 'texto', isNotEmpty), reason: '$lang: $path');
+        }
+      }
     });
   });
 }
