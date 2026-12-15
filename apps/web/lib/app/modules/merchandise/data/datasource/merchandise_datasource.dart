@@ -38,6 +38,9 @@ abstract class MerchandiseDatasource {
 
   /// Grava a grade INTEIRA + as designações num PUT (uma transação).
   Future<void> putTradeUnits(int id, MerchandiseTradeUnitsInput input);
+
+  /// Contagens do painel de vínculos (D-PR25 §10.5 item 4; PROD.E2.P4).
+  Future<MerchandiseLinks> getLinks(int id);
 }
 
 class MerchandiseDatasourceImpl implements MerchandiseDatasource {
@@ -103,5 +106,12 @@ class MerchandiseDatasourceImpl implements MerchandiseDatasource {
   @override
   Future<void> putTradeUnits(int id, MerchandiseTradeUnitsInput input) async {
     await client.put('/api/merchandise/$id/trade-units', input.toJson());
+  }
+
+  @override
+  Future<MerchandiseLinks> getLinks(int id) async {
+    final json = await client.get('/api/merchandise/$id/links');
+    return MerchandiseLinks.fromJson(
+        json['data'] as Map<String, dynamic>? ?? const {});
   }
 }

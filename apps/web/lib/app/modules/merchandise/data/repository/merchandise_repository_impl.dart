@@ -67,4 +67,8 @@ class MerchandiseRepositoryImpl implements MerchandiseRepository {
         await datasource.putTradeUnits(id, input);
         return unit;
       });
+
+  @override
+  Future<Either<Failure, MerchandiseLinks>> getLinks(int id) =>
+      _guard(() => datasource.getLinks(id));
 }

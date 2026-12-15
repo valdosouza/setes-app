@@ -36,6 +36,13 @@ const _full = {
 
 void main() {
   group('fromJson (merchandise.interface.ts)', () {
+    test('contagens do painel de vínculos (PROD.E2.P4)', () {
+      const links = MerchandiseLinks(tradeUnits: 2, taxRules: 3);
+      expect(MerchandiseLinks.fromJson(const {'tradeUnits': 2, 'taxRules': 3}), links);
+      expect(MerchandiseLinks.fromJson(const {}),
+          const MerchandiseLinks(tradeUnits: 0, taxRules: 0));
+    });
+
     test('linha da lista', () {
       final row = MerchandiseListItem.fromJson(_listRow);
       expect(row.id, 12);
@@ -133,6 +140,15 @@ void main() {
       final ds = MerchandiseDatasourceImpl(client: api);
       expect((await ds.getById(12)).cest, '1000100');
       expect(await ds.priceLists(), const [MerchandisePrice(priceListId: 1, priceListDescription: 'Varejo')]);
+    });
+
+    test('contagens do painel: GET /api/merchandise/:id/links', () async {
+      when(() => api.get(any())).thenAnswer((_) async => {
+            'ok': true, 'data': {'tradeUnits': 2, 'taxRules': 3},
+          });
+      final ds = MerchandiseDatasourceImpl(client: api);
+      expect(await ds.getLinks(12), const MerchandiseLinks(tradeUnits: 2, taxRules: 3));
+      verify(() => api.get('/api/merchandise/12/links')).called(1);
     });
 
     test('POST/PUT/DELETE nas rotas do módulo', () async {

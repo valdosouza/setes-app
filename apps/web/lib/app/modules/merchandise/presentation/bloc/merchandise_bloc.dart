@@ -7,6 +7,7 @@ import '../../domain/entity/merchandise_entity.dart';
 import '../../domain/usecase/merchandise_delete.dart';
 import '../../domain/usecase/merchandise_get.dart';
 import '../../domain/usecase/merchandise_getlist.dart';
+import '../../domain/usecase/merchandise_links_get.dart';
 import '../../domain/usecase/merchandise_post.dart';
 import '../../domain/usecase/merchandise_price_lists_get.dart';
 import '../../domain/usecase/merchandise_put.dart';
@@ -18,7 +19,8 @@ part 'merchandise_state.dart';
 
 /// Orquestra o Cadastro de Produtos — mercadoria (prompt_modulo_products.md
 /// §10.1; PROD.E2.P2): lista ↔ formulário. A edição carrega a ficha COMPLETA
-/// (GET /:id, com fiscal, unidade-base e grade); o produto novo carrega as
+/// (GET /:id, com fiscal, unidade-base e grade) e as contagens do painel de
+/// vínculos (GET /:id/links — PROD.E2.P4); o produto novo carrega as
 /// tabelas de preço vivas para a
 /// grade nascer com todas as linhas (D4/D7). Filtro REMOTO + paginação no
 /// molde bank_accounts.
@@ -26,6 +28,7 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
   MerchandiseBloc({
     required this.getlist,
     required this.get,
+    required this.getLinks,
     required this.getPriceLists,
     required this.post,
     required this.put,
@@ -41,6 +44,7 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
 
   final MerchandiseGetlist getlist;
   final MerchandiseGet get;
+  final MerchandiseLinksGet getLinks;
   final MerchandisePriceListsGet getPriceLists;
   final MerchandisePost post;
   final MerchandisePut put;
@@ -60,6 +64,10 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
   /// re-emits de saving/falha (o form continua montado).
   MerchandiseFull? _editing;
   List<MerchandisePrice> _prices = const [];
+
+  /// Contagens do painel de vínculos do produto aberto (null = novo ou a
+  /// contagem falhou — o cartão mostra "—" e a ficha abre mesmo assim).
+  MerchandiseLinks? _links;
 
   Future<void> _onListRequested(
       MerchandiseListRequested event, Emitter<MerchandiseState> emit) async {
@@ -123,6 +131,7 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
         items: _currentItems, loading: true, criteria: _criteria));
     final result = await getPriceLists();
     _editing = null;
+    _links = null;
     _prices = result.fold((_) => const [], (lists) => lists);
     result.fold(
       (failure) => emit(MerchandiseActionFailure(failure)),
@@ -135,7 +144,11 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
       MerchandiseEditPressed event, Emitter<MerchandiseState> emit) async {
     emit(MerchandiseListState(
         items: _currentItems, loading: true, criteria: _criteria));
+    // Ficha e contagens juntas; a contagem que falha não segura a ficha
+    // (escolha 2 da ficha do PROD.E2.P4) — só a ficha decide se abre.
+    final linksFuture = getLinks(event.id);
     final result = await get(event.id);
+    final links = (await linksFuture).fold((_) => null, (l) => l);
     await result.fold(
       (failure) async {
         emit(MerchandiseActionFailure(failure));
@@ -144,14 +157,17 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
       (full) async {
         _editing = full;
         _prices = full.prices;
-        emit(MerchandiseFormState(editing: full, prices: _prices));
+        _links = links;
+        emit(MerchandiseFormState(
+            editing: full, prices: _prices, links: _links));
       },
     );
   }
 
   Future<void> _onSaveRequested(
       MerchandiseSaveRequested event, Emitter<MerchandiseState> emit) async {
-    emit(MerchandiseFormState(editing: _editing, prices: _prices, saving: true));
+    emit(MerchandiseFormState(
+        editing: _editing, prices: _prices, links: _links, saving: true));
 
     final result = event.editingId != null
         ? await put(event.editingId!, event.input)
@@ -162,7 +178,8 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
         emit(MerchandiseActionFailure(failure));
         // Mesmo editing/grade → o form continua montado: preserva o que o
         // usuário digitou e permite ancorar o fields[] no campo.
-        emit(MerchandiseFormState(editing: _editing, prices: _prices));
+        emit(MerchandiseFormState(
+            editing: _editing, prices: _prices, links: _links));
       },
       (_) async {
         emit(const MerchandiseActionSuccess('register.saved'));

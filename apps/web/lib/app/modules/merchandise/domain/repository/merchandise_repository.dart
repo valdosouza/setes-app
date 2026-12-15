@@ -22,4 +22,5 @@ abstract class MerchandiseRepository {
   Future<Either<Failure, MerchandiseTradeUnits>> getTradeUnits(int id);
   Future<Either<Failure, Unit>> putTradeUnits(
       int id, MerchandiseTradeUnitsInput input);
+  Future<Either<Failure, MerchandiseLinks>> getLinks(int id);
 }

@@ -374,6 +374,29 @@ class MerchandiseLookup extends Equatable {
   List<Object?> get props => [id, description, abbreviation];
 }
 
+/// Contagens dos cartões do painel de vínculos da ficha (D-PR25 §10.5 item 4;
+/// PROD.E2.P4): `GET /api/merchandise/:id/links` — cada dono conta o seu na
+/// API (`merchandise.interface.ts` `MerchandiseLinks`); o app nunca chama o
+/// módulo vizinho.
+class MerchandiseLinks extends Equatable {
+  const MerchandiseLinks({required this.tradeUnits, required this.taxRules});
+
+  /// Níveis vivos da grade "Unidades e GTIN" (a base conta).
+  final int tradeUnits;
+
+  /// Regras de tributação vivas com o produto no seletor.
+  final int taxRules;
+
+  factory MerchandiseLinks.fromJson(Map<String, dynamic> json) =>
+      MerchandiseLinks(
+        tradeUnits: jsonInt(json['tradeUnits']) ?? 0,
+        taxRules:   jsonInt(json['taxRules']) ?? 0,
+      );
+
+  @override
+  List<Object?> get props => [tradeUnits, taxRules];
+}
+
 /// "UN — Unidade" / só um dos dois / ''.
 String _pair(String? first, String? second) {
   final a = first?.trim() ?? '';

@@ -12,6 +12,7 @@ import 'domain/repository/merchandise_repository.dart';
 import 'domain/usecase/merchandise_delete.dart';
 import 'domain/usecase/merchandise_get.dart';
 import 'domain/usecase/merchandise_getlist.dart';
+import 'domain/usecase/merchandise_links_get.dart';
 import 'domain/usecase/merchandise_post.dart';
 import 'domain/usecase/merchandise_price_lists_get.dart';
 import 'domain/usecase/merchandise_put.dart';
@@ -61,9 +62,12 @@ class MerchandiseModule extends Module {
         Bind.factory<MerchandiseTradeUnitsPut>((i) =>
             MerchandiseTradeUnitsPut(
                 repository: i.get<MerchandiseRepository>())),
+        Bind.factory<MerchandiseLinksGet>((i) =>
+            MerchandiseLinksGet(repository: i.get<MerchandiseRepository>())),
         Bind.singleton<MerchandiseBloc>((i) => MerchandiseBloc(
               getlist:       i.get<MerchandiseGetlist>(),
               get:           i.get<MerchandiseGet>(),
+              getLinks:      i.get<MerchandiseLinksGet>(),
               getPriceLists: i.get<MerchandisePriceListsGet>(),
               post:          i.get<MerchandisePost>(),
               put:           i.get<MerchandisePut>(),

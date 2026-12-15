@@ -42,20 +42,23 @@ class MerchandiseListState extends MerchandiseState {
 
 /// Modo formulário (buildável). [editing] null = produto novo; [prices] é
 /// a grade INICIAL da aba Preços (do GET /:id na edição; das tabelas de
-/// preço vivas, sem valor, no novo).
+/// preço vivas, sem valor, no novo); [links] são as contagens do painel de
+/// vínculos (GET /:id/links — null no novo ou quando a contagem falhou).
 class MerchandiseFormState extends MerchandiseState {
   const MerchandiseFormState({
     this.editing,
     this.prices = const [],
+    this.links,
     this.saving = false,
   });
 
   final MerchandiseFull? editing;
   final List<MerchandisePrice> prices;
+  final MerchandiseLinks? links;
   final bool saving;
 
   @override
-  List<Object?> get props => [editing, prices, saving];
+  List<Object?> get props => [editing, prices, links, saving];
 }
 
 /// Efeito one-shot de sucesso (listener-only) — a página entrega à ponte

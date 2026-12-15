@@ -23,6 +23,7 @@ import 'package:setes_web/app/modules/merchandise/domain/repository/merchandise_
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_delete.dart';
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_get.dart';
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_getlist.dart';
+import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_links_get.dart';
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_post.dart';
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_price_lists_get.dart';
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_put.dart';
@@ -89,6 +90,7 @@ Future<MerchandiseBloc> _pump(WidgetTester tester, {List<FieldConfigEntity> conf
   final bloc = MerchandiseBloc(
     getlist: MerchandiseGetlist(repository: _repo),
     get: MerchandiseGet(repository: _repo),
+    getLinks: MerchandiseLinksGet(repository: _repo),
     getPriceLists: MerchandisePriceListsGet(repository: _repo),
     post: MerchandisePost(repository: _repo),
     put: MerchandisePut(repository: _repo),
@@ -190,6 +192,8 @@ void main() {
             criteria: any(named: 'criteria')))
         .thenAnswer((inv) async => Right(_page(inv.namedArguments[#page] as int, (inv.namedArguments[#pageSize] as int?) ?? 20)));
     when(() => _repo.priceLists()).thenAnswer((_) async => const Right(_prices));
+    when(() => _repo.getLinks(any()))
+        .thenAnswer((_) async => const Right(MerchandiseLinks(tradeUnits: 1, taxRules: 0)));
     when(() => _repo.post(any())).thenAnswer((_) async => const Right(77));
     when(() => _lookup.categories(any())).thenAnswer((_) async => const [MerchandiseLookup(id: 3, description: 'Ferragens')]);
     when(() => _lookup.brands(any())).thenAnswer((_) async => const [MerchandiseLookup(id: 5, description: 'Acme')]);
