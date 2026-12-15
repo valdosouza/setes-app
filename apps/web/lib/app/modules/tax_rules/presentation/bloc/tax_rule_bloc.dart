@@ -141,8 +141,12 @@ class TaxRuleBloc extends Bloc<TaxRuleEvent, TaxRuleState> {
         items: _currentItems, loading: true, criteria: _criteria));
     final catalogs = await _ensureCatalogs(emit);
     if (catalogs == null) return;
+    final productId = event.productId;
     emit(TaxRuleFormState(
-      draft: const TaxRuleDraft(),
+      draft: productId == null
+          ? const TaxRuleDraft()
+          : TaxRuleDraft(
+              selector: TaxRuleSelectorData(productId: '$productId')),
       creating: true,
       catalogs: catalogs,
     ));

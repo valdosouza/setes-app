@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import '../../shared/linked/linked_route.dart';
 import '../../shared/lookup/datasource/state_lookup_datasource.dart';
 import '../../shared/search/search_criteria_datasource.dart';
 import 'data/datasource/cfop_lookup_datasource.dart';
@@ -64,6 +65,9 @@ class TaxRulesModule extends Module {
               title: args.data as String? ??
                   trCatalog('tax-rules', 'Tax Rule',
                       prefix: 'menu.interfaces'),
+              // destino de vinculada C (D-PR25 §10.5; PROD.E2.P4):
+              // `?criteria=<json>&returnTo=<rota>` vindos da origem
+              entry: readLinkedEntry(args.queryParams),
             )),
       ];
 }

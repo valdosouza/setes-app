@@ -7,6 +7,9 @@ import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/feedback/form_pendency.dart';
+import '../../../../shared/linked/linked_origin_banner.dart';
+import '../../../../shared/linked/linked_route.dart';
+import '../../../../shared/linked/open_linked_interface.dart';
 import '../../../../shared/lookup/datasource/state_lookup_datasource.dart';
 import '../../../../shared/register/register_form_shell.dart';
 import '../../../../shared/register/register_search_page.dart';
@@ -34,11 +37,29 @@ import '../widget/selector_tab.dart';
 /// regra inteira; as abas editam fatias via onChanged; salvar = 1 evento
 /// com o objeto completo. Cada aba de tributo tem o TOGGLE "definir" —
 /// desligado, a peça é OMITIDA do payload (nunca objeto vazio).
+///
+/// Destino de vinculada C (D-PR25 §10.5, D38; PROD.E2.P4): [entry] traz o
+/// critério inicial e a volta; aberta pelo cartão do produto, a lista nasce
+/// filtrada no produto, a faixa diz de onde veio, e o "Novo" — enquanto o
+/// filtro da origem estiver ativo — abre a regra com o produto em somente
+/// leitura.
 class TaxRulePage extends StatefulWidget {
-  const TaxRulePage({required this.title, super.key});
+  const TaxRulePage({
+    required this.title,
+    this.entry = const LinkedEntry(),
+    this.navigate,
+    super.key,
+  });
 
   /// Nome da interface no menu (trCatalog) — título das duas telas.
   final String title;
+
+  /// O que a origem mandou (`readLinkedEntry`); vazio = aberta pelo menu.
+  final LinkedEntry entry;
+
+  /// Navegador do "Voltar" da faixa; null = o do Modular (o teste injeta um
+  /// falso).
+  final LinkedNavigate? navigate;
 
   @override
   State<TaxRulePage> createState() => _TaxRulePageState();
@@ -66,7 +87,10 @@ class _TaxRulePageState extends State<TaxRulePage> {
   @override
   void initState() {
     super.initState();
-    _bloc = Modular.get<TaxRuleBloc>()..add(const TaxRuleListRequested(''));
+    final initial = SearchCriteriaValues.fromQueryMap(widget.entry.criteria);
+    _bloc = Modular.get<TaxRuleBloc>()
+      ..add(TaxRuleListRequested('',
+          criteria: initial.isEmpty ? null : initial));
     _stateLookup = Modular.get<StateLookupDatasource>();
     _cfopLookup = Modular.get<CfopLookupDatasource>();
     _searchDatasource = Modular.get<SearchCriteriaDatasource>();
@@ -80,6 +104,41 @@ class _TaxRulePageState extends State<TaxRulePage> {
     } catch (_) {
       // sem critérios = sem botão; o filtro rápido segue funcionando
     }
+  }
+
+  /// Produto da origem (o `criteria.product` da vinculada) — null = a lista
+  /// não veio do cadastro de produto.
+  int? get _linkedProductId {
+    final value = widget.entry.criteria['product'];
+    return value is int ? value : null;
+  }
+
+  /// O "Novo" pré-seleciona o produto só enquanto o filtro dele, vindo da
+  /// origem, estiver ativo (escolha 4 da ficha do PROD.E2.P4): tirar o chip
+  /// abre a regra comum; o filtro escolhido à mão não especializa (D38).
+  int? _newProductId(TaxRuleListState state) {
+    final id = _linkedProductId;
+    final current = state.criteria.values['product'];
+    return id != null && current is SearchLookupValue && current.id == id
+        ? id
+        : null;
+  }
+
+  void _navigate(String url, Object? title) => (widget.navigate ??
+      (url, title) => Modular.to.navigate(url, arguments: title))(url, title);
+
+  /// Faixa da origem (a lista continua sem leading): o produto, ou o texto
+  /// genérico quando só há a volta; "Voltar" só com `returnTo` aceito.
+  Widget? _originBanner() {
+    final productId = _linkedProductId;
+    final returnTo = widget.entry.returnTo;
+    if (productId == null && returnTo == null) return null;
+    return LinkedOriginBanner(
+      text: productId == null
+          ? 'linked.openedFrom'.tr()
+          : 'forms.taxRules.linkedFromProduct'.tr(args: ['$productId']),
+      onBack: returnTo == null ? null : () => _navigate(returnTo, null),
+    );
   }
 
   /// Célula-título da linha: produto específico > NCM > regra geral.
@@ -106,6 +165,7 @@ class _TaxRulePageState extends State<TaxRulePage> {
         title: 'register.listTitle'.tr(args: [widget.title]),
         // Engrenagem padrão da lista (Framework de Configurações, decisão 11)
         configModuleKey: 'tax-rules',
+        banner: _originBanner(),
         items: state.items,
         loading: state.loading,
         avatarBuilder: (item) => '${item.id}',
@@ -135,7 +195,8 @@ class _TaxRulePageState extends State<TaxRulePage> {
         criteriaValues: state.criteria,
         onCriteriaChanged: (criteria) => _bloc
             .add(TaxRuleListRequested(state.filter, criteria: criteria)),
-        onNew: () => _bloc.add(const TaxRuleNewPressed()),
+        onNew: () =>
+            _bloc.add(TaxRuleNewPressed(productId: _newProductId(state))),
         onView: (item) => _bloc.add(TaxRuleEditPressed(item)),
       );
 

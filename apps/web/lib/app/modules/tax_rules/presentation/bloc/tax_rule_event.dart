@@ -28,8 +28,16 @@ class TaxRuleListRequested extends TaxRuleEvent {
 
 /// Novo registro: o bloc garante os catálogos dos combos antes de abrir o
 /// form (GET /catalogs uma vez, cacheado).
+///
+/// [productId] (D38; PROD.E2.P4): a regra nasce especializada no produto do
+/// cadastro de origem — o seletor o mostra em somente leitura.
 class TaxRuleNewPressed extends TaxRuleEvent {
-  const TaxRuleNewPressed();
+  const TaxRuleNewPressed({this.productId});
+
+  final int? productId;
+
+  @override
+  List<Object?> get props => [productId];
 }
 
 /// Edição: busca a regra COMPLETA (GET :id) + catálogos antes de abrir.
