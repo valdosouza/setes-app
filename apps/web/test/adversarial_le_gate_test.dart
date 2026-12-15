@@ -25,7 +25,8 @@
 //   - `[FATO LE-ADV-NN]` = o comportamento atual registrado (roda sempre) — a PROVA executável de hoje de cada achado/limite.
 //   - `[RESISTIU]` = o ataque foi barrado (roda sempre).
 // Nada aqui fala com servidor: repositórios mocktail; o `ApiClient`/`NfseApiClient` DE VERDADE sobre o `MockClient`; a página de OS e as
-// telas de auth montadas de verdade. A cerca das rotas do setes-api só LÊ os arquivos (SETES_API_DIR ou ../../../setes-api-f2a).
+// telas de auth montadas de verdade. A cerca das rotas só LÊ os arquivos: o login na auth-api (AUTH_API_DIR ou ../../../auth-api) e o
+// core no setes-api (SETES_API_DIR ou ../../../setes-api-f2a).
 //
 // RESULTADO (2026-10-14): sem HIGH/CRITICAL; nenhum MEDIUM. RESISTIRAM: o login nas 21 formas de resposta (nenhum spinner preso, nenhum
 // erro não tratado, técnico × validação certos, o 401 de negócio nunca expira a sessão), as 10 leituras do core contra as formas REAIS
@@ -728,7 +729,7 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------------------------------------------------------------
-  // 2. `envelopeOk` × as rotas REAIS do setes-api (só leitura)
+  // 2. `envelopeOk` × as rotas REAIS da auth-api (o login) e do setes-api (o core) — só leitura
   // ---------------------------------------------------------------------------------------------------------------------------------
   group('(2) envelopeOk × rotas reais', () {
     test('[RESISTIU] as 10 leituras do core contra as formas EXATAS que auth.routes.ts e core.routes.ts devolvem no 2xx: todas entram '
@@ -769,34 +770,52 @@ void main() {
           {for (final k in results.keys) k: 'ok'});
     });
 
-    final apiDir = Directory(Platform.environment['SETES_API_DIR'] ?? '../../../setes-api-f2a');
-    test('[RESISTIU] cerca das ROTAS (lê setes-api/src/modules/auth/auth.routes.ts e core/core.routes.ts — só leitura): todo `res.json` '
-        'sem `.status(...)` (o 2xx) leva `ok: true`; nenhum `res.send`/`sendStatus` nos dois routers; as 10 rotas que o core chama '
-        'existem; e os routers estão montados em /auth e /api/core', () {
-      final authSrc = File('${apiDir.path}/src/modules/auth/auth.routes.ts').readAsStringSync();
-      final coreSrc = File('${apiDir.path}/src/modules/core/core.routes.ts').readAsStringSync();
-      final success = <String>[];
-      for (final src in [authSrc, coreSrc]) {
-        for (final m in RegExp(r'res(\.status\([^)]*\))?\.json\(([^\n]*)').allMatches(src)) {
-          if (m.group(1) == null) success.add(m.group(2)!);
-        }
-        expect(RegExp(r'res\.(send|sendStatus)\(').hasMatch(src), isFalse);
-      }
-      expect(success.length, greaterThanOrEqualTo(10));
+    // A cerca das rotas em duas pontas (AUTH.E3.P4): as 4 rotas do login moram na auth-api, montadas sob /v1; as 6 do core seguem no
+    // setes-api. Cada ponta pula sozinha quando a pasta dela não está ao lado.
+    final authApiDir = Directory(Platform.environment['AUTH_API_DIR'] ?? '../../../auth-api');
+    final setesApiDir = Directory(Platform.environment['SETES_API_DIR'] ?? '../../../setes-api-f2a');
+    // o 2xx de um router: todo `res.json` sem `.status(...)`
+    List<String> successBodies(String src) => [
+          for (final m in RegExp(r'res(\.status\([^)]*\))?\.json\(([^\n]*)').allMatches(src))
+            if (m.group(1) == null) m.group(2)!,
+        ];
+
+    test('[RESISTIU] cerca das ROTAS do login na auth-api (lê auth-api/src/login/auth.routes.ts e src/app.ts — só leitura): todo '
+        '`res.json` sem `.status(...)` (o 2xx) leva `ok: true`; nenhum `res.send`/`sendStatus` no router; as 4 rotas do login existem; '
+        'e o router está montado sob /v1', () {
+      final authSrc = File('${authApiDir.path}/src/login/auth.routes.ts').readAsStringSync();
+      final success = successBodies(authSrc);
+      expect(success.length, greaterThanOrEqualTo(4));
       expect(success.where((b) => !b.contains('ok: true')).toList(), isEmpty);
+      expect(RegExp(r'res\.(send|sendStatus)\(').hasMatch(authSrc), isFalse);
       for (final route in ["router.post('/login'", "router.post('/select-institution'", "router.post('/recovery-password'",
         "router.post('/change-password'"]) {
         expect(authSrc, contains(route));
       }
+      final appSrc = File('${authApiDir.path}/src/app.ts').readAsStringSync();
+      expect(appSrc, contains("export const API_PREFIX = '/v1'"));
+      expect(appSrc, contains('v1.use(rateLimitMiddleware, authRoutes)'));
+      expect(appSrc, contains('app.use(API_PREFIX, v1)'));
+      // o 2xx que NÃO é envelope no app.ts é só o preflight do CORS (OPTIONS 204 — o navegador nunca o entrega ao app)
+      expect(RegExp(r'sendStatus\((\d+)\)').allMatches(appSrc).map((m) => m.group(1)).toList(), ['204']);
+    }, skip: authApiDir.existsSync() ? false : 'auth-api ausente (defina AUTH_API_DIR)');
+
+    test('[RESISTIU] cerca das ROTAS do core no setes-api (lê setes-api/src/modules/core/core.routes.ts e src/app.ts — só leitura): todo '
+        '`res.json` sem `.status(...)` (o 2xx) leva `ok: true`; nenhum `res.send`/`sendStatus` no router; e as 6 rotas do core existem',
+        () {
+      final coreSrc = File('${setesApiDir.path}/src/modules/core/core.routes.ts').readAsStringSync();
+      final success = successBodies(coreSrc);
+      expect(success.length, greaterThanOrEqualTo(6));
+      expect(success.where((b) => !b.contains('ok: true')).toList(), isEmpty);
+      expect(RegExp(r'res\.(send|sendStatus)\(').hasMatch(coreSrc), isFalse);
       for (final route in ["router.get('/me'", "router.get('/menus'", "router.get('/preferences'", "router.put('/preferences'",
         "router.get('/theme'", "router.put('/theme'"]) {
         expect(coreSrc, contains(route));
       }
-      final appSrc = File('${apiDir.path}/src/app.ts').readAsStringSync();
-      expect(appSrc, contains("app.use('/auth', rateLimitMiddleware, authRoutes)"));
+      final appSrc = File('${setesApiDir.path}/src/app.ts').readAsStringSync();
       // o 2xx que NÃO é envelope no app.ts é só o preflight do CORS (OPTIONS 204 — o navegador nunca o entrega ao app)
       expect(RegExp(r'sendStatus\((\d+)\)').allMatches(appSrc).map((m) => m.group(1)).toList(), ['204']);
-    }, skip: apiDir.existsSync() ? false : 'setes-api ausente (defina SETES_API_DIR)');
+    }, skip: setesApiDir.existsSync() ? false : 'setes-api ausente (defina SETES_API_DIR)');
 
     // --- LE-ADV-04 — o código curto só numa das portas ----------------------------------------------------------------------------
     _supersededWidgets('[FATO LE-ADV-04] a MESMA resposta ilegível (o Plesk devolvendo HTML 200) tem o código curto da D-F216 SÓ quando passa '
