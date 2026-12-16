@@ -63,8 +63,12 @@ class HomeModule extends Module {
   List<Bind> get binds => [
         Bind.lazySingleton<MenuRemoteDatasource>(
             (i) => MenuRemoteDatasource(client: i.get<ApiClient>())),
-        Bind.lazySingleton<MenuRepository>(
-            (i) => MenuRepositoryImpl(datasource: i.get<MenuRemoteDatasource>())),
+        // AUTH.E3.P2 (D-AU1/D-AU2 + D-AU3 (3)): o ARRANJO do menu é do setes-api e o VEREDITO (que telas, que
+        // verbos = os botões) é da auth-api — o arranjo é montado aqui mesmo (pedir MenuRepository faria ciclo)
+        Bind.lazySingleton<MenuRepository>((i) => AccessMenuRepository(
+              arrangement: MenuRepositoryImpl(datasource: i.get<MenuRemoteDatasource>()),
+              access: i.get<AccessRepository>(),
+            )),
         Bind.factory<GetMenusUsecase>(
             (i) => GetMenusUsecase(repository: i.get<MenuRepository>())),
         Bind.singleton<MenuBloc>((i) => MenuBloc(usecase: i.get<GetMenusUsecase>())),

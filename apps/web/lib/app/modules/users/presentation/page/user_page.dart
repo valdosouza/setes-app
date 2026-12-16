@@ -86,12 +86,14 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
     }
   }
 
+  /// O modo super sai do veredito da auth-api (`GET /v1/access`, AUTH.E3.P2):
+  /// `isSuper` já é "perfil super na institution 1" lá. Nada do token.
   Future<void> _loadRole() async {
-    final result = await Modular.get<GetMeUsecase>()();
+    final result = await Modular.get<GetAccessUsecase>()();
     result.fold(
-      (_) {}, // sem sessão legível → mantém o modo restrito (admin)
-      (me) {
-        if (mounted && me.role == 'super' && me.institutionId == 1) {
+      (_) {}, // veredito indisponível → mantém o modo restrito (admin)
+      (access) {
+        if (mounted && access.isSuper) {
           setState(() => _isSuper = true);
         }
       },
