@@ -1,5 +1,5 @@
-// ARQUIVO GERADO por setes-api/scripts/gerar-common-passwords.ts — não editar. Cópia da lista de senhas comuns da API
-// (setes-api/data/common-passwords.txt — D-EA5/A-EA9/D-EA36); o teste `password_policy_test.dart` confere entrada por entrada.
+// ARQUIVO GERADO por auth-api/scripts/gerar-common-passwords.ts — não editar. Cópia da lista de senhas comuns da API
+// (auth-api/data/common-passwords.txt — D-EA5/A-EA9/D-EA36); o teste `password_policy_test.dart` confere entrada por entrada.
 //
 // Parte desta lista vem do SecLists, sob a licença MIT:
 //

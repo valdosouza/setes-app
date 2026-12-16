@@ -1,8 +1,8 @@
 import 'common_passwords.g.dart';
 
-/// POLÍTICA DE SENHA — espelho de `setes-api/src/shared/auth/password-policy.ts` (Onda 3 do endurecer — D-EA5, D-EA13, D-EA16,
+/// POLÍTICA DE SENHA — espelho de `auth-api/src/credential/password-policy.ts` (Onda 3 do endurecer — D-EA5, D-EA13, D-EA16,
 /// A-EA9; `Infra-IA/prompts/prompt_endurecer_autenticacao.md`). O MESMO julgamento e as MESMAS mensagens: o teste
-/// `password_policy_test.dart` lê o VETOR de casos do setes-api ao lado e confere a lista ([commonPasswords]) entrada por entrada.
+/// `password_policy_test.dart` lê o VETOR de casos da auth-api ao lado e confere a lista ([commonPasswords]) entrada por entrada.
 /// A API segue sendo a fonte da verdade (ela julga de novo e devolve `fields[]`); aqui é a ajuda na tela.
 ///
 /// "Igual à atual" NÃO mora aqui: só a API conhece o hash e só julga depois do código conferido.
