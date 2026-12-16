@@ -68,6 +68,7 @@ import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 
 import 'support/service_order_bloc_factory.dart';
+import 'support/auth_repo_over.dart';
 
 const _blocSrc = 'lib/app/modules/service_orders/presentation/bloc/service_order_bloc.dart';
 const _pageSrc = 'lib/app/modules/service_orders/presentation/page/service_order_page.dart';
@@ -677,12 +678,15 @@ void main() {
   // 2. D-F210 — erro de LEITURA nunca é "rede" nos repositórios do core (ApiClient REAL + MockClient)
   // ---------------------------------------------------------------------------------------------------------------------------------
   group('D-F210 × os 10 fallbacks do core', () {
+    // AUTH.E3.P1: login, seleção e senha falam com a auth-api (o código curto leva `auth-api`); o resto, com o setes-api
+    const authCalls = {'login', 'seleção', 'recuperação', 'troca de senha'};
+    String serviceOf(String call) => authCalls.contains(call) ? 'auth-api' : 'setes-api';
     final calls = <String, Future<Either<Failure, Object?>> Function(ApiClient api)>{
-      'login': (api) => AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).login('a@b.c', 'x'),
-      'seleção': (api) => AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).selectInstitution('jwt.de.selecao', 1),
-      'me': (api) => AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).getMe(),
-      'recuperação': (api) => AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).recoveryPassword('a@b.c'),
-      'troca de senha': (api) => AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).changePassword('a@b.c', '123', 'nova'),
+      'login': (api) => authRepoOver(api).login('a@b.c', 'x'),
+      'seleção': (api) => authRepoOver(api).selectInstitution('jwt.de.selecao', 1),
+      'me': (api) => authRepoOver(api).getMe(),
+      'recuperação': (api) => authRepoOver(api).recoveryPassword('a@b.c'),
+      'troca de senha': (api) => authRepoOver(api).changePassword('a@b.c', '123', 'nova'),
       'menus': (api) => MenuRepositoryImpl(datasource: MenuRemoteDatasource(client: api)).getMenus(),
       'preferências get': (api) => PreferenceRepositoryImpl(datasource: PreferenceRemoteDatasource(client: api)).getAll(),
       'preferências put': (api) => PreferenceRepositoryImpl(datasource: PreferenceRemoteDatasource(client: api)).save('locale', 'pt'),
@@ -738,7 +742,7 @@ void main() {
           final f = (await run(api)).fold((l) => l, (_) => null);
           final why = '$call · ${boom().runtimeType}';
           expect(f, isA<NetworkFailure>(), reason: why);
-          expect([f!.message, f.supportRef], ['core.errors.network', 'NETWORK · setes-api'], reason: why);
+          expect([f!.message, f.supportRef], ['core.errors.network', 'NETWORK · ${serviceOf(call)}'], reason: why);
           checked++;
         }
       }
@@ -763,7 +767,7 @@ void main() {
       expect(silent, isEmpty);
       for (final MapEntry(key: call, value: run) in calls.entries) {
         final r = await run(api);
-        expect([outcome(r), r.fold((f) => f.supportRef, (_) => null)], ['ilegível', 'INVALID_RESPONSE · setes-api'], reason: call);
+        expect([outcome(r), r.fold((f) => f.supportRef, (_) => null)], ['ilegível', 'INVALID_RESPONSE · ${serviceOf(call)}'], reason: call);
       }
     });
 
@@ -772,7 +776,7 @@ void main() {
       final states = <AuthState>[];
       final errors = await _guarded(() async {
         final api = ApiClient(client: MockClient((_) async => http.Response(body, 200)), baseUrl: 'https://api.setes.example');
-        final repo = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api));
+        final repo = authRepoOver(api);
         final bloc = AuthBloc(
           loginUsecase: LoginUsecase(repository: repo),
           selectUsecase: SelectInstitutionUsecase(repository: repo),
@@ -816,7 +820,7 @@ void main() {
         'fica no supportRef"); no release do web o texto do TypeError é o do dart2js', (tester) async {
       final api = ApiClient(client: MockClient((_) async => http.Response('{"ok":true,"data":"<html>proxy</html>"}', 200)),
           baseUrl: 'https://api.setes.example');
-      final f = (await tester.runAsync(() => AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api)).selectInstitution('sel', 1)))!
+      final f = (await tester.runAsync(() => authRepoOver(api).selectInstitution('sel', 1)))!
           .fold((l) => l, (_) => null)!;
       await tester.pumpWidget(MaterialApp(
         home: Builder(builder: (context) => TextButton(onPressed: () => showAuthFailureDialog(context, f), child: const Text('abrir'))),
@@ -827,7 +831,7 @@ void main() {
       expect(texts, containsAll(['Erro', 'O servidor respondeu num formato inesperado (acione o suporte)']));
       final ref = texts.firstWhere((t) => t.startsWith('Informe o código'));
       // D-F216 (= LD-SOC-08 (b), Valdo 2026-10-14): o código CURTO no lugar do texto do Dart (que vai ao console)
-      expect([ref.contains('INVALID_RESPONSE · setes-api'), ref.contains("type 'Null'")], [true, false], reason: ref);
+      expect([ref.contains('INVALID_RESPONSE · auth-api'), ref.contains("type 'Null'")], [true, false], reason: ref); // a seleção é da auth-api (AUTH.E3.P1)
       expect(texts.any((t) => t.contains('Sem resposta do serviço')), isFalse);
     });
 

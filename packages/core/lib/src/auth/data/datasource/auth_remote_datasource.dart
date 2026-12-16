@@ -1,18 +1,22 @@
 import '../../../shared/http/api_client.dart';
-import '../../domain/entity/session_user.dart';
 import '../model/login_result_model.dart';
 
 /// data implementa o que domain define (decisão 12).
+///
+/// Fala SÓ com a auth-api (AUTH.E3.P1, D-AU1/D-AU7; D-F4 — datasource dedicado
+/// por API): login, seleção de estabelecimento, recuperação e troca de senha em
+/// `/v1/…`. A identificação do usuário logado (`/api/core/me`, com o
+/// `session-context`) é do setes-api: [SessionMeDatasource].
 class AuthRemoteDatasource {
   const AuthRemoteDatasource({required this.client});
 
-  final ApiClient client;
+  final AuthApiClient client;
 
   Future<LoginResultModel> login(String email, String password) async {
-    final json = envelopeOk(await client.post('/auth/login', {
+    final json = envelopeOk(await client.post('/v1/login', {
       'email': email,
       'password': password,
-    }), service: 'setes-api');
+    }), service: 'auth-api');
     final result = LoginResultModel.fromJson(json);
     // LD-ADV-01 (gate adversarial do último delta, MEDIUM — a regra da D-F210): um 200 sem token E sem token de seleção (página de proxy,
     // `{ok:true}`) não é login — antes passava como sucesso com token nulo e o AuthBloc girava para sempre (`session.token!`)
@@ -21,40 +25,26 @@ class AuthRemoteDatasource {
     final hasToken = (result.token ?? '').isNotEmpty;
     final hasSelection = (result.selectionToken ?? '').isNotEmpty;
     if (!hasToken && !hasSelection) {
-      throw invalidResponseFailure('login sem token nem selectionToken', service: 'setes-api');
+      throw invalidResponseFailure('login sem token nem selectionToken', service: 'auth-api');
     }
     if (!hasToken && result.institutions.isEmpty) {
-      throw invalidResponseFailure('seleção de estabelecimento sem estabelecimentos', service: 'setes-api');
+      throw invalidResponseFailure('seleção de estabelecimento sem estabelecimentos', service: 'auth-api');
     }
     return result;
   }
 
   Future<String> selectInstitution(String selectionToken, int institutionId) async {
     final json = envelopeOk(await client.post(
-      '/auth/select-institution',
+      '/v1/select-institution',
       {'institutionId': institutionId},
       overrideToken: selectionToken,
-    ), service: 'setes-api');
+    ), service: 'auth-api');
     return json['token'] as String;
-  }
-
-  /// Identificação do usuário logado (UserBadge da home).
-  Future<SessionUser> getMe() async {
-    final json = envelopeOk(await client.get('/api/core/me'), service: 'setes-api');
-    final data = json['data'] as Map<String, dynamic>? ?? {};
-    return SessionUser(
-      userId: (data['userId'] as num?)?.toInt() ?? 0,
-      name: data['name'] as String? ?? '',
-      role: data['role'] as String? ?? '',
-      institutionId: (data['institutionId'] as num?)?.toInt() ?? 0,
-      institutionName: data['institutionName'] as String?,
-      context: data['context'] as Map<String, dynamic>?,
-    );
   }
 
   /// Fluxo weberpsetes: gera código de recuperação (enviado por e-mail).
   Future<void> recoveryPassword(String email) async {
-    envelopeOk(await client.post('/auth/recovery-password', {'email': email}), service: 'setes-api');
+    envelopeOk(await client.post('/v1/recovery-password', {'email': email}), service: 'auth-api');
   }
 
   /// Troca a senha com o código recebido. Senha em texto puro por HTTPS —
@@ -65,10 +55,10 @@ class AuthRemoteDatasource {
   /// "Código inválido" com a senha JÁ trocada; a saída do operador é entrar com a senha nova ou pedir outro código. Idem a recuperação
   /// (um 2º pedido gera código novo e invalida o do 1º e-mail).
   Future<void> changePassword(String email, String code, String newPassword) async {
-    envelopeOk(await client.post('/auth/change-password', {
+    envelopeOk(await client.post('/v1/change-password', {
       'email': email,
       'code': code,
       'newPassword': newPassword,
-    }), service: 'setes-api');
+    }), service: 'auth-api');
   }
 }

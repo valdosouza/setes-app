@@ -20,7 +20,7 @@ class PrivilegesModule extends Module {
   @override
   List<Bind> get binds => [
         Bind.lazySingleton<PrivilegeDatasource>(
-            (i) => PrivilegeDatasourceImpl(client: i.get<ApiClient>())),
+            (i) => PrivilegeDatasourceImpl(client: i.get<AuthApiClient>())),  // AUTH.E3.P1
         Bind.lazySingleton<PrivilegeRepository>(
             (i) => PrivilegeRepositoryImpl(datasource: i.get<PrivilegeDatasource>())),
         Bind.factory<PrivilegeGetlist>(
@@ -39,8 +39,8 @@ class PrivilegesModule extends Module {
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>
-            SearchCriteriaDatasourceImpl(
-                client: i.get<ApiClient>(), basePath: '/api/privileges')),
+            AuthSearchCriteriaDatasourceImpl(
+                client: i.get<AuthApiClient>(), basePath: '/v1/privileges')),
       ];
 
   @override

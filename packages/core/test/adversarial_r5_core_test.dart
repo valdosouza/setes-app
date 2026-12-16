@@ -26,7 +26,7 @@ http.Response _json(int status, Object body) =>
 
 void main() {
   group('prazo de 15 s da pergunta ao emissor × relogin (F2B-RG-06)', () {
-    /// O confirmador REAL (`ApiClient.sessionAlive`) com o `/api/core/me` PENDURADO até [me] completar.
+    /// O confirmador REAL (`AuthApiClient.sessionAlive`, o emissor desde a A2 — AUTH.E3.P1) com o `/api/core/me` PENDURADO até [me] completar.
     ({ProductToken session, NfseApiClient nfse, Completer<http.Response> me, List<String> meAuth, List<int> expired}) rig() {
       final session = ProductToken()
         ..value = 'A'
@@ -35,12 +35,12 @@ void main() {
       session.addExpiredListener(() => expired.add(1));
       final me = Completer<http.Response>();
       final meAuth = <String>[];
-      final erp = ApiClient(
+      final erp = AuthApiClient(
           client: MockClient((req) async {
             meAuth.add('${req.headers['Authorization']}');
             return me.future;
           }),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
       session.confirmer = erp.sessionAlive;
       final nfse = NfseApiClient(
@@ -123,21 +123,21 @@ void main() {
       var expired = 0;
       session.addExpiredListener(() => expired++);
       final seen = <String, String?>{};
-      final erp = ApiClient(
+      final erp = AuthApiClient(  // AUTH.E3.P1: as rotas de acesso são da auth-api, a emissora
           client: MockClient((req) async {
             seen[req.url.path] = req.headers['Authorization'];
             return _json(401, {'error': 'x', 'code': 'UNAUTHORIZED'});
           }),
-          baseUrl: 'http://erp',
+          baseUrl: 'http://auth',
           session: session);
-      for (final p in ['/auth/login', '/auth/select-institution', '/auth/recovery-password', '/auth/change-password']) {
+      for (final p in ['/v1/login', '/v1/select-institution', '/v1/recovery-password', '/v1/change-password']) {
         await expectLater(erp.post(p, const {}), throwsA(isA<UnauthorizedFailure>()));
       }
       expect([session.value, expired], ['S', 0]);
-      await expectLater(erp.post('/auth/switch-institution', const {}), throwsA(isA<UnauthorizedFailure>()));
+      await expectLater(erp.post('/v1/switch-institution', const {}), throwsA(isA<UnauthorizedFailure>()));
       expect(seen, {
-        '/auth/login': null, '/auth/select-institution': null, '/auth/recovery-password': null, '/auth/change-password': null,
-        '/auth/switch-institution': 'Bearer S',
+        '/v1/login': null, '/v1/select-institution': null, '/v1/recovery-password': null, '/v1/change-password': null,
+        '/v1/switch-institution': 'Bearer S',
       });
       expect([session.value, expired], [null, 1]);
     });

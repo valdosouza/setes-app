@@ -25,11 +25,12 @@ class _AppWidgetState extends State<AppWidget> {
     // conectado" é preferência do usuário — a expiração não a revoga.
     final session = Modular.get<ProductToken>();
     _removeExpiredListener = session.addExpiredListener(_onSessionExpired);
-    // D-F148 (= Q-F160 (a)): o 401 de uma API que NÃO emitiu o token (a
-    // nfse-api) só derruba a sessão se o EMISSOR (o setes-api) confirmar —
+    // D-F148 (= Q-F160 (a)): o 401 de uma API que NÃO emitiu o token (o
+    // setes-api, a nfse-api, a nfe-api) só derruba a sessão se o EMISSOR (a
+    // auth-api, desde a A2 — AUTH.E3.P1) confirmar —
     // chave de assinatura nova que a nfse-api ainda não conhece não desloga o
     // usuário em laço a cada OS faturada aberta.
-    session.confirmer = Modular.get<ApiClient>().sessionAlive;
+    session.confirmer = Modular.get<AuthApiClient>().sessionAlive;
   }
 
   Future<void> _onSessionExpired() async {

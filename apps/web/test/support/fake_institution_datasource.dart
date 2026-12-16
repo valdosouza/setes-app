@@ -2,7 +2,6 @@ import 'package:core/core.dart';
 import 'package:setes_web/app/modules/institutions/data/datasource/institution_datasource.dart';
 import 'package:setes_web/app/modules/institutions/domain/entity/object_institution.dart';
 import 'package:setes_web/app/modules/institutions/domain/entity/sync_api_key.dart';
-import 'package:setes_web/app/shared/institution_interfaces/institution_interface_grant.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 
 /// Datasource falso do cadastro de estabelecimento — só a parte da chave do
@@ -54,11 +53,4 @@ class FakeInstitutionDatasource implements InstitutionDatasource {
 
   @override
   Future<void> delete(int id) => throw UnimplementedError();
-
-  @override
-  Future<List<InstitutionInterfaceGrant>> getInterfaces(int institutionId) => throw UnimplementedError();
-
-  @override
-  Future<InstitutionInterfaceLink> setInterface(int institutionId, int interfaceId, bool linked) =>
-      throw UnimplementedError();
 }

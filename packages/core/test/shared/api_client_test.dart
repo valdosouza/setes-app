@@ -53,11 +53,12 @@ void main() {
       final session = ProductToken();
       var expired = 0;
       session.addExpiredListener(() => expired++);
-      final api = ApiClient(client: MockClient((_) async => json(401, {'error': 'Credenciais inválidas'})),
-          baseUrl: 'http://erp', session: session);
-      await expectLater(api.post('/auth/login', {}), throwsA(isA<UnauthorizedFailure>()));
+      // AUTH.E3.P1: o login e a seleção são da auth-api (a emissora)
+      final api = AuthApiClient(client: MockClient((_) async => json(401, {'error': 'Credenciais inválidas'})),
+          baseUrl: 'http://auth', session: session);
+      await expectLater(api.post('/v1/login', {}), throwsA(isA<UnauthorizedFailure>()));
       session.value = 'SESSAO';
-      await expectLater(api.post('/auth/select', {}, overrideToken: 'SELECAO'), throwsA(isA<UnauthorizedFailure>()));
+      await expectLater(api.post('/v1/select-institution', {}, overrideToken: 'SELECAO'), throwsA(isA<UnauthorizedFailure>()));
       expect([expired, session.value], [0, 'SESSAO']);
     });
     test('401 ATRASADO de uma sessão anterior não derruba o login novo (o token mudou no meio)', () async {
@@ -116,5 +117,10 @@ void main() {
   test('AppConfig.missingConfiguration aponta NFSE_API_URL quando o build não a define (D-F146)', () {
     // nos testes não há --dart-define: a URL da nfse-api falta (o main falha alto)
     expect(AppConfig.missingConfiguration(), contains('NFSE_API_URL (vazia)'));
+  });
+
+  test('AppConfig.missingConfiguration aponta AUTH_API_URL quando o build não a define (AUTH.E3.P1, D-AU7: a 4ª URL)', () {
+    // sem padrão, como a NFSE_API_URL: um build sem a URL da auth-api falha alto na abertura
+    expect(AppConfig.missingConfiguration(), contains('AUTH_API_URL (vazia)'));
   });
 }

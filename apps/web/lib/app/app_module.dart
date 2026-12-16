@@ -10,6 +10,7 @@ import 'shared/interface_config/datasource/interface_config_datasource.dart';
 import 'shared/routing/route_fallback.dart';
 import 'shared/session/session_context.dart';
 import 'shared/users/datasource/user_datasource.dart';
+import 'shared/users/datasource/user_person_datasource.dart';
 
 /// Módulo raiz (decisão 12: flutter_modular v5 para rotas e DI).
 /// Auth vem PRONTO do packages/core (decisão 25 — modelo GestaoERPApps):
@@ -19,12 +20,16 @@ class AppModule extends Module {
   List<Bind> get binds => [
         // D-F138 (F2b): UM token do produto (ProductToken) para as N APIs —
         // cada API tem o seu cliente (base de URL própria), todos leem o
-        // token daqui a cada requisição. 401 com token do EMISSOR (o setes-api)
-        // = sessão morta (o AppWidget volta ao login — uma vez, para todas as
-        // APIs); 401 de quem NÃO emitiu (nfse-api) só depois de o emissor
-        // confirmar (D-F148 — ProductToken.confirm, ligado no AppWidget)
+        // token daqui a cada requisição. 401 com token do EMISSOR (a auth-api,
+        // AUTH.E3.P1) = sessão morta (o AppWidget volta ao login — uma vez,
+        // para todas as APIs); 401 de quem NÃO emitiu (setes-api, nfse-api,
+        // nfe-api) só depois de o emissor confirmar (D-F148 —
+        // ProductToken.confirm, ligado no AppWidget)
         Bind.singleton<ProductToken>((_) => ProductToken()),
         Bind.singleton<ApiClient>((i) => ApiClient(session: i.get<ProductToken>())),
+        // AUTH.E3.P1 (D-AU7): a auth-api — login, seleção, senha e acesso
+        Bind.singleton<AuthApiClient>(
+            (i) => AuthApiClient(session: i.get<ProductToken>())),
         // D-F4: a nfse-api (NFS-e) é falada DIRETO pelo app — datasource
         // da nfse-api pede NfseApiClient, nunca o ApiClient do setes-api
         Bind.singleton<NfseApiClient>(
@@ -55,14 +60,21 @@ class AppModule extends Module {
         // preenchido na entrada da Home, somente leitura para as telas.
         Bind.singleton<SessionContext>((_) => SessionContext()),
         // Usuários (workflow 2026-07-12): compartilhado entre o módulo users
-        // e a aba Usuários do Estabelecimento — bind global.
+        // e a aba Usuários do Estabelecimento — bind global. A lista e a
+        // leitura são da auth-api; criar e editar seguem no setes-api
+        // (AUTH.E3.P1; D-F4: um datasource por API).
         Bind.lazySingleton<UserDatasource>(
-            (i) => UserDatasourceImpl(client: i.get<ApiClient>())),
-        // UserBadge (home): identificação do usuário logado via /api/core/me.
-        // Binds próprios no root — os do AuthModule são descartados ao sair de '/'.
+            (i) => UserDatasourceImpl(client: i.get<AuthApiClient>())),
+        Bind.lazySingleton<UserPersonDatasource>(
+            (i) => UserPersonDatasourceImpl(client: i.get<ApiClient>())),
+        // UserBadge (home): identificação do usuário logado via /api/core/me
+        // (setes-api — SessionMeDatasource; o resto do repositório é da
+        // auth-api, AUTH.E3.P1). Binds próprios no root — os do AuthModule são
+        // descartados ao sair de '/'.
         Bind.factory<GetMeUsecase>((i) => GetMeUsecase(
               repository: AuthRepositoryImpl(
-                datasource: AuthRemoteDatasource(client: i.get<ApiClient>()),
+                datasource: AuthRemoteDatasource(client: i.get<AuthApiClient>()),
+                meDatasource: SessionMeDatasource(client: i.get<ApiClient>()),
               ),
             )),
         // Preferências do usuário (decisão 14) — usadas em qualquer módulo pós-login

@@ -3,6 +3,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import '../../shared/search/search_criteria_datasource.dart';
 import '../../shared/users/datasource/user_datasource.dart';
+import '../../shared/users/datasource/user_person_datasource.dart';
 import 'data/repository/user_repository_impl.dart';
 import 'domain/repository/user_repository.dart';
 import 'domain/usecase/user_get.dart';
@@ -21,7 +22,9 @@ class UsersModule extends Module {
         // UserDatasource é bind GLOBAL do AppModule (shared/users — também
         // usado pela aba Usuários do Estabelecimento).
         Bind.lazySingleton<UserRepository>(
-            (i) => UserRepositoryImpl(datasource: i.get<UserDatasource>())),
+            (i) => UserRepositoryImpl(
+                datasource: i.get<UserDatasource>(),
+                personDatasource: i.get<UserPersonDatasource>())),
         Bind.factory<UserGetlist>(
             (i) => UserGetlist(repository: i.get<UserRepository>())),
         Bind.factory<UserGet>(
@@ -36,10 +39,10 @@ class UsersModule extends Module {
               post:    i.get<UserPost>(),
               put:     i.get<UserPut>(),
             )),
-        // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
+        // Pesquisa avançada (D-BA2) — a lista é da auth-api (AUTH.E3.P1)
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>
-            SearchCriteriaDatasourceImpl(
-                client: i.get<ApiClient>(), basePath: '/api/users')),
+            AuthSearchCriteriaDatasourceImpl(
+                client: i.get<AuthApiClient>(), basePath: '/v1/users')),
       ];
 
   @override

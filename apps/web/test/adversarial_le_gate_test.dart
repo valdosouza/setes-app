@@ -74,6 +74,7 @@ import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 import 'support/service_order_bloc_factory.dart';
+import 'support/auth_repo_over.dart';
 
 const _blocSrc = 'lib/app/modules/service_orders/presentation/bloc/service_order_bloc.dart';
 const _pageSrc = 'lib/app/modules/service_orders/presentation/page/service_order_page.dart';
@@ -166,7 +167,7 @@ class _AuthRig {
       baseUrl: _base,
       session: session,
     );
-    final repo = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api));
+    final repo = authRepoOver(api);
     bloc = AuthBloc(
       loginUsecase: LoginUsecase(repository: repo),
       selectUsecase: SelectInstitutionUsecase(repository: repo),
@@ -489,26 +490,26 @@ void main() {
     final jwt = _jwt(exp: _epoch(const Duration(hours: 12)));
     final jwt2 = _jwt(exp: _epoch(const Duration(hours: 20)));
 
-    test('[RESISTIU] a matriz do LOGIN (21 formas de resposta do POST /auth/login): só o contrato da rota (`{ok, token, context}` / '
+    test('[RESISTIU] a matriz do LOGIN (21 formas de resposta do POST /v1/login): só o contrato da rota (`{ok, token, context}` / '
         '`{ok, select, selectionToken, institutions}`) entra; tudo o mais é falha com o diálogo certo — e NUNCA o spinner preso nem '
         'erro não tratado; o 401 de negócio não expira a sessão que já estava no ProductToken', () async {
       final cases = <String, (_Route, String)>{
         'token válido (a forma REAL)': (_ok('{"ok":true,"token":"$jwt","context":{"isSalesman":false}}'), 'autenticado'),
         'seleção (a forma REAL)': (_ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'), 'seleção(2)'),
-        'sem `ok`': (_ok('{"token":"$jwt"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        '`ok: false` com 200': (_ok('{"ok":false,"token":"$jwt"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        '`ok: "true"` (texto)': (_ok('{"ok":"true","token":"$jwt"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        'HTML do proxy': (_ok('<html><body>Plesk</body></html>'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        'corpo vazio': (_ok(''), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        'array': (_ok('[1,2]'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        '`{ok:true}` sem token nem seleção': (_ok('{"ok":true}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+        'sem `ok`': (_ok('{"token":"$jwt"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        '`ok: false` com 200': (_ok('{"ok":false,"token":"$jwt"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        '`ok: "true"` (texto)': (_ok('{"ok":"true","token":"$jwt"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        'HTML do proxy': (_ok('<html><body>Plesk</body></html>'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        'corpo vazio': (_ok(''), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        'array': (_ok('[1,2]'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        '`{ok:true}` sem token nem seleção': (_ok('{"ok":true}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         'seleção sem selectionToken': (_ok('{"ok":true,"select":true,"institutions":$_institutions}'),
-            'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        'token número': (_ok('{"ok":true,"token":5}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+            'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        'token número': (_ok('{"ok":true,"token":5}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         'institutions texto': (_ok('{"ok":true,"select":true,"selectionToken":"s","institutions":"x"}'),
-            'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+            'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         'institution com id texto': (_ok('{"ok":true,"select":true,"selectionToken":"s","institutions":[{"institutionId":"1"}]}'),
-            'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+            'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         '401 senha errada (a forma REAL)': (_ok('{"error":"Email ou senha inválidos"}', 401), 'erro validação UnauthorizedFailure/null/null'),
         '401 usuário inativo': (_ok('{"error":"Usuário inativo"}', 401), 'erro validação UnauthorizedFailure/null/null'),
         '403 sem institution ativa': (_ok('{"error":"Usuário sem institution ativa"}', 403), 'erro validação Failure/null/null'),
@@ -519,13 +520,13 @@ void main() {
         '500 (a forma REAL)': (_ok('{"error":"Erro interno"}', 500), 'erro técnico Failure/null/null'),
         '502 HTML do proxy': (_ok('<html>Bad Gateway</html>', 502), 'erro técnico Failure/null/null'),
         'rede caída': ((_) async => throw http.ClientException('Failed to fetch', Uri.parse('$_base/auth/login')),
-            'erro técnico NetworkFailure/null/NETWORK · setes-api'),
+            'erro técnico NetworkFailure/null/NETWORK · auth-api'),
       };
       final got = <String, String>{};
       for (final MapEntry(key: name, value: (route, _)) in cases.entries) {
         late _AuthRig rig;
         final errors = await _guarded(() async {
-          rig = _AuthRig({'/auth/login': route}, sessionBefore: 'sessao-velha');
+          rig = _AuthRig({'/v1/login': route}, sessionBefore: 'sessao-velha');
           await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
           await rig.close();
         });
@@ -543,9 +544,9 @@ void main() {
         'sem token, HTML, `ok:false` e o 401 do token de seleção vencido são falhas com o diálogo certo — sem spinner preso', () async {
       final cases = <String, (_Route, String)>{
         'a forma REAL': (_ok('{"ok":true,"token":"$jwt2","context":{}}'), 'autenticado'),
-        '`{ok:true}` sem token': (_ok('{"ok":true}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        'HTML': (_ok('<html>x</html>'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        '`ok:false`': (_ok('{"ok":false,"token":"$jwt2"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+        '`{ok:true}` sem token': (_ok('{"ok":true}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        'HTML': (_ok('<html>x</html>'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        '`ok:false`': (_ok('{"ok":false,"token":"$jwt2"}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         '401 seleção vencida (a forma REAL)': (_ok('{"error":"Token de seleção inválido ou expirado"}', 401),
             'erro validação UnauthorizedFailure/null/null'),
         '403 sem vínculo': (_ok('{"error":"Usuário sem vínculo ativo com esta institution"}', 403), 'erro validação Failure/null/null'),
@@ -554,8 +555,8 @@ void main() {
         late _AuthRig rig;
         final errors = await _guarded(() async {
           rig = _AuthRig({
-            '/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'),
-            '/auth/select-institution': route,
+            '/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":$_institutions}'),
+            '/v1/select-institution': route,
           });
           await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
           await rig.add(const AuthInstitutionSelected(institutionId: 2, setAsDefault: false));
@@ -574,21 +575,21 @@ void main() {
       final recovery = <String, (_Route, String)>{
         'a forma REAL': (_ok('{"ok":true,"message":"Se o email existir, um código de recuperação foi enviado"}'), 'código enviado'),
         '`{ok:true}`': (_ok('{"ok":true}'), 'código enviado'),
-        'corpo vazio': (_ok(''), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        'HTML': (_ok('<html>x</html>'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+        'corpo vazio': (_ok(''), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        'HTML': (_ok('<html>x</html>'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         '400': (_ok('{"error":"O campo \\"email\\" é obrigatório"}', 400), 'erro validação Failure/null/null'),
       };
       final change = <String, (_Route, String)>{
         'a forma REAL': (_ok('{"ok":true}'), 'senha alterada'),
-        'corpo vazio': (_ok(''), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
-        '`ok:false`': (_ok('{"ok":false}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api'),
+        'corpo vazio': (_ok(''), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
+        '`ok:false`': (_ok('{"ok":false}'), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api'),
         '401 código vencido (a forma REAL)': (_ok('{"error":"Código inválido ou expirado"}', 401), 'erro validação UnauthorizedFailure/null/null'),
         '400 senha curta (a forma REAL)': (_ok('{"error":"A nova senha deve ter pelo menos 5 caracteres"}', 400), 'erro validação Failure/null/null'),
       };
       for (final MapEntry(key: name, value: (route, want)) in recovery.entries) {
         late _AuthRig rig;
         final errors = await _guarded(() async {
-          rig = _AuthRig({'/auth/recovery-password': route}, sessionBefore: 'viva');
+          rig = _AuthRig({'/v1/recovery-password': route}, sessionBefore: 'viva');
           await rig.add(const AuthRecoveryRequested(email: 'a@b.c'));
           await rig.close();
         });
@@ -597,7 +598,7 @@ void main() {
       for (final MapEntry(key: name, value: (route, want)) in change.entries) {
         late _AuthRig rig;
         final errors = await _guarded(() async {
-          rig = _AuthRig({'/auth/change-password': route}, sessionBefore: 'viva');
+          rig = _AuthRig({'/v1/change-password': route}, sessionBefore: 'viva');
           await rig.add(const AuthChangePasswordRequested(code: '123456', newPassword: 'nova123', email: 'a@b.c'));
           await rig.close();
         });
@@ -606,10 +607,10 @@ void main() {
     });
 
     testWidgets('[RESISTIU] a TELA de login (LoginForm real): 200 ilegível → diálogo "Erro" com a frase do catálogo e "Informe o código '
-        'INVALID_RESPONSE · setes-api ao suporte" (nada do Dart, nada do HTML); 401 de negócio → texto inline, sem diálogo; rede → "Erro" '
-        'com NETWORK · setes-api; e o botão nunca fica girando', (tester) async {
+        'INVALID_RESPONSE · auth-api ao suporte" (nada do Dart, nada do HTML); 401 de negócio → texto inline, sem diálogo; rede → "Erro" '
+        'com NETWORK · auth-api; e o botão nunca fica girando', (tester) async {
       Future<(List<String>, bool, bool)> submit(_Route route, String inline) async {
-        final rig = _AuthRig({'/auth/login': route});
+        final rig = _AuthRig({'/v1/login': route});
         await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: LoginForm(bloc: rig.bloc)))));
         await _settle(tester);
         await tester.enterText(find.byType(TextField).at(0), 'a@b.c');
@@ -630,13 +631,13 @@ void main() {
 
       final (html, htmlSpin, _) = await submit(_ok('<html><body>Plesk</body></html>'), '-');
       expect(html, containsAll(['Erro', 'O servidor respondeu num formato inesperado (acione o suporte)',
-        'Informe o código INVALID_RESPONSE · setes-api ao suporte']));
+        'Informe o código INVALID_RESPONSE · auth-api ao suporte']));
       expect(html.where((t) => t.contains('<html') || t.contains('subtype') || t.contains('Null') || t.contains('envelope')), isEmpty);
       expect(htmlSpin, isFalse);
       final (wrong, wrongSpin, wrongInline) = await submit(_ok('{"error":"Email ou senha inválidos"}', 401), 'Email ou senha inválidos');
       expect([wrong, wrongSpin, wrongInline], [isEmpty, false, true]);
       final (down, downSpin, _) = await submit((_) async => throw http.ClientException('Failed to fetch', Uri.parse('$_base/auth/login')), '-');
-      expect(down, containsAll(['Erro', 'Sem resposta do serviço — rede, proxy ou tempo.', 'Informe o código NETWORK · setes-api ao suporte']));
+      expect(down, containsAll(['Erro', 'Sem resposta do serviço — rede, proxy ou tempo.', 'Informe o código NETWORK · auth-api ao suporte']));
       expect(downSpin, isFalse);
     });
 
@@ -645,14 +646,14 @@ void main() {
         '`AuthAuthenticated(token: "")`, mas o `ProductToken` grava vazio como NULO (sem sessão): a tela vai para /home/ e a guarda '
         'devolve ao login sem nenhuma palavra. Idem `selectionToken: ""`: a seleção abre e o select-institution sai com `Bearer ` vazio',
         () async {
-      final rig = _AuthRig({'/auth/login': _ok('{"ok":true,"token":"","context":{}}')});
+      final rig = _AuthRig({'/v1/login': _ok('{"ok":true,"token":"","context":{}}')});
       await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       await rig.close();
       expect([rig.states.last is AuthAuthenticated, (rig.states.last as AuthAuthenticated).token, rig.api.token, isJwtExpired('')],
           [true, '', null, true]);
       final sel = _AuthRig({
-        '/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"","institutions":$_institutions}'),
-        '/auth/select-institution': _ok('{"error":"Token de seleção inválido ou expirado"}', 401),
+        '/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"","institutions":$_institutions}'),
+        '/v1/select-institution': _ok('{"error":"Token de seleção inválido ou expirado"}', 401),
       });
       await sel.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       final needs = _describe(sel.states.last);
@@ -665,10 +666,10 @@ void main() {
     test('[CORRIGIDO — token vazio = ausente; era o ACHADO LE-ADV-01 LOW] token (ou token de seleção) VAZIO é a mesma "resposta sem token" do LD-ADV-01: falha técnica '
         '`CLIENT_INVALID_RESPONSE` com o código curto, nunca "autenticado" sem sessão', () async {
       for (final body in ['{"ok":true,"token":"","context":{}}', '{"ok":true,"select":true,"selectionToken":"","institutions":$_institutions}']) {
-        final rig = _AuthRig({'/auth/login': _ok(body)});
+        final rig = _AuthRig({'/v1/login': _ok(body)});
         await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
         await rig.close();
-        expect(_describe(rig.states.last), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api', reason: body);
+        expect(_describe(rig.states.last), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api', reason: body);
       }
     });
 
@@ -678,7 +679,7 @@ void main() {
         'tela de login fica MUDA (sem diálogo, sem texto, botão livre): o operador clica de novo e o ciclo se repete sem pista',
         (tester) async {
       for (final token in [_jwt(exp: _epoch(const Duration(hours: -1))), 'nao-e-um-jwt']) {
-        final rig = _AuthRig({'/auth/login': _ok('{"ok":true,"token":"$token","context":{}}')});
+        final rig = _AuthRig({'/v1/login': _ok('{"ok":true,"token":"$token","context":{}}')});
         await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: LoginForm(bloc: rig.bloc)))));
         await _settle(tester);
         await tester.enterText(find.byType(TextField).at(0), 'a@b.c');
@@ -702,7 +703,7 @@ void main() {
     _supersededWidgets('[FATO LE-ADV-03] seleção com `institutions: []` (o `selectionToken` veio, a lista não): o login vai para a tela "Escolha '
         'o estabelecimento" VAZIA com "Avançar" desabilitado e nenhuma saída na tela (a navegação foi `navigate` — sem voltar); a guarda do '
         'LD-ADV-01 só recusa quando faltam os DOIS tokens', (tester) async {
-      final rig = _AuthRig({'/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":[]}')});
+      final rig = _AuthRig({'/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":[]}')});
       rig.bloc.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       await _settle(tester);
       expect(_describe(rig.states.last), 'seleção(0)');
@@ -719,10 +720,10 @@ void main() {
 
     test('[CORRIGIDO — seleção sem estabelecimentos = ilegível; era o ACHADO LE-ADV-03 LOW] seleção sem estabelecimento para escolher = resposta ilegível (o setes-api nunca manda: 0 vínculos é 403 '
         'e 1 vínculo é token direto — auth.service.ts:69/74)', () async {
-      final rig = _AuthRig({'/auth/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":[]}')});
+      final rig = _AuthRig({'/v1/login': _ok('{"ok":true,"select":true,"selectionToken":"sel","institutions":[]}')});
       await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
       await rig.close();
-      expect(_describe(rig.states.last), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · setes-api');
+      expect(_describe(rig.states.last), 'erro técnico Failure/$_invalid/INVALID_RESPONSE · auth-api');
     });
   });
 
@@ -734,10 +735,10 @@ void main() {
         '(nenhuma rota real é recusada pelo `envelopeOk`)', () async {
       final jwt = _jwt(exp: _epoch(const Duration(hours: 12)));
       final real = <String, String>{
-        'POST /auth/login': '{"ok":true,"token":"$jwt","context":{"isSalesman":true}}',
-        'POST /auth/select-institution': '{"ok":true,"token":"$jwt","context":{}}',
-        'POST /auth/recovery-password': '{"ok":true,"message":"Se o email existir, um código de recuperação foi enviado"}',
-        'POST /auth/change-password': '{"ok":true}',
+        'POST /v1/login': '{"ok":true,"token":"$jwt","context":{"isSalesman":true}}',
+        'POST /v1/select-institution': '{"ok":true,"token":"$jwt","context":{}}',
+        'POST /v1/recovery-password': '{"ok":true,"message":"Se o email existir, um código de recuperação foi enviado"}',
+        'POST /v1/change-password': '{"ok":true}',
         'GET /api/core/me': '{"ok":true,"data":{"userId":7,"name":"Valdo","email":"v@setes.example","institutionId":1,'
             '"institutionName":"Setes","profile":"admin","context":{}}}',
         'GET /api/core/menus': '{"ok":true,"data":[]}',
@@ -751,7 +752,7 @@ void main() {
         baseUrl: _base,
         session: ProductToken()..value = jwt,
       );
-      final auth = AuthRepositoryImpl(datasource: AuthRemoteDatasource(client: api));
+      final auth = authRepoOver(api);
       final results = <String, Either<Failure, Object?>>{
         'login': await auth.login('a@b.c', 'x'),
         'seleção': await auth.selectInstitution('sel', 1),
@@ -799,7 +800,7 @@ void main() {
 
     // --- LE-ADV-04 — o código curto só numa das portas ----------------------------------------------------------------------------
     _supersededWidgets('[FATO LE-ADV-04] a MESMA resposta ilegível (o Plesk devolvendo HTML 200) tem o código curto da D-F216 SÓ quando passa '
-        'pelo `invalidResponseFailure`: no leitor do core sai "Informe o código INVALID_RESPONSE · setes-api"; no envelope ESTRITO do '
+        'pelo `invalidResponseFailure`: no leitor do core sai "Informe o código INVALID_RESPONSE · auth-api"; no envelope ESTRITO do '
         '`_send` (TODA leitura/ato da nfse-api — o caso típico da NFSE_API_URL torta), no `envelopeData` e no `envelopePage` (a lista de '
         'OS, a fotografia, a aba Emissor fiscal) sai `supportRef: null` — o diálogo diz "acione o suporte" sem código e o suporte não '
         'sabe QUAL serviço respondeu torto; nada vai ao console', (tester) async {
@@ -834,7 +835,7 @@ void main() {
       } finally {
         debugPrint = saved;
       }
-      expect([core.code, core.supportRef], [_invalid, 'INVALID_RESPONSE · setes-api']);
+      expect([core.code, core.supportRef], [_invalid, 'INVALID_RESPONSE · auth-api']);
       expect([strict!.code, strict!.supportRef, strict!.statusCode], [_invalid, null, 200]);
       expect([data!.code, data!.supportRef, page!.code, page!.supportRef], [_invalid, null, _invalid, null]);
       expect(logs.where((l) => l!.contains('resposta ilegível')).length, 1);   // só a do core
@@ -951,7 +952,8 @@ void main() {
         final t = ProductToken()..value = 'jwt-c';
         var died = 0;
         t.addExpiredListener(() => died++);
-        final erp = ApiClient(client: MockClient((_) async => _r(body, status)), baseUrl: _base, session: t);
+        // o EMISSOR desde a A2 é a auth-api (AUTH.E3.P1): a confirmação vai a ela (`GET /v1/access`)
+        final erp = AuthApiClient(client: MockClient((_) async => _r(body, status)), baseUrl: _base, session: t);
         t.confirmer = erp.sessionAlive;
         final nfse = NfseApiClient(
             client: MockClient((_) async => _r('{"error":"kid desconhecido","code":"AUTH_KID_UNKNOWN"}', 401)), baseUrl: _nfseBase, session: t);
@@ -1356,9 +1358,9 @@ void main() {
   group('D-F219/D-F220 (decididos)', () {
     test('[DECIDIDO D-F219 (= LE-ADV-02 (a)) — era o FATO LE-ADV-02] o token que ESTE aparelho já dá por vencido (relógio adiantado além '
         'do `exp`) não entra: erro TÉCNICO `CLIENT_CLOCK` com a hora do aparelho no código (o login não volta mudo) e nada gravado como '
-        'sessão; token sem `exp` legível = resposta ilegível (`INVALID_RESPONSE · setes-api`); o token bom entra', () async {
+        'sessão; token sem `exp` legível = resposta ilegível (`INVALID_RESPONSE · auth-api`); o token bom entra', () async {
       Future<_AuthRig> loginWith(String token) async {
-        final rig = _AuthRig({'/auth/login': (_) async => _r(jsonEncode({'ok': true, 'token': token}))});
+        final rig = _AuthRig({'/v1/login': (_) async => _r(jsonEncode({'ok': true, 'token': token}))});
         await rig.add(const AuthLoginRequested(email: 'a@b.c', password: 'x'));
         return rig;
       }
@@ -1371,7 +1373,7 @@ void main() {
 
       final noExp = await loginWith(_jwt());
       final bad = noExp.states.whereType<AuthError>().single.failure;
-      expect([bad.code, bad.supportRef], [ClientFailureCodes.invalidResponse, 'INVALID_RESPONSE · setes-api']);
+      expect([bad.code, bad.supportRef], [ClientFailureCodes.invalidResponse, 'INVALID_RESPONSE · auth-api']);
       await noExp.close();
 
       final good = await loginWith(_jwt(exp: _epoch(const Duration(hours: 1))));

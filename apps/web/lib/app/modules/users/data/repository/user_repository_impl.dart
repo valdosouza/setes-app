@@ -5,11 +5,16 @@ import '../../../../shared/search/search_criterion.dart';
 import '../../../../shared/users/entity/user_entity.dart';
 import '../../domain/repository/user_repository.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
+import '../../../../shared/users/datasource/user_person_datasource.dart';
 
 class UserRepositoryImpl implements UserRepository {
-  const UserRepositoryImpl({required this.datasource});
+  const UserRepositoryImpl({required this.datasource, required this.personDatasource});
 
+  /// auth-api: lista e ficha (AUTH.E3.P1).
   final UserDatasource datasource;
+
+  /// setes-api: criar e editar (AUTH.E3.P3 leva as duas APIs).
+  final UserPersonDatasource personDatasource;
 
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() run) async {
     try {
@@ -35,11 +40,11 @@ class UserRepositoryImpl implements UserRepository {
 
   @override
   Future<Either<Failure, int>> post(UserEntity user) =>
-      _guard(() => datasource.post(user));
+      _guard(() => personDatasource.post(user));
 
   @override
   Future<Either<Failure, Unit>> put(UserEntity user) => _guard(() async {
-        await datasource.put(user);
+        await personDatasource.put(user);
         return unit;
       });
 

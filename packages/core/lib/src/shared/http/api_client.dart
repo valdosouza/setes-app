@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../../core/config/app_config.dart';
@@ -36,10 +36,11 @@ abstract final class ClientFailureCodes {
   static const all = {invalidResponse, configuration, sessionNotAccepted, clock};
 }
 
-/// As rotas de `/auth` que NÃO levam a sessão (o setes-api as serve sem o
-/// `authMiddleware`): o 401 delas é de negócio. Qualquer outra `/auth/…` (a
-/// `switch-institution`) leva o Bearer da sessão.
-const _publicAuthPaths = {'/auth/login', '/auth/select-institution', '/auth/recovery-password', '/auth/change-password'};
+/// As rotas de acesso que NÃO levam a sessão (a auth-api as serve sem o
+/// `authMiddleware` — `auth-api src/login/auth.routes.ts`; AUTH.E3.P1): o 401
+/// delas é de negócio. Qualquer outra (a `switch-institution`, a
+/// `my-password`) leva o Bearer da sessão.
+const _publicAuthPaths = {'/v1/login', '/v1/select-institution', '/v1/recovery-password', '/v1/change-password'};
 
 /// O `data` OBJETO do envelope `{ ok: true, data: {…} }` — senão falha técnica
 /// [ClientFailureCodes.invalidResponse] (F2B-ADV-04: `{}` virava "não
@@ -114,6 +115,12 @@ abstract class ProductApiClient {
 
   final http.Client _client;
 
+  /// O transporte HTTP deste cliente — só para os testes montarem o cliente
+  /// IRMÃO de outra API sobre o MESMO `MockClient` (AUTH.E3.P1: o login na
+  /// auth-api e o `/api/core/me` no setes-api, nos gates do login).
+  @visibleForTesting
+  http.Client get httpClient => _client;
+
   /// A base, sem barra final (F2B-ADV-10: `…/nfse/` + `/v1` virava `//v1`).
   final String baseUrl;
 
@@ -185,7 +192,7 @@ abstract class ProductApiClient {
     // o token da SESSÃO que esta requisição leva. O de seleção do login
     // (overrideToken) não é sessão, e as rotas PÚBLICAS de `/auth` (login,
     // seleção, recuperação e troca de senha — LISTA, nunca o prefixo: a
-    // `/auth/switch-institution` exige a sessão — F2B-RG-04/SOCD-02) não a
+    // `/v1/switch-institution` exige a sessão — F2B-RG-04/SOCD-02) não a
     // levam: o 401 delas é de NEGÓCIO (senha errada), nunca expiração (F2B-ADV-16).
     final sessionToken = overrideToken == null && !_publicAuthPaths.contains(path) ? session.value : null;
     final bearer = overrideToken ?? sessionToken;
@@ -277,22 +284,40 @@ abstract class ProductApiClient {
   }
 }
 
-/// Cliente do setes-api — o EMISSOR do token do produto (D-F13): o 401 dele com
-/// o token da sessão = a sessão morreu. Rotas antigas fora do envelope seguem
-/// toleradas.
+/// Cliente do setes-api. Desde a A2 (AUTH.E3.P1, D-AU7) ele NÃO emite o token
+/// — quem emite é a auth-api ([AuthApiClient]) —, então o 401 dele só expira a
+/// sessão depois de o emissor confirmar (D-F148). Rotas antigas fora do
+/// envelope seguem toleradas.
 class ApiClient extends ProductApiClient {
   ApiClient({
     super.client,
     super.baseUrl = AppConfig.baseApiUrl,
     super.session,
-  }) : super(issuesSession: true, strictEnvelope: false, serviceLabel: 'setes-api');
+  }) : super(issuesSession: false, strictEnvelope: false, serviceLabel: 'setes-api');
+}
 
-  /// D-F148: o EMISSOR confirma a sessão (`GET /api/core/me`). 401 = morreu (a
-  /// própria requisição já expira a sessão); qualquer outro erro não prova a
-  /// morte (a sessão fica).
+/// Cliente da auth-api (AUTH.E3.P1, D-AU1/D-AU7): login, seleção, senha e
+/// administração de acesso, e a EMISSORA do token do produto — o 401 dela com
+/// o token da sessão = a sessão morreu. Mesmo [ProductToken] das outras APIs;
+/// base `AUTH_API_URL` (`--dart-define`; vazia/torta = configuração faltando,
+/// ver [AppConfig.missingConfiguration]). Irmão dos outros clientes (nunca
+/// subtipo, D-F4): datasource da auth-api pede [AuthApiClient].
+/// Envelope TOLERANTE (escolha da ficha do AUTH.E3.P1): `GET /v1/access`
+/// responde `{ profile, vendor, isSuper, isAdmin, interfaces }`, sem `ok`.
+class AuthApiClient extends ProductApiClient {
+  AuthApiClient({
+    super.client,
+    super.baseUrl = AppConfig.authApiUrl,
+    super.session,
+  }) : super(issuesSession: true, strictEnvelope: false, serviceLabel: 'auth-api');
+
+  /// D-F148: o EMISSOR confirma a sessão. Na auth-api, por `GET /v1/access` —
+  /// a leitura autenticada dela que já confere a revogação (D-AU3 (4)). 401 =
+  /// morreu (a própria requisição já expira a sessão); qualquer outro erro não
+  /// prova a morte (a sessão fica).
   Future<bool> sessionAlive() async {
     try {
-      await get('/api/core/me');
+      await get('/v1/access');
       return true;
     } on UnauthorizedFailure {
       return false;

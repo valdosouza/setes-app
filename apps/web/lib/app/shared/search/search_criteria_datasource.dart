@@ -26,16 +26,15 @@ abstract class SearchCriteriaDatasource {
   Future<List<SearchLookupItem>> lookup(String path, String filter);
 }
 
-class SearchCriteriaDatasourceImpl implements SearchCriteriaDatasource {
-  const SearchCriteriaDatasourceImpl({
-    required this.client,
-    required this.basePath,
-  });
+abstract class _SearchCriteriaOverHttp implements SearchCriteriaDatasource {
+  const _SearchCriteriaOverHttp();
 
-  final ApiClient client;
+  /// O cliente da API do módulo — cada subclasse pública o TIPA (o setes-api
+  /// ou a auth-api; F2B-SOC-08: o compilador nunca entrega o cliente de outra).
+  ProductApiClient get client;
 
   /// Ex.: '/api/customers'.
-  final String basePath;
+  String get basePath;
 
   @override
   Future<List<SearchCriterion>> criteria() async {
@@ -60,4 +59,34 @@ class SearchCriteriaDatasourceImpl implements SearchCriteriaDatasource {
         .map((e) => SearchLookupItem.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+}
+
+/// A pesquisa avançada de um módulo do setes-api (`/api/<modulo>`).
+class SearchCriteriaDatasourceImpl extends _SearchCriteriaOverHttp {
+  const SearchCriteriaDatasourceImpl({
+    required this.client,
+    required this.basePath,
+  });
+
+  @override
+  final ApiClient client;
+
+  @override
+  final String basePath;
+}
+
+/// A pesquisa avançada de um módulo da auth-api (`/v1/<modulo>` — usuários,
+/// privilégios e interfaces; AUTH.E3.P1). Irmã da [SearchCriteriaDatasourceImpl],
+/// com o tipo do cliente da auth-api.
+class AuthSearchCriteriaDatasourceImpl extends _SearchCriteriaOverHttp {
+  const AuthSearchCriteriaDatasourceImpl({
+    required this.client,
+    required this.basePath,
+  });
+
+  @override
+  final AuthApiClient client;
+
+  @override
+  final String basePath;
 }

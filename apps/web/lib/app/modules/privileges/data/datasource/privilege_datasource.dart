@@ -3,8 +3,8 @@ import 'package:core/core.dart';
 import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/privilege_entity.dart';
 
-/// Datasource remoto de Privilégio: /api/privileges na setes-api.
-/// Acesso exclusivo para role='super' (guard isSuper() no backend).
+/// Datasource remoto de Privilégio: `/v1/privileges` na auth-api, dona do
+/// catálogo (AUTH.E3.P1, D-AU1). Acesso exclusivo do Super (`superGuard`).
 abstract class PrivilegeDatasource {
   /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
   /// config page_size do usuário (D4).
@@ -21,7 +21,7 @@ abstract class PrivilegeDatasource {
 class PrivilegeDatasourceImpl implements PrivilegeDatasource {
   const PrivilegeDatasourceImpl({required this.client});
 
-  final ApiClient client;
+  final AuthApiClient client;
 
   @override
   Future<PagedResult<PrivilegeEntity>> getList(String filter,
@@ -34,14 +34,14 @@ class PrivilegeDatasourceImpl implements PrivilegeDatasource {
       if (pageSize != null) 'pageSize=$pageSize',
       if (!criteria.isEmpty) criteria.toQueryParam(),
     ];
-    final json = await client.get('/api/privileges?${params.join('&')}');
+    final json = await client.get('/v1/privileges?${params.join('&')}');
     return PagedResult.fromJson(json, PrivilegeEntity.fromJson);
   }
 
   /// O id é gerado pelo backend (MAX+1) — o body não envia id.
   @override
   Future<int> post(PrivilegeEntity privilege) async {
-    final json = await client.post('/api/privileges', {
+    final json = await client.post('/v1/privileges', {
       'description': privilege.description,
     });
     return (json['data']['id'] as num).toInt();
@@ -49,13 +49,13 @@ class PrivilegeDatasourceImpl implements PrivilegeDatasource {
 
   @override
   Future<void> put(PrivilegeEntity privilege) async {
-    await client.put('/api/privileges/${privilege.id}', {
+    await client.put('/v1/privileges/${privilege.id}', {
       'description': privilege.description,
     });
   }
 
   @override
   Future<void> delete(int id) async {
-    await client.delete('/api/privileges/$id');
+    await client.delete('/v1/privileges/$id');
   }
 }

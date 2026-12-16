@@ -12,6 +12,7 @@ import '../../../../shared/register/register_form_page.dart';
 import '../../../../shared/register/register_search_page.dart';
 import '../../../../shared/search/search_criteria_datasource.dart';
 import '../../../../shared/search/search_criterion.dart';
+import '../../data/datasource/interface_config_catalog_datasource.dart';
 import '../../data/datasource/interface_datasource.dart';
 import '../../domain/entity/interface_entity.dart';
 import '../../domain/entity/privilege_entity.dart';
@@ -43,6 +44,7 @@ class InterfacePage extends StatefulWidget {
 class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
   late final InterfaceBloc _bloc;
   late final InterfaceDatasource _datasource;
+  late final InterfaceConfigCatalogDatasource _configsDatasource;
   late final SearchCriteriaDatasource _searchDatasource;
 
   /// Critérios da pesquisa avançada servidos pela API (D-BA2). Falha ao
@@ -70,6 +72,7 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
     super.initState();
     _bloc = Modular.get<InterfaceBloc>()..add(const InterfaceListRequested(''));
     _datasource = Modular.get<InterfaceDatasource>();
+    _configsDatasource = Modular.get<InterfaceConfigCatalogDatasource>();
     _searchDatasource = Modular.get<SearchCriteriaDatasource>();
     _loadPrivileges();
     _loadSearchCriteria();
@@ -243,7 +246,7 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
         InterfaceConfigsSection(
           key: ValueKey('configs-${creating ? 'new' : editing.id}'),
           interfaceId: creating ? null : editing.id,
-          datasource: _datasource,
+          datasource: _configsDatasource,
           onConfigSaved: _markConfigurePair,
           onConfigureRetired: _unmarkConfigurePair,
         ),

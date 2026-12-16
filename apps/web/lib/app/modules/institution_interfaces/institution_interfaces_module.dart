@@ -11,12 +11,12 @@ import 'presentation/page/institution_interfaces_page.dart';
 /// Módulo da interface 'institution-interfaces' — "Interfaces dos clientes"
 /// (D-PV11, 2026-10-18): o vínculo estabelecimento × interfaces de cada
 /// cliente, tela do grupo Super delegável pelo Super a usuário da Setes.
-/// Gêmeo do /api/institution-interfaces na setes-api.
+/// Fala com `/v1/institution-interfaces` na auth-api (AUTH.E3.P1).
 class InstitutionInterfacesModule extends Module {
   @override
   List<Bind> get binds => [
         Bind.lazySingleton<InstitutionInterfacesDatasource>(
-            (i) => InstitutionInterfacesDatasourceImpl(client: i.get<ApiClient>())),
+            (i) => InstitutionInterfacesDatasourceImpl(client: i.get<AuthApiClient>())),  // AUTH.E3.P1
         Bind.lazySingleton<InstitutionInterfacesRepository>((i) =>
             InstitutionInterfacesRepositoryImpl(datasource: i.get<InstitutionInterfacesDatasource>())),
         Bind.factory<InstitutionInterfacesGetlist>(

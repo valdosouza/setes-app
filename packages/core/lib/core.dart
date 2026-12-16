@@ -25,6 +25,7 @@ export 'src/auth/domain/usecase/recovery_password_usecase.dart';
 export 'src/auth/domain/usecase/select_institution_usecase.dart';
 export 'src/auth/data/model/login_result_model.dart';
 export 'src/auth/data/datasource/auth_remote_datasource.dart';
+export 'src/auth/data/datasource/session_me_datasource.dart';
 export 'src/auth/data/repository/auth_repository_impl.dart';
 export 'src/auth/presentation/bloc/auth_bloc.dart';
 export 'src/auth/presentation/guard/setes_auth_guard.dart';
