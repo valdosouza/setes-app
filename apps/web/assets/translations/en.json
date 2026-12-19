@@ -338,6 +338,8 @@
       "tabUsers": "Users",
       "usersSaveFirst": "Save the institution first — users are linked to it.",
       "userDialogTitle": "User Registration",
+      "onboardingIncomplete": "Institution {} was created and is inactive: finish it in edit mode and check Active. ",
+      "onboardingActorPending": "The administrator's person was created (code {}) without access: the Super sets the first password and the administrator link on the Users screen. ",
       "syncApiKeySection": "Synchronization Key (Sincronizador)",
       "syncApiKey": "Key (X-Api-Key)",
       "syncApiKeyEmpty": "No key generated for this institution — the Sincronizador needs it to authenticate.",

@@ -24,6 +24,7 @@ import '../../../../shared/users/user_admission.dart';
 import '../../data/datasource/institution_datasource.dart';
 import '../../data/datasource/institution_license_datasource.dart';
 import '../../domain/entity/object_institution.dart';
+import '../../domain/entity/onboarding_failure.dart';
 import '../bloc/institution_bloc.dart';
 import '../../../../shared/institution_interfaces/institution_interfaces_tab.dart';
 import '../widget/institution_tab.dart';
@@ -175,8 +176,13 @@ class _InstitutionPageState extends State<InstitutionPage> {
             return;
           }
           final failure = (state as InstitutionActionFailure).failure;
+          // AUTH.E3.P3: o onboarding parou depois de criado o estabelecimento — os códigos vão à frente da mensagem (antes do
+          // ramo do fields, que não leva prefixo)
+          final notice = onboardingNotice(failure);
           final form = _formViewKey.currentState;
-          if (failure.fields.isNotEmpty && form != null) {
+          if (notice != null) {
+            showFailureFeedback(context, failure, about: notice);
+          } else if (failure.fields.isNotEmpty && form != null) {
             form.showServerFieldError(failure);
           } else {
             showFailureFeedback(context, failure);

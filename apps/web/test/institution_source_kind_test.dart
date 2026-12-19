@@ -3,7 +3,9 @@
 //
 // A cerca da API (setes-api src/__tests__/institutions-contract-fence.test.ts)
 // usa um payload FIXO e não lê o Dart: quem prova o payload do app é este
-// teste — as chaves do POST são as do `appPayload` da cerca + `sourceKind`.
+// teste. Desde o AUTH.E3.P3 o POST não leva o `admin` (o app o cria depois,
+// nas duas APIs — D-AU25); o `appPayload` da cerca ainda o tem, e o setes-api
+// o descarta (achado registrado na árvore do setes-app, 2026-12-18).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:setes_web/app/modules/institutions/domain/entity/object_institution.dart';
@@ -38,10 +40,10 @@ const _apiJson = <String, dynamic>{
 
 void main() {
   group('POST (inclusão)', () {
-    test('as chaves são as do appPayload da cerca da API + sourceKind', () {
+    test('as chaves do POST: o cadastro, o schema e a origem — sem o admin (AUTH.E3.P3)', () {
       final json = _new(sourceKind: 'D').toJson(creating: true);
       expect(json.keys.toSet(), {
-        'entity', 'personType', 'company', 'addresses', 'phones', 'socialMedia', 'schemaName', 'admin', 'sourceKind',
+        'entity', 'personType', 'company', 'addresses', 'phones', 'socialMedia', 'schemaName', 'sourceKind',
       });
       expect(json['sourceKind'], 'D');
     });
@@ -78,6 +80,17 @@ void main() {
       expect(institution.transitionEndedAt, '2026-11-22T18:30:00.000Z');
       expect(institution.transitionEndedByName, 'Valdo');
       expect(institution.canSwitchToWeb, isFalse);
+    });
+
+    test('o "ativo" gravado (AUTH.E3.P3): só o fromJson preenche, a edição não o muda e ele nunca viaja', () {
+      final inactive = ObjectInstitution.fromJson({..._apiJson, 'active': 'N'});
+      expect([inactive.active, inactive.recordedActive], [false, false]);
+      final activated = inactive.copyWith(active: true);
+      expect([activated.active, activated.recordedActive], [true, false]);
+      expect(activated.mergeFiscal(activated).recordedActive, isFalse);
+      expect(ObjectInstitution.fromJson(_apiJson).recordedActive, isTrue);
+      expect(activated.toJson(creating: false).containsKey('recordedActive'), isFalse);
+      expect(activated.toJson(creating: false)['active'], 'S');
     });
 
     test('API sem o campo (antes da janela): tudo nulo e nada troca', () {

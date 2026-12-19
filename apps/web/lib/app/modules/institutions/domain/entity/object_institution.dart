@@ -33,9 +33,10 @@ class InstitutionListItem extends Equatable {
 }
 
 /// Primeiro administrador do cliente, informado na INCLUSÃO do
-/// estabelecimento e criado pelo próprio onboarding (A2, 2026-08-15 — o
-/// cliente nunca nasce sem dono). Não existe na edição: a manutenção dos
-/// usuários é da aba Usuários / do cadastro de Usuários.
+/// estabelecimento (A2, 2026-08-15 — o cliente nunca nasce sem dono). Desde
+/// o AUTH.E3.P3 o app o cria DEPOIS do POST, nas duas APIs (UserAdmission,
+/// D-AU25); não viaja no corpo do estabelecimento. Não existe na edição: a
+/// manutenção dos usuários é da aba Usuários / do cadastro de Usuários.
 class InstitutionAdmin extends Equatable {
   const InstitutionAdmin({
     this.nameCompany = '',
@@ -77,12 +78,14 @@ class InstitutionAdmin extends Equatable {
 /// ObjectEntity → ObjectEntityFiscal → ObjectInstitution (tb_institution).
 ///
 /// schema_name: padrão `setes_<nome>`, informado na inclusão e IMUTÁVEL na
-/// edição. [active]: quem ativa na inclusão é a migração do schema (backend).
+/// edição. [active]: na inclusão o estabelecimento nasce inativo e o app o
+/// ativa no fim do onboarding (D-AU25, AUTH.E3.P3).
 class ObjectInstitution extends ObjectEntityFiscal {
   const ObjectInstitution({
     this.id,
     this.schemaName = '',
     this.active = false,
+    this.recordedActive = false,
     this.admin = const InstitutionAdmin(),
     this.sourceKind,
     this.recordedSourceKind,
@@ -106,7 +109,14 @@ class ObjectInstitution extends ObjectEntityFiscal {
   final String schemaName;
   final bool   active;
 
-  /// Só viaja na INCLUSÃO (o GET nunca devolve credencial).
+  /// O "ativo" GRAVADO na API — só o [fromJson] preenche e nunca viaja (como o
+  /// [recordedSourceKind]). Gravado inativo e ativo no rascunho = a ativação
+  /// pela edição, que concede antes as interfaces estruturais (AUTH.E3.P3).
+  final bool   recordedActive;
+
+  /// Só do rascunho da INCLUSÃO: o app o admite nas duas APIs depois do POST
+  /// (AUTH.E3.P3) — nunca viaja no corpo do estabelecimento; o GET nunca
+  /// devolve credencial.
   final InstitutionAdmin admin;
 
   /// Letras da ORIGEM DOS CADASTROS (D-OI10) — o único lugar do app que as
@@ -136,6 +146,7 @@ class ObjectInstitution extends ObjectEntityFiscal {
       id:          (json['id'] as num?)?.toInt(),
       schemaName:  json['schemaName'] as String? ?? '',
       active:      (json['active'] as String?) == 'S',
+      recordedActive: (json['active'] as String?) == 'S',
       sourceKind:            json['sourceKind'] as String?,
       recordedSourceKind:    json['sourceKind'] as String?,
       transitionEndedAt:     json['transitionEndedAt'] as String?,
@@ -162,8 +173,8 @@ class ObjectInstitution extends ObjectEntityFiscal {
   }
 
   /// Body do POST/PUT (institutions.dto.ts). schemaName só vai na INCLUSÃO
-  /// (imutável na edição); active só vai na EDIÇÃO (na inclusão quem ativa
-  /// é a migração do schema).
+  /// (imutável na edição); active só vai na EDIÇÃO (na inclusão a ativação é
+  /// o último passo do onboarding, por PUT — D-AU25).
   Map<String, dynamic> toJson({required bool creating}) => {
         'entity': entityToJson(),
         ...fiscalToJson(),
@@ -171,8 +182,9 @@ class ObjectInstitution extends ObjectEntityFiscal {
         'phones':      phones.map((p) => p.toJson()).toList(),
         'socialMedia': socialMedia.map((s) => s.toJson()).toList(),
         if (creating) 'schemaName': schemaName.trim(),
-        // Admin inicial: obrigatório no POST, inexistente no PUT (A2).
-        if (creating) 'admin': admin.toJson(),
+        // O admin inicial NÃO viaja: desde o setes-api:AUTH.E7.P2 o POST não o
+        // tem (o DTO o descartaria) — o app o cria depois, nas duas APIs
+        // (UserAdmission, D-AU25, AUTH.E3.P3).
         if (!creating) 'active': active ? 'S' : 'N',
         // Origem dos cadastros: obrigatória no POST; no PUT, igual ao gravado
         // passa e D → W é a troca (D-PR76). Nula não viaja (o DTO recusa null).
@@ -200,6 +212,7 @@ class ObjectInstitution extends ObjectEntityFiscal {
         id:          id,
         schemaName:  schemaName ?? this.schemaName,
         active:      active ?? this.active,
+        recordedActive: recordedActive,
         admin:       admin ?? this.admin,
         sourceKind:            sourceKind ?? this.sourceKind,
         recordedSourceKind:    recordedSourceKind,
@@ -224,6 +237,7 @@ class ObjectInstitution extends ObjectEntityFiscal {
         id:          id,
         schemaName:  schemaName,
         active:      active,
+        recordedActive: recordedActive,
         admin:       admin,
         sourceKind:            sourceKind,
         recordedSourceKind:    recordedSourceKind,
@@ -247,6 +261,7 @@ class ObjectInstitution extends ObjectEntityFiscal {
         id,
         schemaName,
         active,
+        recordedActive,
         admin,
         sourceKind,
         recordedSourceKind,

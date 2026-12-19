@@ -7,9 +7,11 @@ import '../../domain/entity/sync_api_key.dart';
 /// Datasource remoto de Estabelecimento: /api/institutions na setes-api.
 /// Acesso exclusivo para role='super' (guard isSuper() no backend).
 ///
-/// O POST absorveu o onboarding (decisão do Valdo, 2026-07-11): a API cria
-/// a cadeia fiscal em transação única, provisiona o schema do cliente
-/// (migrações) e só então ativa a institution.
+/// O POST cria a cadeia fiscal em transação única e provisiona o schema do
+/// cliente (migrações); o estabelecimento nasce INATIVO. O resto do
+/// onboarding — o administrador, as interfaces estruturais e a ativação — o
+/// app compõe nas duas APIs, na ordem da D-AU25 (AUTH.E3.P3,
+/// InstitutionRepositoryImpl).
 abstract class InstitutionDatasource {
   /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
   /// config page_size do usuário (D4).

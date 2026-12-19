@@ -338,6 +338,8 @@
       "tabUsers": "Usuários",
       "usersSaveFirst": "Salve o estabelecimento primeiro — os usuários são vinculados a ele.",
       "userDialogTitle": "Cadastro de Usuário",
+      "onboardingIncomplete": "O estabelecimento {} foi criado e está inativo: conclua pela edição e marque Ativo. ",
+      "onboardingActorPending": "A pessoa do administrador foi criada (código {}) sem acesso: o Super dá a 1ª senha e o vínculo de administrador na tela de Usuários. ",
       "syncApiKeySection": "Chave de Sincronização (Sincronizador)",
       "syncApiKey": "Chave (X-Api-Key)",
       "syncApiKeyEmpty": "Nenhuma chave gerada para este estabelecimento — o Sincronizador precisa dela para se autenticar.",
