@@ -484,6 +484,7 @@
       "institutionsSaved": "User links updated",
       "institutionsSaveFirst": "Save the user first to link institutions.",
       "passwordOwnerOnly": "Only the user changes the password, through \"Forgot my password\" — registration sets it once, at creation.",
+      "actorPending": "The person was created (code {}), but the access was not saved. Save again to finish. ",
       "privilegesTitle": "Access Privileges (regular user: the menu shows only interfaces with View)",
       "privilegesInstitution": "Institution",
       "privilegesLinkFirst": "Link the user to an institution before setting privileges.",

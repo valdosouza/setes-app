@@ -41,13 +41,16 @@ class UserListState extends UserState {
 }
 
 /// Modo formulário (buildável). [editing] null = inclusão.
+/// [pendingActorId] (só na inclusão, AUTH.E3.P3, P-AUTH-11): a pessoa já foi criada no setes-api e o acesso não foi gravado — o
+/// próximo salvar faz só a 2ª chamada da auth-api, e nome, apelido e e-mail ficam travados (a pessoa já está gravada).
 class UserFormState extends UserState {
-  const UserFormState({this.editing, this.saving = false});
+  const UserFormState({this.editing, this.saving = false, this.pendingActorId});
   final UserEntity? editing;
   final bool saving;
+  final int? pendingActorId;
 
   @override
-  List<Object?> get props => [editing, saving];
+  List<Object?> get props => [editing, saving, pendingActorId];
 }
 
 /// Efeito one-shot de sucesso (listener-only) — a página entrega à ponte

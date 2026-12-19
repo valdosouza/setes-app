@@ -9,5 +9,5 @@ class UserPost {
 
   final UserRepository repository;
 
-  Future<Either<Failure, int>> call(UserEntity user) => repository.post(user);
+  Future<Either<Failure, int>> call(UserEntity user, {int? actorId}) => repository.post(user, actorId: actorId);
 }

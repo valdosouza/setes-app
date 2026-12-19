@@ -5,8 +5,23 @@
 // sequência de chamadas, com o corpo; as respostas são as do contrato (auth-api `src/users/users.routes.ts`, setes-api
 // `src/modules/users/users.dto.ts`). Nada fala com servidor.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:core/core.dart';
+import 'package:dartz/dartz.dart' hide Bind;
+// ignore: implementation_imports
+import 'package:easy_localization/src/localization.dart';
+// ignore: implementation_imports
+import 'package:easy_localization/src/translations.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:setes_web/app/modules/users/data/repository/user_repository_impl.dart';
+import 'package:setes_web/app/modules/users/domain/usecase/user_get.dart';
+import 'package:setes_web/app/modules/users/domain/usecase/user_getlist.dart';
+import 'package:setes_web/app/modules/users/domain/usecase/user_post.dart';
+import 'package:setes_web/app/modules/users/domain/usecase/user_put.dart';
+import 'package:setes_web/app/modules/users/presentation/bloc/user_bloc.dart';
 import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/datasource/user_person_datasource.dart';
 import 'package:setes_web/app/shared/users/entity/user_entity.dart';
@@ -36,6 +51,19 @@ const _actorRequired = {
 
 UserAdmission _admission(TwoApiRig rig) =>
     UserAdmission(access: UserDatasourceImpl(client: rig.auth), person: UserPersonDatasourceImpl(client: rig.erp));
+
+UserRepositoryImpl _repository(TwoApiRig rig) =>
+    UserRepositoryImpl(datasource: UserDatasourceImpl(client: rig.auth), admission: _admission(rig));
+
+Map<String, dynamic> _translations(String lang) =>
+    jsonDecode(File('assets/translations/$lang.json').readAsStringSync()) as Map<String, dynamic>;
+
+/// Deixa o bloc e as respostas do MockClient andarem (teste sem widget: tempo real, curto).
+Future<void> _settle() async {
+  for (var i = 0; i < 10; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
 
 void main() {
   group('criar (T1): a auth-api, o setes-api e a auth-api de novo', () {
@@ -148,6 +176,91 @@ void main() {
           {'userId': 41, 'email': 'ana@x.com', 'password': 'Senha#2026x', 'institutionId': 7, 'kind': 'admin'},
         ],
       ]);
+    });
+  });
+
+  group('a tela de Usuários (mudança 3; P-AUTH-10 e P-AUTH-11)', () {
+    setUpAll(() => Localization.load(const Locale('pt'), translations: Translations(_translations('pt'))));
+
+    test('o admin cria sem estabelecimento nem perfil: a auth-api usa o do token e o perfil user', () async {
+      final rig = TwoApiRig()
+        ..on(_authUsers, 409, _actorRequired)
+        ..on(_erpUsers, 201, _ok({'id': 41}))
+        ..on(_authUsers, 201, _ok({'outcome': 'admitted', 'userId': 41}));
+      expect(await _repository(rig).post(_ana), const Right<Failure, int>(41));
+      expect(rig.pairs, [
+        [_authUsers, {'email': 'ana@x.com'}],
+        [_erpUsers, _person],
+        [_authUsers, {'userId': 41, 'email': 'ana@x.com', 'password': 'Senha#2026x'}],
+      ]);
+    });
+
+    test('editar pela tela: a pessoa e depois o "ativo" do vínculo (o do token)', () async {
+      final rig = TwoApiRig();
+      expect(
+          await _repository(rig)
+              .put(const UserEntity(id: 9, nameCompany: 'Ana Souza', nickTrade: 'Ana', email: 'ana@x.com', active: true)),
+          const Right<Failure, Unit>(unit));
+      expect(rig.pairs, [
+        [_erpUser9, _person],
+        [_authUser9, {'active': 'S'}],
+      ]);
+    });
+
+    test('o bloc: a 2ª falha deixa o formulário com o ator; salvar de novo faz SÓ a 2ª e conclui', () async {
+      final rig = TwoApiRig()
+        ..on(_authUsers, 409, _actorRequired)
+        ..on(_erpUsers, 201, _ok({'id': 41}))
+        ..on(_authUsers, 503, {'ok': false, 'error': 'Indisponível'});
+      final repository = _repository(rig);
+      final bloc = UserBloc(
+        getlist: UserGetlist(repository: repository),
+        get: UserGet(repository: repository),
+        post: UserPost(repository: repository),
+        put: UserPut(repository: repository),
+      );
+      final states = <UserState>[];
+      final sub = bloc.stream.listen(states.add);
+
+      bloc.add(const UserSaveRequested(user: _ana, creating: true));
+      await _settle();
+      expect(states, hasLength(3));
+      expect(states[0], const UserFormState(saving: true));
+      expect((states[1] as UserActionFailure).failure, isA<AdmissionFailure>().having((f) => f.actorId, 'actorId', 41));
+      expect(states[2], const UserFormState(pendingActorId: 41));
+
+      states.clear();
+      rig
+        ..calls.clear()
+        ..on(_authUsers, 201, _ok({'outcome': 'admitted', 'userId': 41}))
+        ..on('GET http://auth/v1/users', 200, {'ok': true, 'data': <Object>[], 'page': 1, 'pageSize': 20, 'total': 0});
+      bloc.add(const UserSaveRequested(user: _ana, creating: true, actorId: 41));
+      await _settle();
+      expect(rig.pairs.first, [
+        _authUsers,
+        {'userId': 41, 'email': 'ana@x.com', 'password': 'Senha#2026x'},
+      ]);
+      expect(rig.lines.where((line) => line.startsWith('POST')), [_authUsers], reason: 'nem a 1ª chamada nem o setes-api de novo');
+      expect(states.first, const UserFormState(saving: true, pendingActorId: 41));
+      expect(states, contains(const UserActionSuccess('register.saved')));
+
+      await sub.cancel();
+      await bloc.close();
+    });
+
+    test('admissionNotice: o prefixo traduzido traz o código do ator; outra falha não tem prefixo', () {
+      final notice = admissionNotice(AdmissionFailure(actorId: 41, cause: const Failure(message: 'Indisponível')));
+      expect(notice, contains('41'));
+      expect(notice, isNot(contains('forms.user')), reason: 'traduzido, não a chave');
+      expect(admissionNotice(const Failure(message: 'x', code: 'ACTOR_REQUIRED')), isNull);
+    });
+
+    test('a chave forms.user.actorPending existe nas duas línguas, não vazia, com um {} para o código', () {
+      for (final lang in ['pt', 'en']) {
+        final text = ((_translations(lang)['forms'] as Map)['user'] as Map)['actorPending'] as String?;
+        expect(text?.trim(), isNotEmpty, reason: lang);
+        expect(RegExp(r'\{\}').allMatches(text!).length, 1, reason: lang);
+      }
     });
   });
 

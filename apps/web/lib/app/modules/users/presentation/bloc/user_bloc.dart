@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../shared/users/entity/user_entity.dart';
+import '../../../../shared/users/user_admission.dart';
 import '../../domain/usecase/user_get.dart';
 import '../../domain/usecase/user_getlist.dart';
 import '../../domain/usecase/user_post.dart';
@@ -112,14 +113,17 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   Future<void> _onSaveRequested(
       UserSaveRequested event, Emitter<UserState> emit) async {
     emit(UserFormState(
-        editing: event.creating ? null : event.user, saving: true));
+        editing: event.creating ? null : event.user, saving: true, pendingActorId: event.actorId));
     final result = event.creating
-        ? await post(event.user)
+        ? await post(event.user, actorId: event.actorId)
         : await put(event.user);
     await result.fold(
       (failure) async {
         emit(UserActionFailure(failure));
-        emit(UserFormState(editing: event.creating ? null : event.user));
+        // AUTH.E3.P3, P-AUTH-11: parou depois de criada a pessoa — o formulário fica com o ator, e salvar de novo conclui
+        final pending = failure is AdmissionFailure ? failure.actorId : event.actorId;
+        emit(UserFormState(
+            editing: event.creating ? null : event.user, pendingActorId: event.creating ? pending : null));
       },
       (_) async {
         emit(const UserActionSuccess('register.saved'));

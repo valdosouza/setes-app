@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import 'datasource/user_datasource.dart';
 import 'datasource/user_person_datasource.dart';
@@ -22,6 +23,12 @@ class AdmissionFailure extends Failure {
   @override
   List<Object?> get props => [...super.props, actorId];
 }
+
+/// O prefixo da mensagem quando a admissão parou depois de criada a pessoa (P-AUTH-11): traduzido, com o código do ator — vai no
+/// `about` da ponte (`showFailureFeedback`), à frente da falha da auth-api. Nulo para outra falha. Quem mostra a falha testa isto
+/// ANTES do ramo que ancora o `fields` no campo (esse caminho não leva prefixo, e o código se perderia).
+String? admissionNotice(Failure failure) =>
+    failure is AdmissionFailure ? 'forms.user.actorPending'.tr(args: ['${failure.actorId}']) : null;
 
 /// setes-app:AUTH.E3.P3 — criar e editar usuário nas DUAS APIs, na ordem da D-AU25 (o app compõe; cada API grava na própria
 /// transação, e todo estado intermediário é legítimo). A pessoa e o ator são do setes-api ([person]); a credencial, o vínculo e o
