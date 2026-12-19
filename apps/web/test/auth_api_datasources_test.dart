@@ -36,6 +36,8 @@ import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/datasource/user_person_datasource.dart';
 import 'package:setes_web/app/shared/users/entity/user_entity.dart';
 
+import 'support/two_api_rig.dart';
+
 /// Os dois clientes do produto sobre o MESMO registro de chamadas: cada linha
 /// é `MÉTODO base caminho?query`.
 class _Rig {
@@ -89,6 +91,99 @@ void main() {
       final ds = UserPersonDatasourceImpl(client: rig.erp);
       expect(await rig.call(() => ds.post(_user, institutionId: 3, kind: 'admin')), ['POST http://erp/api/users']);
       expect(await rig.call(() => ds.put(_user, institutionId: 3)), ['PUT http://erp/api/users/9']);
+    });
+  });
+
+  // setes-app:AUTH.E3.P3 (mudança 1 da ficha): as chamadas novas, com o CORPO — o rig das duas APIs grava o que foi enviado.
+  group('AUTH.E3.P3 — as chamadas novas, com o corpo', () {
+    test('auth-api: as duas chamadas do admitUser e o PUT do acesso (/v1/users)', () async {
+      final rig = TwoApiRig();
+      final ds = UserDatasourceImpl(client: rig.auth);
+      rig.on('POST http://auth/v1/users', 200, {
+        'ok': true,
+        'data': {'outcome': 'invited', 'userId': 5, 'invite': 'pending'},
+      });
+      expect(await ds.admitByEmail(email: 'ana@x.com', institutionId: 3, kind: 'user'), (invited: true, userId: 5));
+      rig.on('POST http://auth/v1/users', 201, {
+        'ok': true,
+        'data': {'outcome': 'admitted', 'userId': 41},
+      });
+      expect(
+          await ds.admitActor(userId: 41, email: 'ana@x.com', password: 'Senha#2026x', institutionId: 3, kind: 'user'),
+          (invited: false, userId: 41));
+      await ds.update(9, active: false, institutionId: 3);
+      await ds.update(9, password: 'Senha#2026x', email: 'ana@x.com');
+      expect(rig.pairs, [
+        ['POST http://auth/v1/users', {'email': 'ana@x.com', 'institutionId': 3, 'kind': 'user'}],
+        [
+          'POST http://auth/v1/users',
+          {'userId': 41, 'email': 'ana@x.com', 'password': 'Senha#2026x', 'institutionId': 3, 'kind': 'user'},
+        ],
+        ['PUT http://auth/v1/users/9', {'active': 'N', 'institutionId': 3}],
+        ['PUT http://auth/v1/users/9', {'password': 'Senha#2026x', 'email': 'ana@x.com'}],
+      ]);
+    });
+
+    test('auth-api: o onboarding marca a 1ª chamada; sem estabelecimento nem perfil, o corpo leva só o e-mail', () async {
+      final rig = TwoApiRig();
+      final ds = UserDatasourceImpl(client: rig.auth);
+      rig.on('POST http://auth/v1/users', 200, {
+        'ok': true,
+        'data': {'outcome': 'invited', 'userId': 5, 'invite': 'pending'},
+      });
+      rig.on('POST http://auth/v1/users', 200, {
+        'ok': true,
+        'data': {'outcome': 'invited', 'userId': 5, 'invite': 'pending'},
+      });
+      await ds.admitByEmail(email: 'adm@x.com', institutionId: 7, kind: 'admin', onboarding: true);
+      await ds.admitByEmail(email: 'ana@x.com');
+      expect(rig.pairs, [
+        ['POST http://auth/v1/users', {'email': 'adm@x.com', 'institutionId': 7, 'kind': 'admin', 'onboarding': true}],
+        ['POST http://auth/v1/users', {'email': 'ana@x.com'}],
+      ]);
+    });
+
+    test('auth-api: o e-mail novo responde 409 ACTOR_REQUIRED — a Failure sobe com o código', () async {
+      final rig = TwoApiRig();
+      final ds = UserDatasourceImpl(client: rig.auth);
+      rig.on('POST http://auth/v1/users', 409, {
+        'ok': false,
+        'error': 'Sem credencial com este e-mail',
+        'code': 'ACTOR_REQUIRED',
+        'fields': [
+          {'field': 'email', 'message': 'Sem credencial com este e-mail'},
+        ],
+      });
+      await expectLater(
+          ds.admitByEmail(email: 'novo@x.com'),
+          throwsA(isA<Failure>()
+              .having((f) => f.statusCode, 'statusCode', 409)
+              .having((f) => f.code, 'code', 'ACTOR_REQUIRED')));
+    });
+
+    test('setes-api: criar e editar SÓ a pessoa (/api/users), pelo UserPersonDatasource', () async {
+      final rig = TwoApiRig();
+      final ds = UserPersonDatasourceImpl(client: rig.erp);
+      rig.on('POST http://erp/api/users', 201, {
+        'ok': true,
+        'data': {'id': 41},
+      });
+      const withAccess = UserEntity(
+          id: 9, nameCompany: 'Ana', nickTrade: 'ana', email: 'ana@x.com', password: 'Senha#2026x', active: false);
+      expect(await ds.create(withAccess), 41);
+      await ds.update(withAccess);
+      expect(rig.pairs, [
+        ['POST http://erp/api/users', {'nameCompany': 'Ana', 'nickTrade': 'ana', 'email': 'ana@x.com'}],
+        ['PUT http://erp/api/users/9', {'nameCompany': 'Ana', 'nickTrade': 'ana', 'email': 'ana@x.com'}],
+      ]);
+    });
+
+    test('auth-api: as estruturais do estabelecimento (/v1/institutions/:id/structural-interfaces)', () async {
+      final rig = TwoApiRig();
+      await InstitutionLicenseDatasource(client: rig.auth).grantStructural(7);
+      expect(rig.pairs, [
+        ['POST http://auth/v1/institutions/7/structural-interfaces', <String, Object>{}],
+      ]);
     });
   });
 
@@ -231,5 +326,16 @@ class _FakePerson implements UserPersonDatasource {
   @override
   Future<void> put(UserEntity user, {int? institutionId}) async {
     calls.add('put ${user.id} $institutionId');
+  }
+
+  @override
+  Future<int> create(UserEntity user) async {
+    calls.add('create ${user.email}');
+    return 10;
+  }
+
+  @override
+  Future<void> update(UserEntity user) async {
+    calls.add('update ${user.id}');
   }
 }
