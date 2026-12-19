@@ -7,8 +7,8 @@ import 'package:setes_widgets/setes_widgets.dart';
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/feedback/form_pendency.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
-import '../../../../shared/users/datasource/user_person_datasource.dart';
 import '../../../../shared/users/entity/user_entity.dart';
+import '../../../../shared/users/user_admission.dart';
 
 /// Perfis oferecidos na criação pelo Super via aba (workflow 2026-07-12:
 /// o objetivo é liberar o PRIMEIRO admin do cliente). 'super' fica fora —
@@ -19,7 +19,9 @@ const _kinds = ['admin', 'user'];
 /// 2026-07-12): com muitos institutions, selecionar o certo pela tela de
 /// Usuários é difícil — aqui o sistema JÁ SABE o institution: a lista vem
 /// filtrada e o botão + chama o cadastro de usuário com o vínculo
-/// implícito (POST com institutionId+kind, criado na mesma transação).
+/// implícito (institutionId+kind). Desde o AUTH.E3.P3 criar e editar vão às
+/// duas APIs na ordem da D-AU25, pela [UserAdmission]; é por aqui que o
+/// Super cria usuário (P-AUTH-10, D-AU34).
 ///
 /// Aba AUTÔNOMA (padrão da aba Interfaces): shared/users datasource, fora
 /// do draft do bloc. Só na edição (o institution precisa existir).
@@ -27,7 +29,7 @@ class InstitutionUsersTab extends StatefulWidget {
   const InstitutionUsersTab({
     required this.institutionId,
     required this.datasource,
-    required this.personDatasource,
+    required this.admission,
     super.key,
   });
 
@@ -35,8 +37,8 @@ class InstitutionUsersTab extends StatefulWidget {
   final int? institutionId;
   /// Lista, leitura e vínculos: auth-api (AUTH.E3.P1).
   final UserDatasource datasource;
-  /// Criar e editar: setes-api (P-AUTH-2; a divisão é do AUTH.E3.P3).
-  final UserPersonDatasource personDatasource;
+  /// Criar e editar nas duas APIs, na ordem da D-AU25 (AUTH.E3.P3).
+  final UserAdmission admission;
 
   @override
   State<InstitutionUsersTab> createState() => _InstitutionUsersTabState();
@@ -83,7 +85,7 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
       builder: (_) => _UserDialog(
         institutionId: widget.institutionId!,
         datasource: widget.datasource,
-        personDatasource: widget.personDatasource,
+        admission: widget.admission,
       ),
     );
     if (saved == true && mounted) {
@@ -99,7 +101,7 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
       builder: (_) => _UserDialog(
         institutionId: widget.institutionId!,
         datasource: widget.datasource,
-        personDatasource: widget.personDatasource,
+        admission: widget.admission,
         editingId: item.id,
         initialKind: item.kind,
       ),
@@ -158,23 +160,25 @@ class _InstitutionUsersTabState extends State<InstitutionUsersTab> {
 }
 
 /// Dialog do cadastro de usuário chamado pela aba — o institution já é
-/// conhecido: inclusão faz POST com institutionId+kind (vínculo na mesma
-/// transação); edição carrega o completo, faz PUT (senha vazia mantém) e,
-/// se o PERFIL mudou, sincroniza o vínculo deste institution (a aba é do
-/// Super — setInstitutions preserva os demais vínculos do usuário).
+/// conhecido: a inclusão admite nas duas APIs com institutionId+kind (D-AU25;
+/// se parar depois de criada a pessoa, o dialog fica com o ator e salvar de
+/// novo conclui — P-AUTH-11); a edição carrega o completo, grava a pessoa e o
+/// acesso (senha vazia mantém) e, se o PERFIL mudou, sincroniza o vínculo
+/// deste institution (a aba é do Super — setInstitutions preserva os demais
+/// vínculos do usuário).
 /// Perfil 'super' não é editável aqui (exclusivo da tela de Usuários).
 class _UserDialog extends StatefulWidget {
   const _UserDialog({
     required this.institutionId,
     required this.datasource,
-    required this.personDatasource,
+    required this.admission,
     this.editingId,
     this.initialKind,
   });
 
   final int institutionId;
   final UserDatasource datasource;
-  final UserPersonDatasource personDatasource;
+  final UserAdmission admission;
   final int? editingId;
 
   /// Perfil atual do vínculo (edição) — null na inclusão.
@@ -203,7 +207,12 @@ class _UserDialogState extends State<_UserDialog> {
   bool _saving = false;
   bool _hasCredential = false;
 
+  /// P-AUTH-11 (AUTH.E3.P3): a pessoa já criada no setes-api sem o acesso — o próximo salvar faz só a 2ª chamada da auth-api, e
+  /// nome, apelido e e-mail travam (a pessoa já está gravada).
+  int? _pendingActorId;
+
   bool get _creating => widget.editingId == null;
+  bool get _pending => _pendingActorId != null;
 
   /// D-PV48 (2026-10-27): a senha se define UMA vez — na criação da credencial (inclusão, ou a 1ª senha de conta vinda do
   /// sincronizador sem senha — A-PV23). Depois, só o titular troca, pelo "Esqueci minha senha": o campo some.
@@ -307,14 +316,16 @@ class _UserDialogState extends State<_UserDialog> {
         email:       _email.text.trim(),
         // campo só de espaços = sem senha (como a fábrica de formulários faz com trim — gate adversarial do delta, L6)
         password:    _passwordEditable && _password.text.trim().isNotEmpty ? _password.text : null,
-        active:      _active,
+        // P-AUTH-12: na inclusão não há "ativo" — o usuário nasce ativo
+        active:      _creating ? null : _active,
       );
       if (_creating) {
-        await widget.personDatasource.post(user,
-            institutionId: widget.institutionId, kind: _kind);
+        // D-AU25: a auth-api, a pessoa no setes-api e o acesso na auth-api — ou só o acesso, com o ator pendente (P-AUTH-11)
+        await widget.admission.admit(user,
+            institutionId: widget.institutionId, kind: _kind, actorId: _pendingActorId);
       } else {
-        // D-UC2: o "ativo" vai ao VÍNCULO com ESTE estabelecimento (o super informa o alvo)
-        await widget.personDatasource.put(user, institutionId: widget.institutionId);
+        // D-UC2: o "ativo" vai ao VÍNCULO com ESTE estabelecimento (o super informa o alvo); a pessoa antes, no setes-api
+        await widget.admission.edit(user, institutionId: widget.institutionId);
         // Perfil mudou → sincroniza SÓ o vínculo deste institution,
         // preservando os demais (a aba é do Super — endpoint de vínculos).
         if (_kindEditable && _kind != widget.initialKind) {
@@ -335,10 +346,19 @@ class _UserDialogState extends State<_UserDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } on Failure catch (failure) {
       if (mounted) {
-        setState(() => _saving = false);
-        // Falha via ponte, ancorando o fields[] do servidor no campo do
-        // dialog quando a API apontar (ex.: e-mail já cadastrado).
-        await showServerFieldFeedback(context, failure, _pendencyFields);
+        setState(() {
+          _saving = false;
+          if (failure is AdmissionFailure) _pendingActorId = failure.actorId;
+        });
+        // P-AUTH-11: parou depois de criada a pessoa — o código dela vai à frente da mensagem (antes do ramo do fields)
+        final notice = admissionNotice(failure);
+        if (notice != null) {
+          await showFailureFeedback(context, failure, about: notice);
+        } else {
+          // Falha via ponte, ancorando o fields[] do servidor no campo do
+          // dialog quando a API apontar (ex.: e-mail já cadastrado).
+          await showServerFieldFeedback(context, failure, _pendencyFields);
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -371,6 +391,7 @@ class _UserDialogState extends State<_UserDialog> {
                         focusNode: _nameFocus,
                         fieldKey: _nameKey,
                         autofocus: true,
+                        readOnly: _pending,
                         validator: _tr(SetesValidators.required()),
                       ),
                       const SizedBox(height: 16),
@@ -379,6 +400,7 @@ class _UserDialogState extends State<_UserDialog> {
                         controller: _nick,
                         focusNode: _nickFocus,
                         fieldKey: _nickKey,
+                        readOnly: _pending,
                         validator: _tr(SetesValidators.required()),
                       ),
                       const SizedBox(height: 16),
@@ -388,7 +410,7 @@ class _UserDialogState extends State<_UserDialog> {
                         controller: _email,
                         focusNode: _emailFocus,
                         fieldKey: _emailKey,
-                        readOnly: !_creating,
+                        readOnly: !_creating || _pending,
                         keyboardType: TextInputType.emailAddress,
                         validator: _tr(SetesValidators.compose([
                           SetesValidators.required(),
@@ -429,12 +451,14 @@ class _UserDialogState extends State<_UserDialog> {
                           child: SetesText(
                               '${'forms.user.kind'.tr()}: ${widget.initialKind ?? '-'}'),
                         ),
-                      SetesCheckbox(
-                        label: 'forms.user.active'.tr(),
-                        value: _active,
-                        onChanged: (checked) =>
-                            setState(() => _active = checked ?? true),
-                      ),
+                      // P-AUTH-12 (AUTH.E3.P3): o "ativo" só na edição — o usuário nasce ativo
+                      if (!_creating)
+                        SetesCheckbox(
+                          label: 'forms.user.active'.tr(),
+                          value: _active,
+                          onChanged: (checked) =>
+                              setState(() => _active = checked ?? true),
+                        ),
                     ],
                   ),
                 ),

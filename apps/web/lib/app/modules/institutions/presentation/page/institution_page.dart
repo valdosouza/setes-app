@@ -20,7 +20,7 @@ import '../../../../shared/register/register_search_page.dart';
 import '../../../../shared/search/search_criteria_datasource.dart';
 import '../../../../shared/search/search_criterion.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
-import '../../../../shared/users/datasource/user_person_datasource.dart';
+import '../../../../shared/users/user_admission.dart';
 import '../../data/datasource/institution_datasource.dart';
 import '../../data/datasource/institution_license_datasource.dart';
 import '../../domain/entity/object_institution.dart';
@@ -52,7 +52,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
   late final InstitutionDatasource _datasource;
   late final InstitutionLicenseDatasource _licenseDatasource;
   late final UserDatasource _userDatasource;
-  late final UserPersonDatasource _userPersonDatasource;
+  late final UserAdmission _userAdmission;
   late final CountryLookupDatasource _countryLookup;
   late final StateLookupDatasource _stateLookup;
   late final CityLookupDatasource _cityLookup;
@@ -78,7 +78,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
     _datasource = Modular.get<InstitutionDatasource>();
     _licenseDatasource = Modular.get<InstitutionLicenseDatasource>();
     _userDatasource = Modular.get<UserDatasource>();
-    _userPersonDatasource = Modular.get<UserPersonDatasource>();
+    _userAdmission = Modular.get<UserAdmission>();
     _countryLookup = Modular.get<CountryLookupDatasource>();
     _stateLookup = Modular.get<StateLookupDatasource>();
     _cityLookup = Modular.get<CityLookupDatasource>();
@@ -144,7 +144,7 @@ class _InstitutionPageState extends State<InstitutionPage> {
         datasource: _datasource,
         licenseDatasource: _licenseDatasource,
         userDatasource: _userDatasource,
-        userPersonDatasource: _userPersonDatasource,
+        userAdmission: _userAdmission,
         countryLookup: _countryLookup,
         stateLookup: _stateLookup,
         cityLookup: _cityLookup,
@@ -208,7 +208,7 @@ class _InstitutionFormView extends StatefulWidget {
     required this.datasource,
     required this.licenseDatasource,
     required this.userDatasource,
-    required this.userPersonDatasource,
+    required this.userAdmission,
     required this.countryLookup,
     required this.stateLookup,
     required this.cityLookup,
@@ -228,7 +228,8 @@ class _InstitutionFormView extends StatefulWidget {
   /// Contrato de interfaces: auth-api (AUTH.E3.P1).
   final InstitutionLicenseDatasource licenseDatasource;
   final UserDatasource userDatasource;
-  final UserPersonDatasource userPersonDatasource;
+  /// Criar e editar usuário nas duas APIs (AUTH.E3.P3, D-AU25) — a aba Usuários.
+  final UserAdmission userAdmission;
   final CountryLookupDatasource countryLookup;
   final StateLookupDatasource stateLookup;
   final CityLookupDatasource cityLookup;
@@ -469,7 +470,7 @@ class _InstitutionFormViewState extends State<_InstitutionFormView>
                   InstitutionUsersTab(
                     institutionId: creating ? null : draft.id,
                     datasource: widget.userDatasource,
-                    personDatasource: widget.userPersonDatasource,
+                    admission: widget.userAdmission,
                   ),
                 ],
               ),

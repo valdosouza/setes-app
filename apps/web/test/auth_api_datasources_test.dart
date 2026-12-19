@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:core/core.dart';
+import 'package:easy_localization/easy_localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
@@ -31,10 +32,11 @@ import 'package:setes_web/app/modules/interfaces/domain/entity/interface_entity.
 import 'package:setes_web/app/modules/privileges/data/datasource/privilege_datasource.dart';
 import 'package:setes_web/app/modules/privileges/domain/entity/privilege_entity.dart';
 import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
-import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/datasource/user_person_datasource.dart';
 import 'package:setes_web/app/shared/users/entity/user_entity.dart';
+import 'package:setes_web/app/shared/users/user_admission.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import 'support/two_api_rig.dart';
 
@@ -69,8 +71,6 @@ class _Rig {
   }
 }
 
-const _user = UserEntity(id: 9, nameCompany: 'Ana', nickTrade: 'ana', email: 'ana@x.com');
-
 void main() {
   group('usuários', () {
     test('lista, ficha, privilégios e vínculos: auth-api (/v1/users)', () async {
@@ -84,13 +84,6 @@ void main() {
       expect(await rig.call(() => ds.getInstitutions(9)), ['GET http://auth/v1/users/9/institutions']);
       expect(await rig.call(() => ds.setInstitutions(9, [(institutionId: 3, kind: 'admin')])),
           ['PUT http://auth/v1/users/9/institutions']);
-    });
-
-    test('criar e editar: setes-api (/api/users) pelo UserPersonDatasource — P-AUTH-2', () async {
-      final rig = _Rig();
-      final ds = UserPersonDatasourceImpl(client: rig.erp);
-      expect(await rig.call(() => ds.post(_user, institutionId: 3, kind: 'admin')), ['POST http://erp/api/users']);
-      expect(await rig.call(() => ds.put(_user, institutionId: 3)), ['PUT http://erp/api/users/9']);
     });
   });
 
@@ -248,32 +241,54 @@ void main() {
     expect(() => users.lookup('/api/users/institution-lookup', ''), throwsArgumentError);
   });
 
-  group('aba Usuários do estabelecimento', () {
+  // AUTH.E3.P3 (mudança 4 da ficha): a aba cria e edita pelas DUAS APIs, na ordem da D-AU25, com o vínculo implícito
+  // (institutionId + kind). A UserAdmission e os datasources são os de verdade, sobre o rig: UM registro, a ordem intercalada à vista.
+  group('aba Usuários do estabelecimento (AUTH.E3.P3: as duas APIs, na ordem da D-AU25)', () {
     setUpAll(() {
       final json = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;
       Localization.load(const Locale('pt'), translations: Translations(json));
     });
 
-    testWidgets('lista e ficha na auth-api; editar vai ao setes-api (UserPersonDatasource)', (tester) async {
-      final users = _FakeUsers();
-      final person = _FakePerson();
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: InstitutionUsersTab(institutionId: 3, datasource: users, personDatasource: person))));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ana'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Salvar'));
-      await tester.pumpAndSettle();
-      expect(users.calls, ['getList 3', 'get 9 3', 'getList 3']);
-      expect(person.calls, ['put 9 3']);
-    });
+    const listLine = 'GET http://auth/v1/users?institutionId=3&page=1&pageSize=100';
+    const authUsers = 'POST http://auth/v1/users';
+    const erpUsers = 'POST http://erp/api/users';
+    const actorRequired = {
+      'ok': false,
+      'error': 'Sem credencial com este e-mail',
+      'code': 'ACTOR_REQUIRED',
+      'fields': [
+        {'field': 'email', 'message': 'Sem credencial com este e-mail'},
+      ],
+    };
 
-    testWidgets('criar vai ao setes-api com o vínculo implícito (institutionId + kind)', (tester) async {
-      final users = _FakeUsers();
-      final person = _FakePerson();
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: InstitutionUsersTab(institutionId: 3, datasource: users, personDatasource: person))));
-      await tester.pumpAndSettle();
+    /// O rig com a lista do estabelecimento 3 respondida [lists] vezes (a abertura e cada recarga): o 9, "Ana", perfil admin.
+    TwoApiRig tabRig({int lists = 2}) {
+      final rig = TwoApiRig();
+      for (var i = 0; i < lists; i++) {
+        rig.on('GET http://auth/v1/users', 200, {
+          'ok': true,
+          'data': [
+            {'id': 9, 'name': 'Ana', 'email': 'ana@x.com', 'kind': 'admin', 'active': 'S'},
+          ],
+          'page': 1,
+          'pageSize': 100,
+          'total': 1,
+        });
+      }
+      return rig;
+    }
+
+    Widget tab(TwoApiRig rig) {
+      final access = UserDatasourceImpl(client: rig.auth);
+      return MaterialApp(
+          home: Scaffold(
+              body: InstitutionUsersTab(
+                  institutionId: 3,
+                  datasource: access,
+                  admission: UserAdmission(access: access, person: UserPersonDatasourceImpl(client: rig.erp)))));
+    }
+
+    Future<void> fillNew(WidgetTester tester) async {
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
       final fields = find.byType(TextFormField);
@@ -281,61 +296,102 @@ void main() {
       await tester.enterText(fields.at(1), 'bia');
       await tester.enterText(fields.at(2), 'bia@x.com');
       await tester.enterText(fields.at(3), 'Gestao#2027Forte');
+    }
+
+    List<List<Object?>> posts(TwoApiRig rig) => [for (final c in rig.calls) if (c.line.startsWith('POST')) c.pair];
+
+    testWidgets('editar: lista e ficha na auth-api → a pessoa no setes-api → o "ativo" do vínculo na auth-api', (tester) async {
+      final rig = tabRig()
+        ..on('GET http://auth/v1/users/9', 200, {
+          'ok': true,
+          'data': {'id': 9, 'nameCompany': 'Ana', 'nickTrade': 'ana', 'email': 'ana@x.com', 'active': 'S', 'hasCredential': true},
+        });
+      await tester.pumpWidget(tab(rig));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ana'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
-      expect(person.calls, ['post bia@x.com 3 admin']);
-      expect(users.calls.where((c) => c.startsWith('get ')), isEmpty);
+      expect(rig.pairs, [
+        [listLine, null],
+        ['GET http://auth/v1/users/9?institutionId=3', null],
+        ['PUT http://erp/api/users/9', {'nameCompany': 'Ana', 'nickTrade': 'ana', 'email': 'ana@x.com'}],
+        ['PUT http://auth/v1/users/9', {'active': 'S', 'institutionId': 3}],
+        [listLine, null],
+      ]);
+    });
+
+    testWidgets('criar: a auth-api, a pessoa no setes-api e o acesso na auth-api, com o vínculo implícito; sem a caixa "Ativo"',
+        (tester) async {
+      final rig = tabRig()
+        ..on(authUsers, 409, actorRequired)
+        ..on(erpUsers, 201, {
+          'ok': true,
+          'data': {'id': 41},
+        })
+        ..on(authUsers, 201, {
+          'ok': true,
+          'data': {'outcome': 'admitted', 'userId': 41},
+        });
+      await tester.pumpWidget(tab(rig));
+      await tester.pumpAndSettle();
+      await fillNew(tester);
+      expect(find.text('forms.user.active'.tr()), findsNothing, reason: 'P-AUTH-12: o usuário nasce ativo');
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      expect(posts(rig), [
+        [authUsers, {'email': 'bia@x.com', 'institutionId': 3, 'kind': 'admin'}],
+        [erpUsers, {'nameCompany': 'Bia', 'nickTrade': 'bia', 'email': 'bia@x.com'}],
+        [
+          authUsers,
+          {'userId': 41, 'email': 'bia@x.com', 'password': 'Gestao#2027Forte', 'institutionId': 3, 'kind': 'admin'},
+        ],
+      ]);
+      expect(rig.lines.where((line) => line.startsWith('GET http://auth/v1/users/')), isEmpty);
+      expect(rig.lines.last, listLine, reason: 'a lista recarrega depois de salvar');
+    });
+
+    testWidgets('criar, a 2ª chamada falha (P-AUTH-11): o dialog fica, a mensagem traz o código, nome, apelido e e-mail travam; '
+        'salvar de novo faz só a 2ª', (tester) async {
+      final rig = tabRig()
+        ..on(authUsers, 409, actorRequired)
+        ..on(erpUsers, 201, {
+          'ok': true,
+          'data': {'id': 41},
+        })
+        ..on(authUsers, 503, {'ok': false, 'error': 'Indisponível'})
+        ..on(authUsers, 201, {
+          'ok': true,
+          'data': {'outcome': 'admitted', 'userId': 41},
+        });
+      await tester.pumpWidget(tab(rig));
+      await tester.pumpAndSettle();
+      await fillNew(tester);
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('código 41'), findsOneWidget, reason: 'o código da pessoa vai à frente da falha');
+      await tester.tap(find.text('register.ok'.tr()));
+      await tester.pumpAndSettle();
+      final readOnly = {
+        for (final field in tester.widgetList<SetesTextField>(find.byType(SetesTextField))) field.label: field.readOnly,
+      };
+      expect([
+        readOnly['forms.user.name'.tr()],
+        readOnly['forms.user.nick'.tr()],
+        readOnly['forms.user.email'.tr()],
+        readOnly['forms.user.password'.tr()],
+      ], [true, true, true, false]);
+
+      rig.calls.clear();
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      expect(posts(rig), [
+        [
+          authUsers,
+          {'userId': 41, 'email': 'bia@x.com', 'password': 'Gestao#2027Forte', 'institutionId': 3, 'kind': 'admin'},
+        ],
+      ]);
+      expect(find.text('forms.institution.userDialogTitle'.tr()), findsNothing, reason: 'concluído, o dialog fecha');
     });
   });
-}
-
-class _FakeUsers implements UserDatasource {
-  final calls = <String>[];
-
-  @override
-  Future<PagedResult<UserListItem>> getList(String filter,
-      {int? institutionId,
-      int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    calls.add('getList $institutionId');
-    return PagedResult(
-        items: const [UserListItem(id: 9, name: 'Ana', email: 'ana@x.com', kind: 'admin')], total: 1, page: 1, pageSize: 50);
-  }
-
-  @override
-  Future<UserEntity> get(int id, {int? institutionId}) async {
-    calls.add('get $id $institutionId');
-    return const UserEntity(
-        id: 9, nameCompany: 'Ana', nickTrade: 'ana', email: 'ana@x.com', active: true, hasCredential: true);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
-}
-
-class _FakePerson implements UserPersonDatasource {
-  final calls = <String>[];
-
-  @override
-  Future<int> post(UserEntity user, {int? institutionId, String? kind}) async {
-    calls.add('post ${user.email} $institutionId $kind');
-    return 10;
-  }
-
-  @override
-  Future<void> put(UserEntity user, {int? institutionId}) async {
-    calls.add('put ${user.id} $institutionId');
-  }
-
-  @override
-  Future<int> create(UserEntity user) async {
-    calls.add('create ${user.email}');
-    return 10;
-  }
-
-  @override
-  Future<void> update(UserEntity user) async {
-    calls.add('update ${user.id}');
-  }
 }
