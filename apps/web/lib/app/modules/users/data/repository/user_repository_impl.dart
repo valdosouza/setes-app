@@ -5,16 +5,17 @@ import '../../../../shared/search/search_criterion.dart';
 import '../../../../shared/users/entity/user_entity.dart';
 import '../../domain/repository/user_repository.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
-import '../../../../shared/users/datasource/user_person_datasource.dart';
+import '../../../../shared/users/user_admission.dart';
 
 class UserRepositoryImpl implements UserRepository {
-  const UserRepositoryImpl({required this.datasource, required this.personDatasource});
+  const UserRepositoryImpl({required this.datasource, required this.admission});
 
   /// auth-api: lista e ficha (AUTH.E3.P1).
   final UserDatasource datasource;
 
-  /// setes-api: criar e editar (AUTH.E3.P3 leva as duas APIs).
-  final UserPersonDatasource personDatasource;
+  /// Criar e editar nas duas APIs, na ordem da D-AU25 (AUTH.E3.P3). Na tela de Usuários só o admin cria (P-AUTH-10): sem
+  /// estabelecimento nem perfil, a auth-api usa o do token e o perfil `user`.
+  final UserAdmission admission;
 
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() run) async {
     try {
@@ -39,12 +40,12 @@ class UserRepositoryImpl implements UserRepository {
       _guard(() => datasource.get(id));
 
   @override
-  Future<Either<Failure, int>> post(UserEntity user) =>
-      _guard(() => personDatasource.post(user));
+  Future<Either<Failure, int>> post(UserEntity user, {int? actorId}) =>
+      _guard(() async => (await admission.admit(user, actorId: actorId)).userId);
 
   @override
   Future<Either<Failure, Unit>> put(UserEntity user) => _guard(() async {
-        await personDatasource.put(user);
+        await admission.edit(user);
         return unit;
       });
 

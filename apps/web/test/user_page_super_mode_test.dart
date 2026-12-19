@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 import 'package:setes_web/app/modules/users/domain/repository/user_repository.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_get.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_getlist.dart';
@@ -30,6 +31,7 @@ import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/entity/user_entity.dart';
+import 'package:setes_web/app/shared/users/user_admission.dart';
 
 class _UserRepoMock extends Mock implements UserRepository {}
 
@@ -80,6 +82,32 @@ SessionAccess _vector(String name) {
 late _SearchMock _search;
 late _FieldsMock _fields;
 
+/// AUTH.E3.P3: abre a tela na LISTA, com o veredito [access]; devolve o bloc e o repositório de usuários (mock).
+Future<(UserBloc, _UserRepoMock)> _pumpList(WidgetTester tester, Either<Failure, SessionAccess> access) async {
+  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.devicePixelRatio = 1;
+  final repo = _UserRepoMock();
+  when(() => repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      .thenAnswer((_) async => const Right(PagedResult<UserListItem>(items: [], page: 1, pageSize: 20, total: 0)));
+  final bloc = UserBloc(
+    getlist: UserGetlist(repository: repo),
+    get: UserGet(repository: repo),
+    post: UserPost(repository: repo),
+    put: UserPut(repository: repo),
+  );
+  Modular.init(_PageModule(bloc, GetAccessUsecase(repository: _AccessRepo(access))));
+  addTearDown(() {
+    try {
+      Modular.destroy();
+    } catch (_) {}
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+  await tester.pumpWidget(const MaterialApp(home: UserPage(title: 'Usuários')));
+  await _settle(tester);
+  return (bloc, repo);
+}
+
 /// Abre a tela no formulário de um usuário que já existe, com o veredito [access]; devolve o repositório do veredito.
 Future<(_AccessRepo, UserBloc)> _pumpForm(WidgetTester tester, Either<Failure, SessionAccess> access) async {
   tester.view.physicalSize = const Size(1600, 1200);
@@ -126,6 +154,7 @@ Future<void> _close(WidgetTester tester, UserBloc bloc) async {
 void main() {
   setUpAll(() {
     registerFallbackValue(SearchCriteriaValues.empty);
+    registerFallbackValue(const UserEntity(nameCompany: '', nickTrade: '', email: ''));
     final json = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;
     Localization.load(const Locale('pt'), translations: Translations(json));
   });
@@ -162,4 +191,48 @@ void main() {
       await _close(tester, bloc);
     });
   }
+
+  // AUTH.E3.P3 (P-AUTH-10, D-AU34): o Super cria pela aba Usuários do Estabelecimento — na tela global, sem "Novo". O botão só vem
+  // depois do veredito "não é Super"; sem veredito, ninguém o vê (criar precisa da auth-api de todo modo).
+  for (final (label, access, newShown) in [
+    ('o "Novo": o Super não vê', Right<Failure, SessionAccess>(superAccess), false),
+    ('o "Novo": o admin vê', Right<Failure, SessionAccess>(adminAccess), true),
+    (
+      'o "Novo": com o veredito indisponível (503), ninguém vê',
+      const Left<Failure, SessionAccess>(Failure(message: 'indisponível', statusCode: 503, code: 'SESSION_UNAVAILABLE')),
+      false,
+    ),
+  ]) {
+    testWidgets(label, (tester) async {
+      final (bloc, _) = await _pumpList(tester, access);
+      expect(find.byType(SetesFloatingActionButton), newShown ? findsOneWidget : findsNothing);
+      await _close(tester, bloc);
+    });
+  }
+
+  testWidgets('admin, inclusão: sem a caixa "Ativo" (P-AUTH-12); a 2ª chamada falha → a mensagem traz o código e nome, apelido e '
+      'e-mail travam (P-AUTH-11)', (tester) async {
+    final (bloc, repo) = await _pumpList(tester, Right<Failure, SessionAccess>(adminAccess));
+    bloc.add(const UserNewPressed());
+    await _settle(tester);
+    expect(find.text('forms.user.active'.tr()), findsNothing);
+
+    when(() => repo.post(any(), actorId: any(named: 'actorId'))).thenAnswer(
+        (_) async => Left(AdmissionFailure(actorId: 41, cause: const Failure(message: 'Indisponível', statusCode: 503))));
+    bloc.add(const UserSaveRequested(
+        user: UserEntity(nameCompany: 'Ana Souza', nickTrade: 'Ana', email: 'ana@x.com', password: 'Senha#2026x'),
+        creating: true));
+    await _settle(tester);
+    expect(find.textContaining('código 41'), findsOneWidget, reason: 'o código da pessoa vai à frente da falha');
+    final readOnly = {
+      for (final field in tester.widgetList<SetesTextField>(find.byType(SetesTextField))) field.label: field.readOnly,
+    };
+    expect([
+      readOnly['forms.user.name'.tr()],
+      readOnly['forms.user.nick'.tr()],
+      readOnly['forms.user.email'.tr()],
+      readOnly['forms.user.password'.tr()],
+    ], [true, true, true, false]);
+    await _close(tester, bloc);
+  });
 }

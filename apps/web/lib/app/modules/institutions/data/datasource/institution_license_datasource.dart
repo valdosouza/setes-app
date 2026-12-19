@@ -27,4 +27,10 @@ class InstitutionLicenseDatasource implements InstitutionInterfacesSource {
     final json = await client.put('/v1/institutions/$institutionId/interfaces/$interfaceId', {'linked': linked});
     return InstitutionInterfaceLink.fromJson(json['data'] as Map<String, dynamic>);
   }
+
+  /// AUTH.E3.P3 (D-AU25, D-TM29): concede as interfaces estruturais ao estabelecimento — no onboarding, depois do admin e antes da
+  /// ativação. Idempotente na auth-api; o boot dela só as concede a estabelecimento ATIVO.
+  Future<void> grantStructural(int institutionId) async {
+    await client.post('/v1/institutions/$institutionId/structural-interfaces', const {});
+  }
 }

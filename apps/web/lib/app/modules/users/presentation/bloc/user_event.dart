@@ -45,11 +45,14 @@ class UserBackToListPressed extends UserEvent {
 }
 
 class UserSaveRequested extends UserEvent {
-  const UserSaveRequested({required this.user, required this.creating});
+  const UserSaveRequested({required this.user, required this.creating, this.actorId});
   final UserEntity user;
   final bool creating;
 
+  /// A pessoa já criada numa tentativa anterior (AUTH.E3.P3, P-AUTH-11) — o [UserFormState.pendingActorId].
+  final int? actorId;
+
   @override
-  List<Object?> get props => [user, creating];
+  List<Object?> get props => [user, creating, actorId];
 }
 

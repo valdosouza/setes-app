@@ -15,6 +15,7 @@ import '../../../../shared/search/search_criteria_datasource.dart';
 import '../../../../shared/search/search_criterion.dart';
 import '../../../../shared/users/datasource/user_datasource.dart';
 import '../../../../shared/users/entity/user_entity.dart';
+import '../../../../shared/users/user_admission.dart';
 import '../bloc/user_bloc.dart';
 import '../widget/user_institutions_section.dart';
 import '../widget/user_privileges_section.dart';
@@ -66,6 +67,10 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
   /// institution é implícito — API força o escopo do JWT).
   bool _isSuper = false;
 
+  /// AUTH.E3.P3 (P-AUTH-10, D-AU34): o "Novo" só depois que o veredito da auth-api disser que NÃO é Super — o Super cria pela aba
+  /// Usuários do Estabelecimento. Enquanto o veredito carrega, ou se ele falhar, sem "Novo" (criar precisa da auth-api de todo modo).
+  bool _canCreate = false;
+
   @override
   void initState() {
     super.initState();
@@ -91,11 +96,13 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
   Future<void> _loadRole() async {
     final result = await Modular.get<GetAccessUsecase>()();
     result.fold(
-      (_) {}, // veredito indisponível → mantém o modo restrito (admin)
+      (_) {}, // veredito indisponível → mantém o modo restrito (admin), sem "Novo"
       (access) {
-        if (mounted && access.isSuper) {
-          setState(() => _isSuper = true);
-        }
+        if (!mounted) return;
+        setState(() {
+          _isSuper = access.isSuper;
+          _canCreate = !access.isSuper;
+        });
       },
     );
   }
@@ -103,6 +110,8 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
   Widget _buildForm(UserFormState state) {
     final editing = state.editing;
     final creating = editing == null;
+    // P-AUTH-11: a pessoa já está gravada — nome, apelido e e-mail travam até o acesso ser concluído
+    final pending = state.pendingActorId != null;
     // Sincroniza o estado local ao trocar de registro.
     if (_editingId != editing?.id) {
       _editingId = editing?.id;
@@ -131,12 +140,14 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
         RegisterField(
           name:      'nameCompany',
           label:     'forms.user.name'.tr(),
+          readOnly:  pending,
           validator: SetesValidators.required(),
         ),
         RegisterField(
           name:      'nickTrade',
           size:      SetesFieldSize.medium,
           label:     'forms.user.nick'.tr(),
+          readOnly:  pending,
           validator: SetesValidators.required(),
         ),
         // D-PV19/D-UC1: o e-mail de LOGIN é imutável — editável só na inclusão (a API recusa a troca)
@@ -145,7 +156,7 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
           size:         SetesFieldSize.medium,
           label:        'forms.user.email'.tr(),
           keyboardType: TextInputType.emailAddress,
-          readOnly:     !creating,
+          readOnly:     !creating || pending,
           validator: SetesValidators.compose([
             SetesValidators.required(),
             SetesValidators.email(),
@@ -172,8 +183,9 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
       extraChildren: [
         if (!creating && editing.hasCredential)
           SetesText('forms.user.passwordOwnerOnly'.tr()),
-        // D-UC2: o "ativo" é do vínculo com o estabelecimento — na tela global do super não há foco (fica na aba do Estabelecimento)
-        if (!_isSuper)
+        // D-UC2: o "ativo" é do vínculo com o estabelecimento — na tela global do super não há foco (fica na aba do Estabelecimento).
+        // P-AUTH-12: só na edição — o usuário nasce ativo
+        if (!_isSuper && !creating)
           SetesCheckbox(
             label: 'forms.user.active'.tr(),
             value: _active,
@@ -224,9 +236,10 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
           password: (values['password'] ?? '').isEmpty
               ? null
               : values['password'],
-          active: _isSuper ? null : _active,
+          active: _isSuper || creating ? null : _active,
         ),
         creating: creating,
+        actorId: state.pendingActorId,
       )),
       onCancel: () => _bloc.add(const UserBackToListPressed()),
       // D-PV19/D-UC1: a credencial nunca é excluída — sem lixeira; inativa-se o vínculo
@@ -269,7 +282,7 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
         criteriaValues: state.criteria,
         onCriteriaChanged: (criteria) =>
             _bloc.add(UserListRequested(state.filter, criteria: criteria)),
-        onNew: () => _bloc.add(const UserNewPressed()),
+        onNew: _canCreate ? () => _bloc.add(const UserNewPressed()) : null,
         onView: (u) => _bloc.add(UserEditPressed(u.id)),
       );
 
@@ -288,8 +301,12 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
             return;
           }
           final failure = (state as UserActionFailure).failure;
+          // P-AUTH-11: a admissão parou depois de criada a pessoa — o código dela vai à frente da mensagem (antes do ramo do fields)
+          final notice = admissionNotice(failure);
           final form = _formPageKey.currentState;
-          if (failure.fields.isNotEmpty && form != null) {
+          if (notice != null) {
+            showFailureFeedback(context, failure, about: notice);
+          } else if (failure.fields.isNotEmpty && form != null) {
             form.showServerFieldError(failure);
           } else {
             showFailureFeedback(context, failure);

@@ -11,6 +11,7 @@ abstract class UserRepository {
   Future<Either<Failure, PagedResult<UserListItem>>> getList(String filter,
       {int page, int? pageSize, SearchCriteriaValues criteria});
   Future<Either<Failure, UserEntity>> get(int id);
-  Future<Either<Failure, int>> post(UserEntity user);
+  /// AUTH.E3.P3: cria nas duas APIs (D-AU25). [actorId] = a pessoa já criada numa tentativa anterior (P-AUTH-11): só a 2ª chamada.
+  Future<Either<Failure, int>> post(UserEntity user, {int? actorId});
   Future<Either<Failure, Unit>> put(UserEntity user);
 }

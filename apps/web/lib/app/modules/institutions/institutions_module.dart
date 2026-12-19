@@ -6,6 +6,7 @@ import '../../shared/lookup/datasource/city_lookup_datasource.dart';
 import '../../shared/lookup/datasource/country_lookup_datasource.dart';
 import '../../shared/lookup/datasource/state_lookup_datasource.dart';
 import '../../shared/search/search_criteria_datasource.dart';
+import '../../shared/users/user_admission.dart';
 import 'data/datasource/institution_datasource.dart';
 import 'data/datasource/institution_license_datasource.dart';
 import 'data/repository/institution_repository_impl.dart';
@@ -31,9 +32,13 @@ class InstitutionsModule extends Module {
         // AUTH.E3.P1: a licença (aba Interfaces) na auth-api
         Bind.lazySingleton<InstitutionLicenseDatasource>(
             (i) => InstitutionLicenseDatasource(client: i.get<AuthApiClient>())),
+        // AUTH.E3.P3: o onboarding compõe o setes-api, a licença da auth-api e
+        // a UserAdmission (bind GLOBAL do AppModule) — D-AU25.
         Bind.lazySingleton<InstitutionRepository>((i) =>
             InstitutionRepositoryImpl(
-                datasource: i.get<InstitutionDatasource>())),
+                datasource: i.get<InstitutionDatasource>(),
+                license: i.get<InstitutionLicenseDatasource>(),
+                admission: i.get<UserAdmission>())),
         Bind.factory<InstitutionGetlist>((i) =>
             InstitutionGetlist(repository: i.get<InstitutionRepository>())),
         Bind.factory<InstitutionGet>((i) =>

@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entity/object_institution.dart';
+import '../../domain/entity/onboarding_failure.dart';
 import '../../domain/usecase/institution_delete.dart';
 import '../../domain/usecase/institution_get.dart';
 import '../../domain/usecase/institution_getlist.dart';
@@ -141,6 +142,16 @@ class InstitutionBloc extends Bloc<InstitutionEvent, InstitutionBlocState> {
     await result.fold(
       (failure) async {
         emit(InstitutionActionFailure(failure));
+        // AUTH.E3.P3: o onboarding parou depois de criado o estabelecimento — ele existe (inativo). Abre a EDIÇÃO dele; nunca
+        // refaz o POST (daria 409 de schema). Sem ler o criado, volta à lista (ele aparece nela, inativo).
+        if (failure is OnboardingFailure) {
+          final created = await get(failure.institutionId);
+          await created.fold(
+            (_) => _reload(emit),
+            (institution) async => emit(InstitutionFormState(draft: institution, creating: false)),
+          );
+          return;
+        }
         emit(InstitutionFormState(draft: event.draft, creating: event.creating));
       },
       (_) async {

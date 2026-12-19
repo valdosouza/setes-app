@@ -3,7 +3,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import '../../shared/search/search_criteria_datasource.dart';
 import '../../shared/users/datasource/user_datasource.dart';
-import '../../shared/users/datasource/user_person_datasource.dart';
+import '../../shared/users/user_admission.dart';
 import 'data/repository/user_repository_impl.dart';
 import 'domain/repository/user_repository.dart';
 import 'domain/usecase/user_get.dart';
@@ -19,12 +19,12 @@ import 'presentation/page/user_page.dart';
 class UsersModule extends Module {
   @override
   List<Bind> get binds => [
-        // UserDatasource é bind GLOBAL do AppModule (shared/users — também
-        // usado pela aba Usuários do Estabelecimento).
+        // UserDatasource e UserAdmission são binds GLOBAIS do AppModule
+        // (shared/users — também usados pela aba Usuários do Estabelecimento).
         Bind.lazySingleton<UserRepository>(
             (i) => UserRepositoryImpl(
                 datasource: i.get<UserDatasource>(),
-                personDatasource: i.get<UserPersonDatasource>())),
+                admission: i.get<UserAdmission>())),
         Bind.factory<UserGetlist>(
             (i) => UserGetlist(repository: i.get<UserRepository>())),
         Bind.factory<UserGet>(
