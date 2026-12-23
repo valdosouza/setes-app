@@ -3,6 +3,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import 'modules/home/home_module.dart';
 import 'shared/field_config/datasource/field_config_datasource.dart';
+import 'shared/fiscal/fiscal_number_datasource.dart';
 import 'shared/fiscal/invoice_cancel_datasource.dart';
 import 'shared/fiscal/nfe_datasource.dart';
 import 'shared/fiscal/nfse_datasource.dart';
@@ -48,6 +49,10 @@ class AppModule extends Module {
         // peça comum da saga do cancelamento (o fisco é dos dois de cima)
         Bind.lazySingleton<InvoiceCancelDatasource>(
             (i) => InvoiceCancelDatasourceImpl(client: i.get<ApiClient>())),
+        // NFE.E1.P7 (D-NE302): o aviso ao ERP depois de cada ação da NF-e no
+        // fisco (setes-api) — o cubit do "No fisco" e a saga do cancelamento
+        Bind.lazySingleton<FiscalNumberDatasource>(
+            (i) => FiscalNumberDatasourceImpl(client: i.get<ApiClient>())),
         Bind.singleton<LocalPrefs>((_) => LocalPrefs()),
         // Engine de campos configuráveis (Fase 2, decisão 7): toda tela de
         // cadastro consulta a config resolvida na montagem — bind global.
