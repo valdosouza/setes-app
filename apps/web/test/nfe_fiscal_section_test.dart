@@ -62,6 +62,17 @@ const _neverSent = NfeFiscalView();
 
 class _NfeMock extends Mock implements NfeDatasource {}
 
+/// Falso do aviso ao ERP (NFE.E1.P7): grava o id de cada cópia pedida.
+class _NoticeFake implements FiscalNumberDatasource {
+  final calls = <int>[];
+
+  @override
+  Future<FiscalNumberResult> copy(int orderId) async {
+    calls.add(orderId);
+    return FiscalNumberResult(orderId: orderId);
+  }
+}
+
 /// Liga todos os callbacks e grava quem foi chamado.
 class _Calls {
   final list = <String>[];
@@ -412,6 +423,47 @@ void main() {
       await tester.tap(find.text('Cancelar nota'));
       await tester.pumpAndSettle();
       expect(results, ['curto']);
+    });
+  });
+
+  // NFE.E1.P7 mudança 2 (D-NE302): o PAINEL entrega a porta do aviso ao cubit.
+  group('o painel avisa o ERP depois do ato (NFE.E1.P7)', () {
+    Future<_NfeMock> pumpPanel(WidgetTester tester, {FiscalNumberDatasource? notice}) async {
+      final nfe = _NfeMock();
+      when(() => nfe.getView(any())).thenAnswer((_) async => _neverSent);
+      when(() => nfe.transmit(any())).thenAnswer(
+          (_) async => const NfeTransmitResult(invoiceId: 3437, kind: 'A', number: '3437', authorityCode: '100'));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: NfeFiscalPanel(
+              invoiceId: 3437,
+              datasource: nfe,
+              fiscalNumber: notice,
+              today: _today,
+              canTransmit: true,
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      return nfe;
+    }
+
+    testWidgets('"Transmitir" no painel: a nfe-api transmite e o ERP é avisado da mesma nota', (tester) async {
+      final notice = _NoticeFake();
+      final nfe = await pumpPanel(tester, notice: notice);
+      await tester.tap(find.text('Transmitir'));
+      await tester.pumpAndSettle();
+      verify(() => nfe.transmit(3437)).called(1);
+      expect(notice.calls, [3437]);
+    });
+
+    testWidgets('datasource injetado e sem a porta: o painel monta sem o Modular e não avisa', (tester) async {
+      final nfe = await pumpPanel(tester);
+      await tester.tap(find.text('Transmitir'));
+      await tester.pumpAndSettle();
+      verify(() => nfe.transmit(3437)).called(1);
     });
   });
 }

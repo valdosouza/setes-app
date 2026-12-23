@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 
+import 'fiscal_number_datasource.dart';
 import 'invoice_cancel_plan.dart' show FiscalCodes;
 import 'nfe_datasource.dart';
 import 'nfe_fiscal_entity.dart';
@@ -155,12 +156,21 @@ class NfeFiscalDanfeReady extends NfeFiscalOutcome {
 /// O CANCELAR no fisco NÃO mora aqui (NFE.E1.P2; D-F29, Q-NFE-P2-2): nenhuma
 /// tela vai ao fisco sem o plano do cancelamento da nota — é da saga comum
 /// (`invoice_cancel_saga.dart`), pelo bloc do documento.
+///
+/// NFE.E1.P7 (D-NE302): depois de TRANSMITIR e de CONSULTAR o cubit avisa o
+/// ERP ([fiscalNumber] — `POST /api/billing/{id}/fiscal-number`), que leva o
+/// número do fisco à nota. O aviso roda ANTES de o desfecho sair e mesmo com o
+/// cubit já fechado (quem volta à lista já a relê com o número); a falha dele
+/// é calada e nunca muda o desfecho do ato. [fiscalNumber] nulo = não avisa.
 class NfeFiscalCubit extends Cubit<NfeFiscalState> {
-  NfeFiscalCubit({required this.datasource, required this.invoiceId})
+  NfeFiscalCubit({required this.datasource, required this.invoiceId, this.fiscalNumber})
       : super(const NfeFiscalState(loading: true));
 
   final NfeDatasource datasource;
   final int invoiceId;
+
+  /// O aviso ao ERP (setes-api); nulo = sem aviso.
+  final FiscalNumberDatasource? fiscalNumber;
 
   final _outcomes = StreamController<NfeFiscalOutcome>.broadcast();
 
@@ -194,21 +204,25 @@ class NfeFiscalCubit extends Cubit<NfeFiscalState> {
 
   /// Um ato: trava, roda, entrega o desfecho e relê. [onUnknown] = o ato pode
   /// ter chegado ao fisco (desfecho desconhecido avisa e manda consultar).
+  /// [notifyErp] = ato que pode mudar o que o fisco registrou (transmitir,
+  /// consultar): o ERP é avisado depois do ato, qualquer que seja o desfecho,
+  /// e só então o desfecho sai (NFE.E1.P7).
   Future<void> _act<T>(Future<T> Function() run, NfeFiscalOutcome Function(T result) onSuccess,
-      {bool unknownMeansInFlight = true}) async {
+      {bool unknownMeansInFlight = true, bool notifyErp = false}) async {
     if (state.busy || isClosed) return;
     emit(state.copyWith(busy: true));
+    NfeFiscalOutcome outcome;
     try {
-      final result = await run();
-      _out(onSuccess(result));
+      outcome = onSuccess(await run());
     } catch (err) {
       final failure = _asFailure(err);
-      if (unknownMeansInFlight && isUnknownNfeOutcome(failure)) {
-        _out(NfeFiscalNotice('forms.fiscal.nfeOutcomeUnknown', detail: failure.message));
-      } else {
-        _out(NfeFiscalFailed(failure));
-      }
+      outcome = unknownMeansInFlight && isUnknownNfeOutcome(failure)
+          ? NfeFiscalNotice('forms.fiscal.nfeOutcomeUnknown', detail: failure.message)
+          : NfeFiscalFailed(failure);
     }
+    // antes do `isClosed`: o aviso sai mesmo se a tela foi deixada durante o ato
+    if (notifyErp) await notifyErpFiscalNumber(fiscalNumber, invoiceId);
+    _out(outcome);
     if (isClosed) return;
     emit(state.copyWith(busy: false));
     await load();
@@ -224,7 +238,7 @@ class NfeFiscalCubit extends Cubit<NfeFiscalState> {
         if (r.kind == 'P') return const NfeFiscalNotice('forms.fiscal.nfeTransmitProcessing');
         if (r.authorizedLate) return NfeFiscalNotice('forms.fiscal.nfeAuthorizedLate', args: [number]);
         return NfeFiscalSucceeded('forms.fiscal.nfeAuthorized', args: [number]);
-      });
+      }, notifyErp: true);
 
   /// Consultar (CONSULTAR — D-PV40). 217 com a nossa chave não grava: oferece
   /// o "Reconferir" (D-NE235).
@@ -243,7 +257,7 @@ class NfeFiscalCubit extends Cubit<NfeFiscalState> {
             : NfeFiscalNotice('forms.serviceOrder.fiscalRefreshUnchanged', detail: r.reason);
       }
       return const NfeFiscalSucceeded('forms.serviceOrder.fiscalRefreshChanged');
-    });
+    }, notifyErp: true);
     if (!isClosed) emit(state.copyWith(reconfirmOffered: notRegistered));
   }
 

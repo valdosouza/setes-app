@@ -8,11 +8,17 @@
 // (4) o aviso dos 7 dias (D-NE279) com data fixa: 8 dias avisa, 7 e 6 não;
 // (5) o detalhe do pedido lê `invoiceDtEmission` (setes-api:NFE.E1.P10,
 //     Q-NFE-P1-6); o da devolução, no order_return_nfe_test (mudança 5).
+// (6) NFE.E1.P7 mudança 2 (D-NE302): depois de transmitir e de consultar o
+//     cubit AVISA o ERP (`fiscal-number`) antes de entregar o desfecho e de
+//     reler a voz, mesmo com o cubit já fechado; a falha e a demora do aviso
+//     não mudam o desfecho; reconferir, XML e DANFE não avisam.
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:core/core.dart';
+// ignore: depend_on_referenced_packages
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:setes_web/app/modules/orders/domain/entity/order_entity.dart';
 import 'package:setes_web/app/shared/fiscal/fiscal.dart';
@@ -97,6 +103,40 @@ const _authorized = NfeFiscalView(
   cubit.outcomes.listen(out.add);
   return (cubit: cubit, ds: ds, out: out);
 }
+
+/// Falso do aviso ao ERP: grava `fiscal-number <id>` na MESMA lista do
+/// [_FakeNfe] (a ordem entre o ato, o aviso e a releitura é o que se prova).
+class _FakeNotice implements FiscalNumberDatasource {
+  _FakeNotice(this.calls);
+  final List<String> calls;
+
+  /// O que a cópia responde: null = sucesso; [Failure] = lança.
+  Failure? failure;
+
+  /// Segura a resposta até o teste soltar (ou para sempre).
+  Completer<void>? gate;
+
+  @override
+  Future<FiscalNumberResult> copy(int orderId) async {
+    calls.add('fiscal-number $orderId');
+    if (gate != null) await gate!.future;
+    if (failure != null) throw failure!;
+    return FiscalNumberResult(orderId: orderId, invoiceNumber: '3437', situation: 'authorized');
+  }
+}
+
+/// O mesmo cubit da nota 3437, agora COM a porta do aviso (NFE.E1.P7).
+({NfeFiscalCubit cubit, _FakeNfe ds, _FakeNotice notice, List<NfeFiscalOutcome> out}) _makeWithNotice() {
+  final ds = _FakeNfe();
+  final notice = _FakeNotice(ds.calls);
+  final cubit = NfeFiscalCubit(datasource: ds, invoiceId: 3437, fiscalNumber: notice);
+  final out = <NfeFiscalOutcome>[];
+  cubit.outcomes.listen(out.add);
+  return (cubit: cubit, ds: ds, notice: notice, out: out);
+}
+
+const _sent = NfeTransmitResult(invoiceId: 3437, kind: 'A', number: '3437', authorityCode: '100');
+const _sentOutcome = NfeFiscalSucceeded('forms.fiscal.nfeAuthorized', args: ['3437']);
 
 void main() {
   group('leitura da voz', () {
@@ -273,6 +313,121 @@ void main() {
     test('o pedido lê invoiceDtEmission; ausente = nulo', () {
       expect(OrderFull.fromJson({'id': 1, 'invoiceDtEmission': '2026-11-30'}).invoiceDtEmission, '2026-11-30');
       expect(OrderFull.fromJson({'id': 1}).invoiceDtEmission, isNull);
+    });
+  });
+
+  group('o aviso ao ERP depois do ato (NFE.E1.P7, D-NE302)', () {
+    test('(a) transmitir autorizado: ato, aviso, releitura — nessa ordem', () async {
+      final t = _makeWithNotice()..ds.transmitAnswer = _sent;
+      await t.cubit.transmit();
+      await Future<void>.delayed(Duration.zero);
+      expect(t.ds.calls, ['transmit 3437', 'fiscal-number 3437', 'view 3437']);
+      expect(t.out, [_sentOutcome]);
+      expect(t.cubit.state.busy, isFalse);
+    });
+
+    test('(b) consultar: ato, aviso, releitura', () async {
+      final t = _makeWithNotice()..ds.refreshAnswer = const NfeRefreshResult(changed: true);
+      await t.cubit.refresh();
+      await Future<void>.delayed(Duration.zero);
+      expect(t.ds.calls, ['refresh 3437', 'fiscal-number 3437', 'view 3437']);
+      expect(t.out, [const NfeFiscalSucceeded('forms.serviceOrder.fiscalRefreshChanged')]);
+    });
+
+    test('(c) desfecho desconhecido e recusa: o aviso roda do mesmo jeito e o desfecho é o de sempre', () async {
+      final unknown = _makeWithNotice()
+        ..ds.transmitAnswer = const Failure(message: 'fisco fora', statusCode: 503, code: 'FISCAL_AUTHORITY_UNAVAILABLE');
+      await unknown.cubit.transmit();
+      await Future<void>.delayed(Duration.zero);
+      expect(unknown.ds.calls, ['transmit 3437', 'fiscal-number 3437', 'view 3437']);
+      expect(unknown.out.single,
+          isA<NfeFiscalNotice>().having((n) => n.messageKey, 'key', 'forms.fiscal.nfeOutcomeUnknown'));
+
+      const refusal = Failure(message: 'Rejeição 778', statusCode: 422, code: 'FISCAL_DOCUMENT_REJECTED');
+      final refused = _makeWithNotice()..ds.transmitAnswer = refusal;
+      await refused.cubit.transmit();
+      await Future<void>.delayed(Duration.zero);
+      expect(refused.ds.calls, ['transmit 3437', 'fiscal-number 3437', 'view 3437']);
+      expect(refused.out, [const NfeFiscalFailed(refusal)]);
+    });
+
+    test('(d) a falha do aviso (409, 503, rede) é calada: mesmo desfecho, nenhum a mais, a voz é relida', () async {
+      for (final f in [
+        const Failure(message: 'conflito', statusCode: 409, code: 'INVOICE_NUMBER_CONFLICT'),
+        const Failure(message: 'voz fora', statusCode: 503, code: 'FISCAL_VOICE_UNAVAILABLE'),
+        const NetworkFailure(),
+      ]) {
+        final t = _makeWithNotice()
+          ..ds.transmitAnswer = _sent
+          ..notice.failure = f;
+        await t.cubit.transmit();
+        await Future<void>.delayed(Duration.zero);
+        expect(t.out, [_sentOutcome], reason: '${f.code ?? f.runtimeType}');
+        expect(t.ds.calls, ['transmit 3437', 'fiscal-number 3437', 'view 3437']);
+        expect(t.cubit.state.busy, isFalse);
+      }
+    });
+
+    test('(e) reconferir, XML e DANFE não avisam', () async {
+      final t = _makeWithNotice()
+        ..ds.reconfirmAnswer = const NfeReconfirmResult(recorded: true)
+        ..ds.xmlAnswer = const NfeXml(accessKey: '41', procNfe: '<nfeProc/>')
+        ..ds.danfeAnswer = 'JVBERi0=';
+      await t.cubit.reconfirm();
+      await t.cubit.xml();
+      await t.cubit.danfe();
+      expect(t.ds.calls.where((c) => c.startsWith('fiscal-number')), isEmpty);
+    });
+
+    test('(f) cubit sem a porta: nenhum aviso', () async {
+      final t = _make()..ds.transmitAnswer = _sent;
+      await t.cubit.transmit();
+      await Future<void>.delayed(Duration.zero);
+      expect(t.ds.calls, ['transmit 3437', 'view 3437']);
+      expect(t.out, [_sentOutcome]);
+    });
+
+    test('(g) o desfecho só sai depois do aviso (e o botão segue travado até lá)', () async {
+      final t = _makeWithNotice()
+        ..ds.transmitAnswer = _sent
+        ..notice.gate = Completer<void>();
+      final act = t.cubit.transmit();
+      await Future<void>.delayed(Duration.zero);
+      expect(t.ds.calls, ['transmit 3437', 'fiscal-number 3437']);
+      expect(t.out, isEmpty);
+      expect(t.cubit.state.busy, isTrue);
+      t.notice.gate!.complete();
+      await act;
+      await Future<void>.delayed(Duration.zero);
+      expect(t.out, [_sentOutcome]);
+      expect(t.ds.calls.last, 'view 3437');
+    });
+
+    test('(h) tela deixada durante o ato: o aviso sai mesmo com o cubit fechado, e nada é relido', () async {
+      final t = _makeWithNotice()
+        ..ds.gate = Completer<void>()
+        ..ds.transmitAnswer = _sent;
+      final act = t.cubit.transmit();
+      await Future<void>.delayed(Duration.zero);
+      await t.cubit.close();
+      t.ds.gate!.complete();
+      await act;
+      expect(t.ds.calls, ['transmit 3437', 'fiscal-number 3437']);
+    });
+
+    test('(i) o ERP não responde: passado o tempo-limite o desfecho sai e a voz é relida', () {
+      fakeAsync((async) {
+        final t = _makeWithNotice()
+          ..ds.transmitAnswer = _sent
+          ..notice.gate = Completer<void>();
+        t.cubit.transmit();
+        async.elapse(fiscalNumberNoticeTimeout - const Duration(seconds: 1));
+        expect(t.out, isEmpty);
+        async.elapse(const Duration(seconds: 2));
+        expect(t.out, [_sentOutcome]);
+        expect(t.ds.calls, ['transmit 3437', 'fiscal-number 3437', 'view 3437']);
+        expect(t.cubit.state.busy, isFalse);
+      });
     });
   });
 }

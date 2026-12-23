@@ -11,6 +11,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 import '../feedback/feedback.dart';
 import '../web/open_data_url.dart';
 import 'fiscal_format.dart';
+import 'fiscal_number_datasource.dart';
 import 'fiscal_state.dart';
 import 'nfe_datasource.dart';
 import 'nfe_fiscal_cubit.dart';
@@ -245,6 +246,7 @@ class NfeFiscalPanel extends StatefulWidget {
     this.onApplyLocalCancel,
     this.reloadToken = 0,
     this.datasource,
+    this.fiscalNumber,
     this.today,
     super.key,
   });
@@ -273,6 +275,12 @@ class NfeFiscalPanel extends StatefulWidget {
 
   /// null = o [NfeDatasource] registrado no app (o teste injeta um falso).
   final NfeDatasource? datasource;
+
+  /// O aviso ao ERP depois de transmitir e de consultar (NFE.E1.P7). Com o
+  /// [datasource] injetado (teste; o diálogo do Controle de sequência, que não
+  /// tem ato), vale o que vier aqui — null = sem aviso; sem ele, o
+  /// [FiscalNumberDatasource] registrado no app.
+  final FiscalNumberDatasource? fiscalNumber;
   final DateTime? today;
 
   @override
@@ -289,6 +297,8 @@ class _NfeFiscalPanelState extends State<NfeFiscalPanel> {
     _cubit = NfeFiscalCubit(
       datasource: widget.datasource ?? Modular.get<NfeDatasource>(),
       invoiceId: widget.invoiceId,
+      fiscalNumber:
+          widget.datasource != null ? widget.fiscalNumber : Modular.get<FiscalNumberDatasource>(),
     );
     _sub = _cubit.outcomes.listen(_onOutcome);
     _cubit.load();
