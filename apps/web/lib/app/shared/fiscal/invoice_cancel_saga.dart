@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 
+import 'fiscal_number_datasource.dart';
 import 'invoice_cancel_datasource.dart';
 import 'invoice_cancel_plan.dart';
 import 'nfe_datasource.dart';
@@ -87,12 +88,21 @@ class InvoiceCancelOutcome extends Equatable {
 /// as APIs. Os datasources LANÇAM; a saga captura em cada chamada, pela régua
 /// do `_asFailure` das peças do "No fisco" ([Failure] passa; o resto vira falha
 /// técnica com o serviço da chamada), e devolve `Either` com o estágio.
+///
+/// NFE.E1.P7 (D-NE302): depois de a NF-e ser cancelada no fisco a saga avisa o
+/// ERP ([fiscalNumber] — `POST /api/billing/{id}/fiscal-number`), que copia a
+/// situação nova para a nota e para o controle de sequência. A falha do aviso
+/// é calada e nunca muda o desfecho; [fiscalNumber] nulo = não avisa. A NFS-e
+/// não avisa (a cópia é só do modelo numerado na transmissão).
 class InvoiceCancelSaga {
-  const InvoiceCancelSaga({required this.invoice, required this.nfe, required this.nfse});
+  const InvoiceCancelSaga({required this.invoice, required this.nfe, required this.nfse, this.fiscalNumber});
 
   final InvoiceCancelDatasource invoice;
   final NfeDatasource nfe;
   final NfseDatasource nfse;
+
+  /// O aviso ao ERP (setes-api); nulo = sem aviso.
+  final FiscalNumberDatasource? fiscalNumber;
 
   /// Só do app (D-F149): o plano relido não é o que a tela viu.
   static const _changed =
@@ -143,6 +153,8 @@ class InvoiceCancelSaga {
   Future<InvoiceAuthorityCancelled> _cancelAt(InvoiceBranch branch, int orderId, String reason) async {
     if (branch == InvoiceBranch.merchandise) {
       final r = await nfe.cancel(orderId, reason);
+      // o fisco cancelou: o ERP é avisado antes de a saga seguir (NFE.E1.P7)
+      await notifyErpFiscalNumber(fiscalNumber, orderId);
       return InvoiceAuthorityCancelled(branch: branch, warnings: r.warnings, incident: r.incident);
     }
     final r = await nfse.cancel(orderId, reason);

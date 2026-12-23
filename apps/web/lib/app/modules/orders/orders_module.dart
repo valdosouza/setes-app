@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
+import '../../shared/fiscal/fiscal_number_datasource.dart';
 import '../../shared/fiscal/invoice_cancel_datasource.dart';
 import '../../shared/fiscal/invoice_cancel_saga.dart';
 import '../../shared/fiscal/nfe_datasource.dart';
@@ -73,6 +74,8 @@ class OrdersModule extends Module {
               invoice: i.get<InvoiceCancelDatasource>(),
               nfe:     i.get<NfeDatasource>(),
               nfse:    i.get<NfseDatasource>(),
+              // NFE.E1.P7 (D-NE302): o aviso ao ERP depois do cancelar no fisco
+              fiscalNumber: i.get<FiscalNumberDatasource>(),
             )),
         Bind.factory<OrderNegotiationGet>(
             (i) => OrderNegotiationGet(repository: i.get<OrderRepository>())),

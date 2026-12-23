@@ -16,6 +16,9 @@
 //     falha técnica com o serviço da chamada;
 // (7) mudança 4: a 1ª leitura do plano, a da tela (`plan`), só lê — devolve o
 //     plano do documento pedido ou a falha convertida.
+// (8) NFE.E1.P7 mudança 3 (D-NE302): depois de a NF-e ser cancelada no fisco
+//     a saga AVISA o ERP (`fiscal-number`); a NFS-e não avisa; a falha do
+//     aviso não muda o desfecho; fisco que recusa não avisa.
 
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
@@ -65,6 +68,8 @@ class _NfeMock extends Mock implements NfeDatasource {}
 
 class _NfseMock extends Mock implements NfseDatasource {}
 
+class _FiscalNumberMock extends Mock implements FiscalNumberDatasource {}
+
 typedef _Stopped = Left<InvoiceCancelFailure, InvoiceCancelOutcome>;
 typedef _StoppedAtAuthority = Left<InvoiceCancelFailure, InvoiceAuthorityCancelled>;
 
@@ -75,6 +80,18 @@ void main() {
   late List<String> calls;
 
   InvoiceCancelSaga saga() => InvoiceCancelSaga(invoice: invoice, nfe: nfe, nfse: nfse);
+
+  /// A saga COM a porta do aviso ao ERP (NFE.E1.P7): a cópia grava
+  /// `fiscal-number <id>` em [calls]; [answer] = o que ela responde ou lança.
+  InvoiceCancelSaga sagaWithNotice({Object answer = const FiscalNumberResult(orderId: _orderId)}) {
+    final notice = _FiscalNumberMock();
+    when(() => notice.copy(any())).thenAnswer((i) async {
+      calls.add('fiscal-number ${i.positionalArguments.first}');
+      if (answer is FiscalNumberResult) return answer;
+      throw answer;
+    });
+    return InvoiceCancelSaga(invoice: invoice, nfe: nfe, nfse: nfse, fiscalNumber: notice);
+  }
 
   /// O que o setes-api responde a cada releitura do plano, em sequência (o
   /// último se repete): um plano, ou o que a chamada lança.
@@ -635,6 +652,87 @@ void main() {
         'INVALID_RESPONSE · setes-api',
         [_nfeDone, _nfseDone]
       ]);
+    });
+  });
+
+  group('o aviso ao ERP depois de cancelar a NF-e no fisco (NFE.E1.P7, D-NE302)', () {
+    test('(a) botão da NF-e: o fisco cancela e o ERP é avisado, uma vez, logo depois', () async {
+      plans([_free]);
+
+      final r = await sagaWithNotice().atAuthority(_orderId, _reason, _merchandise, standing: const {});
+
+      expect(r, const Right<InvoiceCancelFailure, InvoiceAuthorityCancelled>(_nfeDone));
+      expect(calls, ['plan', 'nfe', 'fiscal-number 7374']);
+      verifyNever(() => invoice.cancel(any(), any()));
+    });
+
+    test('(b) botão da NFS-e: nenhum aviso', () async {
+      plans([_free]);
+
+      final r = await sagaWithNotice().atAuthority(_orderId, _reason, _service, standing: const {});
+
+      expect(r, const Right<InvoiceCancelFailure, InvoiceAuthorityCancelled>(_nfseDone));
+      expect(calls, ['plan', 'nfse']);
+    });
+
+    test('(c) a cadeia com as duas notas: o aviso vem depois da NF-e e antes da NFS-e; a nota é cancelada no fim', () async {
+      plans([_both, _onlyService]);
+
+      final r = await sagaWithNotice()(_orderId, _reason, standing: {_service, _merchandise});
+
+      expect(calls, ['plan', 'nfe', 'fiscal-number 7374', 'plan', 'nfse', 'post']);
+      expect(
+          r,
+          const Right<InvoiceCancelFailure, InvoiceCancelOutcome>(
+              InvoiceCancelOutcome(result: _local, authority: [_nfeDone, _nfseDone])));
+    });
+
+    test('(d) a falha do aviso é calada: o botão e a cadeia terminam como sem ela', () async {
+      for (final failure in <Object>[
+        const Failure(message: 'conflito', statusCode: 409, code: 'INVOICE_NUMBER_CONFLICT'),
+        const Failure(message: 'voz fora', statusCode: 503, code: 'FISCAL_VOICE_UNAVAILABLE'),
+        const NetworkFailure(),
+        StateError('resposta ilegível'),
+      ]) {
+        calls.clear();
+        plans([_free]);
+        final button =
+            await sagaWithNotice(answer: failure).atAuthority(_orderId, _reason, _merchandise, standing: const {});
+        expect(button, const Right<InvoiceCancelFailure, InvoiceAuthorityCancelled>(_nfeDone), reason: '$failure');
+        expect(calls, ['plan', 'nfe', 'fiscal-number 7374']);
+
+        calls.clear();
+        plans([_both, _onlyService]);
+        final chain = await sagaWithNotice(answer: failure)(_orderId, _reason, standing: {_service, _merchandise});
+        expect(
+            chain,
+            const Right<InvoiceCancelFailure, InvoiceCancelOutcome>(
+                InvoiceCancelOutcome(result: _local, authority: [_nfeDone, _nfseDone])),
+            reason: '$failure');
+        expect(calls, ['plan', 'nfe', 'fiscal-number 7374', 'plan', 'nfse', 'post']);
+      }
+    });
+
+    test('(e) o fisco recusa (ou não responde) o cancelamento da NF-e: nenhum aviso', () async {
+      for (final failure in <Failure>[_refused, const NetworkFailure()]) {
+        calls.clear();
+        plans([_free]);
+        nfeAnswers(failure);
+
+        final r = await sagaWithNotice().atAuthority(_orderId, _reason, _merchandise, standing: const {});
+
+        expect(r.isLeft(), isTrue);
+        expect(calls, ['plan', 'nfe']);
+      }
+    });
+
+    test('(f) saga sem a porta: nada muda', () async {
+      plans([_onlyMerchandise]);
+
+      final r = await saga()(_orderId, _reason, standing: {_merchandise});
+
+      expect(calls, ['plan', 'nfe', 'post']);
+      expect(r.fold((_) => null, (o) => o.authority), [_nfeDone]);
     });
   });
 }
