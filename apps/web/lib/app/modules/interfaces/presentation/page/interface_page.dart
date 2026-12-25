@@ -6,6 +6,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 import '../../../../shared/feedback/feedback.dart';
+import '../../../../shared/feedback/form_pendency.dart';
 import '../../../../shared/field_config/field_config_loader.dart';
 import '../../../../shared/register/field_config_merge.dart';
 import '../../../../shared/register/register_form_page.dart';
@@ -67,6 +68,19 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
   /// Deixou de ser texto livre — dropdown no estado da página.
   String _kind = 'T';
 
+  /// A marca "tela só da Setes" (setes-app:AUTH.E4.P1): 'S' só da Setes, 'N' do cliente. Na tela nova começa
+  /// SEM escolha e salvar sem ela é pendência (SETES-APP#49) — a auth-api a exige na criação e a coluna não
+  /// tem DEFAULT (quem cria a tela diz de quem ela é). Na alteração, a que a tela já tem.
+  String? _vendorOnly;
+  final _vendorOnlyKey = GlobalKey<FormFieldState<String>>();
+  final _vendorOnlyFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _vendorOnlyFocus.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -126,6 +140,7 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
     setState(() {
       _selectedPrivilegeIds = {};
       _kind = 'T';
+      _vendorOnly = null;
     });
     _bloc.add(const InterfaceNewPressed());
   }
@@ -134,6 +149,7 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
     setState(() {
       _selectedPrivilegeIds = entity.privilegeIds.toSet();
       _kind = entity.kind == 'R' ? 'R' : 'T';
+      _vendorOnly = entity.vendorOnly == 'S' || entity.vendorOnly == 'N' ? entity.vendorOnly : null;
     });
     _bloc.add(InterfaceEditPressed(entity));
   }
@@ -157,6 +173,36 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
               ? 'forms.interface.kindResource'.tr()
               : 'forms.interface.kindScreen'.tr(),
           onChanged: (kind) => setState(() => _kind = kind ?? 'T'),
+        ),
+        const SizedBox(height: 16),
+      ];
+
+  String? _vendorOnlyPendency() => _vendorOnly == null ? 'forms.interface.vendorOnlyRequired' : null;
+
+  /// R3 — a marca fica fora da fábrica (como o Tipo), então a pendência dela é da página: dialog → OK →
+  /// marca e foca SÓ ela; a fábrica já validou os campos dela antes de chamar o onSave.
+  List<PendencyField> get _pendencyFields => [
+        PendencyField(
+          name: 'vendorOnly',
+          validate: _vendorOnlyPendency,
+          focusNode: _vendorOnlyFocus,
+          fieldKey: _vendorOnlyKey,
+        ),
+      ];
+
+  /// A marca "de quem é a tela" (setes-app:AUTH.E4.P1): 'S' Só da Setes × 'N' Do cliente.
+  List<Widget> _buildVendorOnlySection() => [
+        SetesDropdown<String>(
+          fieldKey: _vendorOnlyKey,
+          focusNode: _vendorOnlyFocus,
+          label: 'forms.interface.vendorOnly'.tr(),
+          items: const ['S', 'N'],
+          value: _vendorOnly,
+          itemLabel: (mark) => mark == 'S'
+              ? 'forms.interface.vendorOnlySetes'.tr()
+              : 'forms.interface.vendorOnlyCustomer'.tr(),
+          validator: (_) => _vendorOnlyPendency()?.tr(),
+          onChanged: (mark) => setState(() => _vendorOnly = mark),
         ),
         const SizedBox(height: 16),
       ];
@@ -239,6 +285,7 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
       ], fieldConfig),
       extraChildren: [
         ..._buildKindSection(),
+        ..._buildVendorOnlySection(),
         ..._buildPrivilegesSection(),
         const SizedBox(height: 16),
         // Catálogo de configurações da interface (decisões 6 e 7) — CRUD
@@ -251,18 +298,22 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
           onConfigureRetired: _unmarkConfigurePair,
         ),
       ],
-      onSave: (values) => _bloc.add(InterfaceSaveRequested(
-        entity: InterfaceEntity(
-          id:           creating ? 0 : editing.id, // ignorado no POST
-          description:  values['description'] ?? '',
-          groupDefault: _nullIfEmpty(values['groupDefault']),
-          i18nKey:      _nullIfEmpty(values['i18nKey']),
-          kind:         _kind,
-          position:     _nullIfEmpty(values['position']),
-          privilegeIds: _selectedPrivilegeIds.toList()..sort(),
-        ),
-        creating: creating,
-      )),
+      onSave: (values) async {
+        if (!await ensureNoPendency(context, _pendencyFields)) return;
+        _bloc.add(InterfaceSaveRequested(
+          entity: InterfaceEntity(
+            id:           creating ? 0 : editing.id, // ignorado no POST
+            description:  values['description'] ?? '',
+            groupDefault: _nullIfEmpty(values['groupDefault']),
+            i18nKey:      _nullIfEmpty(values['i18nKey']),
+            kind:         _kind,
+            vendorOnly:   _vendorOnly,
+            position:     _nullIfEmpty(values['position']),
+            privilegeIds: _selectedPrivilegeIds.toList()..sort(),
+          ),
+          creating: creating,
+        ));
+      },
       onCancel: () => _bloc.add(const InterfaceBackToListPressed()),
       onDelete: creating
           ? null
@@ -284,6 +335,8 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
           e.description ?? '',
           if ((e.groupDefault ?? '').isNotEmpty) e.groupDefault!,
           if ((e.i18nKey ?? '').isNotEmpty) e.i18nKey!,
+          // o selo das telas só da Setes (SETES-APP#50); as do cliente ficam como estão
+          if (e.vendorOnly == 'S') 'forms.interface.vendorOnlyBadge'.tr(),
         ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
@@ -326,7 +379,13 @@ class _InterfacePageState extends State<InterfacePage> with FieldConfigLoader {
           }
           final failure = (state as InterfaceActionFailure).failure;
           final form = _formPageKey.currentState;
-          if (failure.fields.isNotEmpty && form != null) {
+          // A marca fica fora da fábrica: a recusa dela (a guarda da auth-api, `fields: vendorOnly`) vai à
+          // ponte da página, que mostra só a mensagem e foca a marca (UX-MSG-02, UX-MSG-04) — a da fábrica
+          // não a conhece e mostraria o nome técnico do campo.
+          if (failure.fields.isNotEmpty &&
+              _pendencyFields.any((f) => matchesServerFieldPath(f.name, failure.fields.first.field))) {
+            showServerFieldFeedback(context, failure, _pendencyFields);
+          } else if (failure.fields.isNotEmpty && form != null) {
             form.showServerFieldError(failure);
           } else {
             showFailureFeedback(context, failure);
