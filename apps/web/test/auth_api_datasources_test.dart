@@ -200,6 +200,30 @@ void main() {
       expect(await rig.call(ds.getPrivileges), ['GET http://auth/v1/privileges?pageSize=100']);
     });
 
+    // setes-app:AUTH.E4.P1 (mudança 1 da ficha): a marca "tela só da Setes" no corpo, e lida da auth-api.
+    test('a marca vendorOnly vai no corpo do POST e do PUT; sem ela, o PUT não manda a chave', () async {
+      final rig = TwoApiRig();
+      final ds = InterfaceDatasourceImpl(client: rig.auth);
+      rig.on('POST http://auth/v1/interfaces', 201, {
+        'ok': true,
+        'data': {'id': 31},
+      });
+      expect(await ds.post(const InterfaceEntity(id: 0, description: 'X', kind: 'T', vendorOnly: 'N')), 31);
+      await ds.put(const InterfaceEntity(id: 30, description: 'X', kind: 'T', vendorOnly: 'S'));
+      await ds.put(const InterfaceEntity(id: 30, description: 'X', kind: 'T'));
+      final bodies = [for (final c in rig.calls) c.body as Map<String, dynamic>];
+      expect(rig.lines, ['POST http://auth/v1/interfaces', 'PUT http://auth/v1/interfaces/30', 'PUT http://auth/v1/interfaces/30']);
+      expect(bodies[0]['vendorOnly'], 'N');
+      expect(bodies[1]['vendorOnly'], 'S');
+      expect(bodies[2].containsKey('vendorOnly'), isFalse);
+    });
+
+    test('InterfaceEntity.fromJson lê a marca e a deixa nula quando não vem', () {
+      expect(InterfaceEntity.fromJson({'id': 1, 'description': 'A', 'vendorOnly': 'S'}).vendorOnly, 'S');
+      expect(InterfaceEntity.fromJson({'id': 2, 'description': 'B', 'vendorOnly': 'N'}).vendorOnly, 'N');
+      expect(InterfaceEntity.fromJson({'id': 3, 'description': 'C'}).vendorOnly, isNull);
+    });
+
     test('configurações: setes-api (/api/interfaces/:id/configs) pelo InterfaceConfigCatalogDatasource', () async {
       final rig = _Rig();
       final ds = InterfaceConfigCatalogDatasourceImpl(client: rig.erp);

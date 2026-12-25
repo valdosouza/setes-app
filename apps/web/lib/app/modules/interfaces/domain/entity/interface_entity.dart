@@ -13,6 +13,7 @@ class InterfaceEntity extends Equatable {
     this.i18nKey,
     this.description,
     this.kind,
+    this.vendorOnly,
     this.position,
     this.privilegeIds = const [],
   });
@@ -22,6 +23,10 @@ class InterfaceEntity extends Equatable {
   final String? i18nKey;
   final String? description;
   final String? kind;
+
+  /// A marca "tela só da Setes" (`tb_interface.vendor_only`, setes-app:AUTH.E4.P1): 'S' só da Setes, 'N' do
+  /// cliente; null = ainda sem escolha (tela nova — SETES-APP#49).
+  final String? vendorOnly;
   final String? position;
 
   /// Privilégios vinculados (tb_interface_has_privilege ativos) —
@@ -35,6 +40,7 @@ class InterfaceEntity extends Equatable {
         i18nKey:      json['i18nKey'] as String?,
         description:  json['description'] as String?,
         kind:         json['kind'] as String?,
+        vendorOnly:   json['vendorOnly'] as String?,
         position:     json['position'] as String?,
         privilegeIds: (json['privilegeIds'] as List<dynamic>? ?? [])
             .map((e) => (e as num).toInt())
@@ -43,5 +49,5 @@ class InterfaceEntity extends Equatable {
 
   @override
   List<Object?> get props =>
-      [id, groupDefault, i18nKey, description, kind, position, privilegeIds];
+      [id, groupDefault, i18nKey, description, kind, vendorOnly, position, privilegeIds];
 }

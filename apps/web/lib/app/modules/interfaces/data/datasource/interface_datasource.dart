@@ -35,6 +35,9 @@ class InterfaceDatasourceImpl implements InterfaceDatasource {
         'i18nKey':      entity.i18nKey,
         'description':  entity.description,
         'kind':         entity.kind,
+        // a marca "tela só da Setes" (setes-app:AUTH.E4.P1): obrigatória na criação — a tela não salva sem
+        // ela (SETES-APP#49); ausente na alteração, a auth-api mantém a que está.
+        if (entity.vendorOnly != null) 'vendorOnly': entity.vendorOnly,
         'position':     entity.position,
         'privilegeIds': entity.privilegeIds,
       };
