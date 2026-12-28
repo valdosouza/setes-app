@@ -122,10 +122,11 @@ void main() {
     await tester.enterText(_field('Senha atual'), 'errada');
     await tester.tap(find.text('Enviar código'));
     await _settle(tester);
-    expect(find.textContaining('Senha atual incorreta'), findsOneWidget, reason: 'o diálogo');
+    expect(find.textContaining('Depois de várias tentativas'), findsOneWidget, reason: 'o diálogo com o texto inteiro da API');
     await _ok(tester);
     expect(_focused(tester, 'Senha atual'), isTrue);
-    expect(find.textContaining('Senha atual incorreta'), findsOneWidget, reason: 'a marca no campo');
+    expect(find.text('Senha atual incorreta.'), findsOneWidget, reason: 'a marca no campo, com o texto do campo');
+    expect(find.textContaining('Depois de várias tentativas'), findsNothing);
     expect(find.byType(TextFormField), findsOneWidget, reason: 'segue na etapa 1');
   });
 
@@ -137,6 +138,14 @@ void main() {
     expect(find.text('Muitos códigos pedidos para esta conta — peça de novo mais tarde'), findsOneWidget);
     await _ok(tester);
     expect(_field('Senha atual'), findsOneWidget);
+    expect(_focused(tester, 'Senha atual'), isTrue, reason: 'o foco volta ao campo da etapa depois do diálogo sem campo');
+  });
+
+  testWidgets('o campo do código aceita só dígitos, até 6', (tester) async {
+    await _open(tester);
+    await _toCodeStep(tester);
+    await tester.enterText(_field('Código recebido por e-mail'), '12a3b45678');
+    expect(tester.widget<TextFormField>(_field('Código recebido por e-mail')).controller!.text, '123456');
   });
 
   testWidgets('na etapa 2: senha fraca e senhas diferentes barram com o foco no campo; nada vai à API', (tester) async {

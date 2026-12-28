@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:setes_validators/setes_validators.dart';
@@ -155,9 +156,16 @@ class _MyPasswordPageState extends State<MyPasswordPage> {
     await _onFailure(failure, state.step);
   }
 
+  /// Depois de um diálogo sem campo, o foco volta ao primeiro campo da etapa (o botão que o teclado acionou ficou desligado
+  /// durante o envio e perdeu o foco — UX-TEC-02/04).
+  Future<void> _dialogThenFocus(Failure failure, MyPasswordStep step) async {
+    await showAuthFailureDialog(context, failure);
+    if (mounted) (step == MyPasswordStep.code ? _codeFocus : _currentFocus).requestFocus();
+  }
+
   Future<void> _onFailure(Failure failure, MyPasswordStep step) async {
     if (isTechnicalFailure(failure)) {
-      await showAuthFailureDialog(context, failure);
+      await _dialogThenFocus(failure, step);
       return;
     }
     // o campo que a API apontou; sem campo, o da etapa (a recusa da senha atual é dela; o teto de códigos e o 400 de campo ausente
@@ -169,11 +177,16 @@ class _MyPasswordPageState extends State<MyPasswordPage> {
     ]) {
       final message = failure.fieldMessage(field);
       if (message != null) {
-        await _pend(field, failure.message.tr(), focus: focus, key: key);
+        // o diálogo com o texto inteiro da API; a marca no campo, o texto do campo (mais curto)
+        await showAuthFailureDialog(context, failure);
+        if (!mounted) return;
+        _marks[field] = (message.tr(), _controllerOf(field).text);
+        key.currentState?.validate();
+        focus.requestFocus();
         return;
       }
     }
-    await showAuthFailureDialog(context, failure);
+    await _dialogThenFocus(failure, step);
   }
 
   Widget _field({
@@ -187,6 +200,7 @@ class _MyPasswordPageState extends State<MyPasswordPage> {
     TextInputAction action = TextInputAction.next,
     ValueChanged<String>? onSubmitted,
     bool autofocus = false,
+    List<TextInputFormatter>? formatters,
   }) =>
       SetesTextField(
         fieldKey: key,
@@ -197,6 +211,7 @@ class _MyPasswordPageState extends State<MyPasswordPage> {
         keyboardType: keyboard,
         textInputAction: action,
         autofocus: autofocus,
+        inputFormatters: formatters,
         validator: (value) => _markOf(field, value),
         onChanged: (_) {
           if (_marks.remove(field) != null) key.currentState?.validate();
@@ -232,6 +247,8 @@ class _MyPasswordPageState extends State<MyPasswordPage> {
           focus: _codeFocus,
           key: _codeKey,
           keyboard: TextInputType.number,
+          // a auth-api gera sempre 6 dígitos (`auth.service.ts:976`) — UX-FRM-02
+          formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
         ),
         const SizedBox(height: 16),
         _field(
