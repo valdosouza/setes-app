@@ -33,6 +33,7 @@ import 'package:setes_web/app/shared/field_config/datasource/field_config_dataso
 import 'package:setes_web/app/shared/field_config/entity/field_config_entity.dart';
 import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
+import 'package:setes_web/app/shared/session/current_interface.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 class _RepoMock extends Mock implements MerchandiseRepository {}
@@ -443,4 +444,59 @@ void main() {
     expect(await _dismissDialog(tester), contains('GTIN já usado pelo produto 42'));
     await _close(tester, bloc);
   });
+
+  // PROD.E2.P7.T1 (ficha `projetos/setes-app/SUBJECT/PROD/ficha-prod-e2-p7-criar-na-hora-catalogar.md`, mudança 2; D-PR33, PM-48):
+  // na ficha, o "criar na hora" de marca, unidade e embalagem só aparece com o CATALOGAR na interface `merchandise`. Os casos (c) e
+  // (d) acima seguem provando o caminho com o menu ausente (D-PV17: libera).
+  group('criar na hora só com o CATALOGAR', () {
+    const createRow = ValueKey('setes-lookup-create');
+    const noCatalog = ['VISUALIZAR', 'INSERIR', 'ALTERAR'];
+    const fields = ['Marca', 'Unidade', 'Embalagem'];
+    tearDown(CurrentInterface.reset);
+
+    testWidgets('(n) sem o CATALOGAR marca, unidade e embalagem só pesquisam', (tester) async {
+      CurrentInterface.value = const MenuInterface(id: 1, description: 'merchandise', privileges: noCatalog);
+      final bloc = await _pump(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await _settle(tester);
+      for (final label in fields) {
+        await _openCatalogLookup(tester, label, 'Zeta');
+        expect(find.byKey(createRow), findsNothing, reason: label);
+        expect(find.text('Criar «Zeta»'), findsNothing, reason: label);
+        await _closeCatalogLookup(tester);
+      }
+      verifyNever(() => _lookup.createBrand(any()));
+      verifyNever(() => _lookup.createMeasure(any(), any()));
+      verifyNever(() => _lookup.createPackage(any(), any()));
+      await _close(tester, bloc);
+    });
+
+    testWidgets('(o) com o CATALOGAR marca, unidade e embalagem oferecem criar', (tester) async {
+      CurrentInterface.value =
+          const MenuInterface(id: 1, description: 'merchandise', privileges: [...noCatalog, 'CATALOGAR']);
+      final bloc = await _pump(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await _settle(tester);
+      for (final label in fields) {
+        await _openCatalogLookup(tester, label, 'Zeta');
+        expect(find.descendant(of: find.byKey(createRow), matching: find.text('Criar «Zeta»')), findsOneWidget,
+            reason: label);
+        await _closeCatalogLookup(tester);
+      }
+      await _close(tester, bloc);
+    });
+  });
+}
+
+/// Abre a lista de apoio do campo [label] da ficha e digita [filter].
+Future<void> _openCatalogLookup(WidgetTester tester, String label, String filter) async {
+  await tester.tap(_lookupSearch(label));
+  await _settle(tester);
+  await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), filter);
+  await _settle(tester);
+}
+
+Future<void> _closeCatalogLookup(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(Dialog))).pop();
+  await _settle(tester);
 }

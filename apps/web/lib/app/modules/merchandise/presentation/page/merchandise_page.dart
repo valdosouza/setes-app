@@ -465,10 +465,14 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
     }
   }
 
+  /// PROD.E2.P7 (D-PR33): criar na hora só com o CATALOGAR na interface
+  /// `merchandise`; sem ele a lista de apoio só pesquisa. Lido a cada abertura.
+  bool get _canCatalog => CurrentInterface.can('CATALOGAR');
+
   Future<void> _pickBrand() async {
     final picked = await _pick('forms.merchandise.brandLookupTitle'.tr(),
         widget.datasource.brands,
-        onCreate: _createBrand);
+        onCreate: _canCatalog ? _createBrand : null);
     if (picked != null) {
       setState(() {
         _brandId = picked.id;
@@ -491,7 +495,8 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
   Future<void> _pickMeasure() async {
     final picked = await _pick('forms.merchandise.measureLookupTitle'.tr(),
         widget.datasource.measures,
-        label: (i) => i.displayWithAbbreviation, onCreate: _createMeasure);
+        label: (i) => i.displayWithAbbreviation,
+        onCreate: _canCatalog ? _createMeasure : null);
     if (picked != null) {
       setState(() {
         _measureId = picked.id;
@@ -503,7 +508,7 @@ class _MerchandiseFormViewState extends State<_MerchandiseFormView>
   Future<void> _pickPackage() async {
     final picked = await _pick('forms.merchandise.packageLookupTitle'.tr(),
         widget.datasource.packages,
-        onCreate: _createPackage);
+        onCreate: _canCatalog ? _createPackage : null);
     if (picked != null) {
       setState(() {
         _packageId = picked.id;
