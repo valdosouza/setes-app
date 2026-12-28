@@ -9,6 +9,7 @@ import 'package:dartz/dartz.dart' show Left, Right;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:setes_widgets/setes_widgets.dart';
 
 import 'support/home_shell_harness.dart';
 
@@ -100,4 +101,40 @@ void main() {
           reason: 'o perfil aparece só quando o veredito chega');
     });
   }
+  // CONV.E1.P2 (D-UC8): o menu do selo tem "Minha senha" logo antes do "Sair", nos DOIS modos (barra do celular e pé do menu lateral),
+  // separado da identificação por um divisor, e o toque abre a página; sem o nome, o botão se chama "Menu do usuário", não "Sair".
+  for (final compact in [true, false]) {
+    testWidgets('o menu do selo tem "Minha senha" antes do "Sair" e o toque a abre (compact: $compact)', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: UserBadge(compact: compact, usecase: _me(), accessUsecase: _access('admin'), onMyPassword: () => opened++),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(UserBadge));
+      await tester.pumpAndSettle();
+      final mine = find.text('Minha senha');
+      final logout = find.text('Sair');
+      expect([mine, logout], [findsOneWidget, findsOneWidget]);
+      expect(tester.getTopLeft(mine).dy, lessThan(tester.getTopLeft(logout).dy), reason: '"Minha senha" vem antes do "Sair"');
+      final divider = find.byType(SetesPopupMenuDivider);
+      expect(divider, findsWidgets);
+      expect(tester.getTopLeft(divider.last).dy, lessThan(tester.getTopLeft(mine).dy), reason: 'o divisor antes das ações da conta');
+      await tester.tap(mine);
+      await tester.pumpAndSettle();
+      expect(opened, 1);
+    });
+  }
+
+  testWidgets('sem o nome do usuário, o botão do selo se chama "Menu do usuário" (nunca "Sair")', (tester) async {
+    final auth = _AuthRepo();
+    when(auth.getMe).thenAnswer((_) async => const Left(Failure(message: 'indisponível', statusCode: 503)));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: UserBadge(compact: true, usecase: GetMeUsecase(repository: auth), accessUsecase: _access('admin'))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Menu do usuário'), findsOneWidget);
+    expect(find.byTooltip('Sair'), findsNothing);
+  });
 }

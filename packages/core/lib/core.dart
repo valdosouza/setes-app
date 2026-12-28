@@ -33,6 +33,7 @@ export 'src/auth/presentation/bloc/auth_bloc.dart';
 export 'src/auth/presentation/guard/setes_auth_guard.dart';
 export 'src/auth/presentation/page/change_password_page.dart';
 export 'src/auth/presentation/page/login_page.dart';
+export 'src/auth/presentation/page/my_password_page.dart';
 export 'src/auth/presentation/page/recovery_password_page.dart';
 export 'src/auth/presentation/page/select_institution_page.dart';
 export 'src/auth/presentation/content/profile_label.dart';

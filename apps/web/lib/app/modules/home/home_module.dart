@@ -183,5 +183,7 @@ class HomeModule extends Module {
         ),
         // Personalização da identidade visual pelo cliente (decisões 16/27)
         ChildRoute('/theme', child: (_, __) => const ThemeSettingsPage()),
+        // CONV.E1.P2 (D-UC8): a "Minha senha" do titular logado (o item do menu do usuário)
+        ChildRoute('/my-password', child: (_, __) => const MyPasswordPage()),
       ];
 }

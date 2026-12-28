@@ -49,6 +49,15 @@
     "changePassword": "Alterar senha",
     "passwordChanged": "Senha alterada com sucesso",
     "passwordsDontMatch": "As senhas não conferem",
+    "myPassword": {
+      "title": "Minha senha",
+      "currentPassword": "Senha atual",
+      "codeInfo": "Vamos enviar um código para o seu e-mail de login.",
+      "codeSent": "Enviamos o código para o seu e-mail de login. Ele vale 15 minutos.",
+      "code": "Código recebido por e-mail",
+      "resend": "Pedir outro código",
+      "changed": "Senha alterada. Entre de novo com a nova senha."
+    },
     "selectionExpired": "Sessão de seleção expirada — faça login novamente",
     "informEmail": "Informe o e-mail da conta",
     "profile": {
@@ -62,6 +71,7 @@
     "welcome": "Selecione um módulo no menu",
     "not_implemented": "Interface '{}' ainda não implementada",
     "logout": "Sair",
+    "userMenu": "Menu do usuário",
     "collapseInterfaces": "Recolher as telas",
     "expandInterfaces": "Mostrar as telas (clique no módulo)"
   },

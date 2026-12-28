@@ -42,6 +42,7 @@ class UserBadge extends StatefulWidget {
     this.accessUsecase,
     this.compact = false,
     this.entriesBuilder,
+    this.onMyPassword,
   });
 
   /// Optional usecase for tests; when null, uses `Modular.get<GetMeUsecase>()`.
@@ -58,6 +59,9 @@ class UserBadge extends StatefulWidget {
   /// abrir o menu, com o contexto do PRÓPRIO badge — o do popup morre quando
   /// ele fecha, antes de o item ser executado.
   final List<UserBadgeEntry> Function(BuildContext context)? entriesBuilder;
+
+  /// O item "Minha senha" (CONV.E1.P2). Nulo = abre `/home/my-password`; o teste passa o seu.
+  final VoidCallback? onMyPassword;
 
   @override
   State<UserBadge> createState() => _UserBadgeState();
@@ -98,6 +102,11 @@ class _UserBadgeState extends State<UserBadge> {
       _logout();
       return;
     }
+    if (value == 'my-password') {
+      // CONV.E1.P2 (D-UC8): a "Minha senha" do titular logado, página da casa
+      (widget.onMyPassword ?? () => Modular.to.pushNamed('/home/my-password'))();
+      return;
+    }
     final index = int.tryParse(value.replaceFirst('entry:', ''));
     if (index != null && index < _entries.length) _entries[index].onSelected();
   }
@@ -132,7 +141,8 @@ class _UserBadgeState extends State<UserBadge> {
     ].join(' · ');
 
     return SetesPopupMenuButton<String>(
-      tooltip: name.isEmpty ? 'home.logout'.tr() : name,
+      // CONV.E1.P2: o botão abre um menu (Minha senha, Sair…) — sem o nome, o nome dele é "Menu do usuário", nunca "Sair" (UX-NOM-01)
+      tooltip: name.isEmpty ? 'home.userMenu'.tr() : name,
       onSelected: _onSelected,
       itemBuilder: (popupContext) {
         _entries = widget.entriesBuilder?.call(context) ?? const [];
@@ -166,7 +176,18 @@ class _UserBadgeState extends State<UserBadge> {
                   ],
                 ),
               ),
-          if (_entries.isNotEmpty) const SetesPopupMenuDivider(),
+          // o divisor separa a identificação (ou os itens a mais) das ações da conta, sempre
+          if (_entries.isNotEmpty || subtitle.isNotEmpty || (widget.compact && name.isNotEmpty)) const SetesPopupMenuDivider(),
+          SetesPopupMenuItem<String>(
+            value: 'my-password',
+            child: Row(
+              children: [
+                const SetesIcon(Icons.lock_outline, size: 18),
+                const SizedBox(width: 8),
+                SetesText('auth.myPassword.title'.tr()),
+              ],
+            ),
+          ),
           SetesPopupMenuItem<String>(
             value: 'logout',
             child: Row(

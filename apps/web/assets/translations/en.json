@@ -49,6 +49,15 @@
     "changePassword": "Change password",
     "passwordChanged": "Password changed successfully",
     "passwordsDontMatch": "Passwords don't match",
+    "myPassword": {
+      "title": "My password",
+      "currentPassword": "Current password",
+      "codeInfo": "We will send a code to your login e-mail.",
+      "codeSent": "We sent the code to your login e-mail. It is valid for 15 minutes.",
+      "code": "Code received by e-mail",
+      "resend": "Request another code",
+      "changed": "Password changed. Sign in again with your new password."
+    },
     "selectionExpired": "Selection session expired — sign in again",
     "informEmail": "Enter the account e-mail",
     "profile": {
@@ -62,6 +71,7 @@
     "welcome": "Select a module in the menu",
     "not_implemented": "Interface '{}' not implemented yet",
     "logout": "Sign out",
+    "userMenu": "User menu",
     "collapseInterfaces": "Collapse the screens",
     "expandInterfaces": "Show the screens (click the module)"
   },
