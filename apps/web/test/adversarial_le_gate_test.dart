@@ -732,14 +732,19 @@ void main() {
   // 2. `envelopeOk` × as rotas REAIS da auth-api (o login) e do setes-api (o core) — só leitura
   // ---------------------------------------------------------------------------------------------------------------------------------
   group('(2) envelopeOk × rotas reais', () {
-    test('[RESISTIU] as 10 leituras do core contra as formas EXATAS que auth.routes.ts e core.routes.ts devolvem no 2xx: todas entram '
-        '(nenhuma rota real é recusada pelo `envelopeOk`)', () async {
+    test('[RESISTIU] as 12 leituras do core contra as formas EXATAS que auth.routes.ts e core.routes.ts devolvem no 2xx, com o status '
+        'real: todas entram (nenhuma rota real é recusada pelo `envelopeOk`)', () async {
       final jwt = _jwt(exp: _epoch(const Duration(hours: 12)));
+      // o status de cada 2xx que NÃO é 200 (o resto responde 200)
+      const realStatus = <String, int>{'POST /v1/my-password/code': 202};
       final real = <String, String>{
         'POST /v1/login': '{"ok":true,"token":"$jwt","context":{"isSalesman":true}}',
         'POST /v1/select-institution': '{"ok":true,"token":"$jwt","context":{}}',
         'POST /v1/recovery-password': '{"ok":true,"message":"Se o email existir, um código de recuperação foi enviado"}',
         'POST /v1/change-password': '{"ok":true}',
+        // CONV.E1.P2: a "minha senha" do titular logado (auth.routes.ts:419-468) — o código responde 202, a troca 200 com `reauth`
+        'POST /v1/my-password/code': '{"ok":true}',
+        'POST /v1/my-password': '{"ok":true,"reauth":true}',
         'GET /api/core/me': '{"ok":true,"data":{"userId":7,"name":"Valdo","email":"v@setes.example","institutionId":1,'
             '"institutionName":"Setes","profile":"admin","context":{}}}',
         'GET /api/core/menus': '{"ok":true,"data":[]}',
@@ -749,7 +754,10 @@ void main() {
         'PUT /api/core/theme': '{"ok":true}',
       };
       final api = ApiClient(
-        client: MockClient((req) async => _r(real['${req.method} ${req.url.path}'] ?? '{"error":"rota"}', real.containsKey('${req.method} ${req.url.path}') ? 200 : 404)),
+        client: MockClient((req) async {
+          final key = '${req.method} ${req.url.path}';
+          return _r(real[key] ?? '{"error":"rota"}', real.containsKey(key) ? (realStatus[key] ?? 200) : 404);
+        }),
         baseUrl: _base,
         session: ProductToken()..value = jwt,
       );
@@ -759,6 +767,8 @@ void main() {
         'seleção': await auth.selectInstitution('sel', 1),
         'recuperação': await auth.recoveryPassword('a@b.c'),
         'troca de senha': await auth.changePassword('a@b.c', '123', 'nova123'),
+        'minha senha: código': await auth.requestMyPasswordCode('Atual#Senha1'),
+        'minha senha: troca': await auth.changeMyPassword('123456', 'Nova#Senha9'),
         'me': await auth.getMe(),
         'menus': await MenuRepositoryImpl(datasource: MenuRemoteDatasource(client: api)).getMenus(),
         'preferências get': await PreferenceRepositoryImpl(datasource: PreferenceRemoteDatasource(client: api)).getAll(),
@@ -781,7 +791,8 @@ void main() {
         ];
 
     test('[RESISTIU] cerca das ROTAS do login na auth-api (lê auth-api/src/login/auth.routes.ts e src/app.ts — só leitura): todo '
-        '`res.json` sem `.status(...)` (o 2xx) leva `ok: true`; nenhum `res.send`/`sendStatus` no router; as 4 rotas do login existem; '
+        '`res.json` sem `.status(...)` (o 2xx) leva `ok: true`; nenhum `res.send`/`sendStatus` no router; as 6 rotas do login e da minha '
+        'senha existem; '
         'e o router está montado sob /v1', () {
       final authSrc = File('${authApiDir.path}/src/login/auth.routes.ts').readAsStringSync();
       final success = successBodies(authSrc);
@@ -789,7 +800,7 @@ void main() {
       expect(success.where((b) => !b.contains('ok: true')).toList(), isEmpty);
       expect(RegExp(r'res\.(send|sendStatus)\(').hasMatch(authSrc), isFalse);
       for (final route in ["router.post('/login'", "router.post('/select-institution'", "router.post('/recovery-password'",
-        "router.post('/change-password'"]) {
+        "router.post('/change-password'", "router.post('/my-password/code'", "router.post('/my-password'"]) {
         expect(authSrc, contains(route));
       }
       final appSrc = File('${authApiDir.path}/src/app.ts').readAsStringSync();

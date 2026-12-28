@@ -18,4 +18,10 @@ abstract class AuthRepository {
   Future<Either<Failure, Unit>> recoveryPassword(String email);
 
   Future<Either<Failure, Unit>> changePassword(String email, String code, String newPassword);
+
+  /// "Minha senha" do titular logado (CONV.E1.P2; D-UC8): a senha atual → o código vai ao e-mail de login.
+  Future<Either<Failure, Unit>> requestMyPasswordCode(String currentPassword);
+
+  /// "Minha senha": o código e a senha nova; a auth-api derruba as sessões abertas, esta inclusive (D-EA7).
+  Future<Either<Failure, Unit>> changeMyPassword(String code, String newPassword);
 }

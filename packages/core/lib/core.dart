@@ -20,6 +20,8 @@ export 'src/auth/presentation/widget/user_badge.dart';
 export 'src/auth/domain/entity/institution_option.dart';
 export 'src/auth/domain/repository/auth_repository.dart';
 export 'src/auth/domain/usecase/change_password_usecase.dart';
+export 'src/auth/domain/usecase/change_my_password_usecase.dart';
+export 'src/auth/domain/usecase/request_my_password_code_usecase.dart';
 export 'src/auth/domain/usecase/login_usecase.dart';
 export 'src/auth/domain/usecase/recovery_password_usecase.dart';
 export 'src/auth/domain/usecase/select_institution_usecase.dart';

@@ -61,4 +61,18 @@ class AuthRemoteDatasource {
       'newPassword': newPassword,
     }), service: 'auth-api');
   }
+
+  /// "Minha senha" do titular LOGADO, passo 1 (CONV.E1.P2; D-UC8/D-UC7): confere a senha atual e manda o código ao e-mail de login
+  /// (202). Leva o Bearer da sessão (a rota não está na lista das públicas — `api_client.dart`). A senha atual errada é 422
+  /// `MY_PASSWORD_REFUSED` e conta como falha de login (D-UC18) — nunca 401: a sessão segue.
+  Future<void> requestMyPasswordCode(String currentPassword) async {
+    envelopeOk(await client.post('/v1/my-password/code', {'currentPassword': currentPassword}), service: 'auth-api');
+  }
+
+  /// "Minha senha", passo 2: o código e a senha nova (200 `{ ok, reauth: true }`). A auth-api derruba as sessões abertas antes da
+  /// troca, ESTA inclusive (D-EA7): quem chama limpa a sessão e volta ao login. Mesmo conhecimento negativo da troca por código
+  /// (D-F218): o código é consumido — resposta perdida na volta = a senha já mudou.
+  Future<void> changeMyPassword(String code, String newPassword) async {
+    envelopeOk(await client.post('/v1/my-password', {'code': code, 'newPassword': newPassword}), service: 'auth-api');
+  }
 }

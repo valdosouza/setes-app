@@ -77,4 +77,28 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
     }
   }
+
+  @override
+  Future<Either<Failure, Unit>> requestMyPasswordCode(String currentPassword) async {
+    try {
+      await datasource.requestMyPasswordCode(currentPassword);
+      return const Right(unit);
+    } on Failure catch (f) {
+      return Left(f);
+    } catch (e) {
+      return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> changeMyPassword(String code, String newPassword) async {
+    try {
+      await datasource.changeMyPassword(code, newPassword);
+      return const Right(unit);
+    } on Failure catch (f) {
+      return Left(f);
+    } catch (e) {
+      return Left(invalidResponseFailure(e, service: 'auth-api'));   // D-F210: erro de LEITURA, nunca "rede" (a rede chega como Failure)
+    }
+  }
 }
