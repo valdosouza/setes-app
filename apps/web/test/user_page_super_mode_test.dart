@@ -23,6 +23,7 @@ import 'package:setes_web/app/modules/users/domain/repository/user_repository.da
 import 'package:setes_web/app/modules/users/domain/usecase/user_get.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_getlist.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_post.dart';
+import 'package:setes_web/app/modules/users/domain/usecase/user_probe.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_put.dart';
 import 'package:setes_web/app/modules/users/presentation/bloc/user_bloc.dart';
 import 'package:setes_web/app/modules/users/presentation/page/user_page.dart';
@@ -94,6 +95,7 @@ Future<(UserBloc, _UserRepoMock)> _pumpList(WidgetTester tester, Either<Failure,
     get: UserGet(repository: repo),
     post: UserPost(repository: repo),
     put: UserPut(repository: repo),
+    probe: UserProbe(repository: repo),
   );
   Modular.init(_PageModule(bloc, GetAccessUsecase(repository: _AccessRepo(access))));
   addTearDown(() {
@@ -122,6 +124,7 @@ Future<(_AccessRepo, UserBloc)> _pumpForm(WidgetTester tester, Either<Failure, S
     get: UserGet(repository: repo),
     post: UserPost(repository: repo),
     put: UserPut(repository: repo),
+    probe: UserProbe(repository: repo),
   );
   final accessRepo = _AccessRepo(access);
   Modular.init(_PageModule(bloc, GetAccessUsecase(repository: accessRepo)));

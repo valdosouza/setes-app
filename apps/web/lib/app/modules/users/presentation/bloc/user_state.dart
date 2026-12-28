@@ -40,17 +40,28 @@ class UserListState extends UserState {
       [items, loading, filter, page, pageSize, total, criteria];
 }
 
+/// setes-app:CONV.E1.P1 (D-UC24): as etapas da inclusão. [email] = só o e-mail e o "Continuar"; [newCredential] = o e-mail era novo
+/// (nada gravado) e o formulário abre nome, apelido e senha. O ramo convidado não é etapa: é a edição de um usuário com convite
+/// pendente ([UserEntity.invitePending]), aberta pelo "Continuar" ou pela lista.
+enum UserFormStep { email, newCredential }
+
 /// Modo formulário (buildável). [editing] null = inclusão.
 /// [pendingActorId] (só na inclusão, AUTH.E3.P3, P-AUTH-11): a pessoa já foi criada no setes-api e o acesso não foi gravado — o
 /// próximo salvar faz só a 2ª chamada da auth-api, e nome, apelido e e-mail ficam travados (a pessoa já está gravada).
+/// [step] (CONV.E1.P1) só vale na inclusão; o padrão é [UserFormStep.newCredential] — o salvar de hoje não muda de etapa, e só o
+/// "Novo" abre a etapa [UserFormStep.email]. [email] = o e-mail digitado no "Continuar", que a etapa [UserFormStep.newCredential] mostra
+/// travado (o salvar não o preenche: a fábrica guarda o que foi digitado).
 class UserFormState extends UserState {
-  const UserFormState({this.editing, this.saving = false, this.pendingActorId});
+  const UserFormState(
+      {this.editing, this.saving = false, this.pendingActorId, this.step = UserFormStep.newCredential, this.email});
   final UserEntity? editing;
   final bool saving;
   final int? pendingActorId;
+  final UserFormStep step;
+  final String? email;
 
   @override
-  List<Object?> get props => [editing, saving, pendingActorId];
+  List<Object?> get props => [editing, saving, pendingActorId, step, email];
 }
 
 /// Efeito one-shot de sucesso (listener-only) — a página entrega à ponte

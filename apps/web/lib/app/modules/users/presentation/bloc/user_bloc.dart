@@ -7,6 +7,7 @@ import '../../../../shared/users/user_admission.dart';
 import '../../domain/usecase/user_get.dart';
 import '../../domain/usecase/user_getlist.dart';
 import '../../domain/usecase/user_post.dart';
+import '../../domain/usecase/user_probe.dart';
 import '../../domain/usecase/user_put.dart';
 
 import '../../../../shared/search/search_criterion.dart';
@@ -25,9 +26,12 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     required this.get,
     required this.post,
     required this.put,
+    required this.probe,
   }) : super(const UserListState(loading: true)) {
     on<UserListRequested>(_onListRequested);
-    on<UserNewPressed>((event, emit) => emit(const UserFormState()));
+    // CONV.E1.P1 (D-UC24): a inclusão começa só pelo e-mail
+    on<UserNewPressed>((event, emit) => emit(const UserFormState(step: UserFormStep.email)));
+    on<UserEmailContinued>(_onEmailContinued);
     on<UserEditPressed>(_onEditPressed);
     on<UserBackToListPressed>((event, emit) => _reload(emit));
     on<UserSaveRequested>(_onSaveRequested);
@@ -38,6 +42,9 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   final UserGet get;
   final UserPost post;
   final UserPut put;
+
+  /// CONV.E1.P1: o "Continuar" — só a 1ª chamada da admissão.
+  final UserProbe probe;
 
   /// Últimos filtro/página/tamanho aplicados — recarga após salvar/excluir/
   /// voltar devolve o usuário exatamente onde estava (paginação, critério 6).
@@ -107,6 +114,36 @@ class UserBloc extends Bloc<UserEvent, UserState> {
         emit(UserListState(criteria: _criteria));
       },
       (user) => emit(UserFormState(editing: user)),
+    );
+  }
+
+  /// CONV.E1.P1 (D-UC24): e-mail que já é login → o convite nasceu na auth-api; o bloc lê o usuário (nome nulo, `invite` pendente —
+  /// A-UC4) e abre o formulário no ramo convidado. E-mail novo → a etapa de nome, apelido e senha, nada gravado. Falha → a etapa do
+  /// e-mail de novo, com o que foi digitado.
+  Future<void> _onEmailContinued(UserEmailContinued event, Emitter<UserState> emit) async {
+    emit(UserFormState(step: UserFormStep.email, email: event.email, saving: true));
+    final result = await probe(event.email);
+    await result.fold(
+      (failure) async {
+        emit(UserActionFailure(failure));
+        emit(UserFormState(step: UserFormStep.email, email: event.email));
+      },
+      (ownerId) async {
+        if (ownerId == null) {
+          emit(UserFormState(step: UserFormStep.newCredential, email: event.email));
+          return;
+        }
+        emit(const UserActionSuccess('forms.user.inviteSaved'));
+        final user = await get(ownerId);
+        await user.fold(
+          (failure) async {
+            // o convite já está gravado: a falha da leitura vai à ponte e a lista mostra a linha "aguardando aceite"
+            emit(UserActionFailure(failure));
+            await _reload(emit);
+          },
+          (owner) async => emit(UserFormState(editing: owner)),
+        );
+      },
     );
   }
 

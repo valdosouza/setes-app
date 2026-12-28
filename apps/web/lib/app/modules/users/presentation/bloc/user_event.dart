@@ -30,6 +30,15 @@ class UserNewPressed extends UserEvent {
   const UserNewPressed();
 }
 
+/// setes-app:CONV.E1.P1 (D-UC24): o "Continuar" da 1ª etapa da inclusão, com o e-mail de login digitado.
+class UserEmailContinued extends UserEvent {
+  const UserEmailContinued(this.email);
+  final String email;
+
+  @override
+  List<Object?> get props => [email];
+}
+
 /// Edição busca o registro completo por id (a lista é resumida).
 class UserEditPressed extends UserEvent {
   const UserEditPressed(this.id);

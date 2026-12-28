@@ -20,6 +20,7 @@ import 'package:setes_web/app/modules/users/data/repository/user_repository_impl
 import 'package:setes_web/app/modules/users/domain/usecase/user_get.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_getlist.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_post.dart';
+import 'package:setes_web/app/modules/users/domain/usecase/user_probe.dart';
 import 'package:setes_web/app/modules/users/domain/usecase/user_put.dart';
 import 'package:setes_web/app/modules/users/presentation/bloc/user_bloc.dart';
 import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
@@ -218,6 +219,7 @@ void main() {
         get: UserGet(repository: repository),
         post: UserPost(repository: repository),
         put: UserPut(repository: repository),
+        probe: UserProbe(repository: repository),
       );
       final states = <UserState>[];
       final sub = bloc.stream.listen(states.add);

@@ -9,6 +9,7 @@ import 'domain/repository/user_repository.dart';
 import 'domain/usecase/user_get.dart';
 import 'domain/usecase/user_getlist.dart';
 import 'domain/usecase/user_post.dart';
+import 'domain/usecase/user_probe.dart';
 import 'domain/usecase/user_put.dart';
 import 'presentation/bloc/user_bloc.dart';
 import 'presentation/page/user_page.dart';
@@ -33,11 +34,14 @@ class UsersModule extends Module {
             (i) => UserPost(repository: i.get<UserRepository>())),
         Bind.factory<UserPut>(
             (i) => UserPut(repository: i.get<UserRepository>())),
+        Bind.factory<UserProbe>(
+            (i) => UserProbe(repository: i.get<UserRepository>())),
         Bind.singleton<UserBloc>((i) => UserBloc(
               getlist: i.get<UserGetlist>(),
               get:     i.get<UserGet>(),
               post:    i.get<UserPost>(),
               put:     i.get<UserPut>(),
+              probe:   i.get<UserProbe>(),
             )),
         // Pesquisa avançada (D-BA2) — a lista é da auth-api (AUTH.E3.P1)
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>
