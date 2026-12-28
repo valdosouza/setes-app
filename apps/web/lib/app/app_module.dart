@@ -87,6 +87,20 @@ class AppModule extends Module {
                 meDatasource: SessionMeDatasource(client: i.get<ApiClient>()),
               ),
             )),
+        // CONV.E1.P2 (D-UC8): a "Minha senha" do titular logado — página da casa (/home/my-password), então os usecases moram no
+        // root (os do AuthModule somem ao sair de '/'); o mesmo repositório da auth-api do selo, com o token único.
+        Bind.factory<RequestMyPasswordCodeUsecase>((i) => RequestMyPasswordCodeUsecase(
+              repository: AuthRepositoryImpl(
+                datasource: AuthRemoteDatasource(client: i.get<AuthApiClient>()),
+                meDatasource: SessionMeDatasource(client: i.get<ApiClient>()),
+              ),
+            )),
+        Bind.factory<ChangeMyPasswordUsecase>((i) => ChangeMyPasswordUsecase(
+              repository: AuthRepositoryImpl(
+                datasource: AuthRemoteDatasource(client: i.get<AuthApiClient>()),
+                meDatasource: SessionMeDatasource(client: i.get<ApiClient>()),
+              ),
+            )),
         // AUTH.E3.P2 (D-AU3 (3)): o veredito da sessão — perfil, "sou admin ou super" e os verbos por tela — vem
         // da GET /v1/access da auth-api, lida viva (D-AU8). Bind global: o menu (home), o selo do usuário e a tela
         // de usuários o leem (D-F4: datasource dedicado da auth-api).
