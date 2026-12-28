@@ -50,7 +50,12 @@
     "passwordChanged": "Password changed successfully",
     "passwordsDontMatch": "Passwords don't match",
     "selectionExpired": "Selection session expired — sign in again",
-    "informEmail": "Enter the account e-mail"
+    "informEmail": "Enter the account e-mail",
+    "profile": {
+      "user": "User",
+      "admin": "Administrator",
+      "super": "Super"
+    }
   },
   "home": {
     "modules": "Modules",

@@ -50,7 +50,12 @@
     "passwordChanged": "Senha alterada com sucesso",
     "passwordsDontMatch": "As senhas não conferem",
     "selectionExpired": "Sessão de seleção expirada — faça login novamente",
-    "informEmail": "Informe o e-mail da conta"
+    "informEmail": "Informe o e-mail da conta",
+    "profile": {
+      "user": "Usuário",
+      "admin": "Administrador",
+      "super": "Super"
+    }
   },
   "home": {
     "modules": "Módulos",
