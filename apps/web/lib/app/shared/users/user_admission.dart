@@ -67,6 +67,20 @@ class UserAdmission {
     }
   }
 
+  /// setes-app:CONV.E1.P1 (D-UC24): o "Continuar" depois do e-mail — SÓ a 1ª chamada. E-mail que já é login → o convite nasce ali
+  /// (a auth-api grava e avisa o dono) e volta o id do dono; e-mail novo (409 `ACTOR_REQUIRED`) → nulo, nada gravado, nada no
+  /// setes-api. Outra falha sobe como está (o 409 genérico da conta de super, `USER_ALREADY_LINKED`...). Só o admin, na tela de
+  /// Usuários: sem estabelecimento nem perfil, a auth-api usa o do token e o perfil `user` (A-UC3).
+  Future<int?> probe(String email) async {
+    try {
+      final outcome = await access.admitByEmail(email: email);
+      return outcome.invited ? outcome.userId : null;
+    } on Failure catch (failure) {
+      if (failure.code == actorRequired) return null;
+      rethrow;
+    }
+  }
+
   /// Edita: a pessoa no setes-api (nome e apelido) → o "ativo" do vínculo e a 1ª senha na auth-api, só quando [user] os traz.
   /// [institutionId] = o vínculo alvo do "ativo" (o super informa; o admin vai ao do token). A 1ª senha vai com o e-mail de login.
   Future<void> edit(UserEntity user, {int? institutionId}) async {

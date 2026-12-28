@@ -13,6 +13,7 @@ class UserListItem {
     this.email,
     this.active = true,
     this.kind,
+    this.invite,
   });
 
   factory UserListItem.fromJson(Map<String, dynamic> json) => UserListItem(
@@ -21,6 +22,7 @@ class UserListItem {
         email:  json['email'] as String?,
         active: json['active'] == 'S',
         kind:   json['kind'] as String?,
+        invite: json['invite'] as String?,
       );
 
   final int id;
@@ -30,6 +32,13 @@ class UserListItem {
 
   /// Perfil do vínculo com o institution do filtro (aba do Estabelecimento).
   final String? kind;
+
+  /// setes-app:CONV.E1.P1 (D-UC14, D-UC15): o estado do convite do vínculo em foco — `pending`, `withdrawn`, `accepted` ou nulo
+  /// (sem convite). A auth-api manda o nome nulo enquanto o convite nunca foi aceito (A-UC4).
+  final String? invite;
+
+  /// Convite ainda não aceito nem retirado: a lista mostra "aguardando aceite" (T3).
+  bool get invitePending => invite == 'pending';
 }
 
 /// Usuário completo (GET /api/users/:id) + payload do POST/PUT.
@@ -51,6 +60,7 @@ class UserEntity {
     this.password,
     this.active,
     this.hasCredential = false,
+    this.invite,
   });
 
   factory UserEntity.fromJson(Map<String, dynamic> json) => UserEntity(
@@ -60,6 +70,7 @@ class UserEntity {
         email:       json['email'] as String? ?? '',
         active:      json['active'] == null ? null : json['active'] == 'S',
         hasCredential: json['hasCredential'] == true,
+        invite: json['invite'] as String?,
       );
 
   final int? id;
@@ -71,6 +82,12 @@ class UserEntity {
 
   /// A credencial já existe (há senha)? Só leitura — a API nunca devolve o hash.
   final bool hasCredential;
+
+  /// setes-app:CONV.E1.P1: o estado do convite do vínculo em foco (como em [UserListItem.invite]). Só leitura.
+  final String? invite;
+
+  /// Convite ainda não aceito nem retirado: o formulário abre no ramo convidado (T2).
+  bool get invitePending => invite == 'pending';
 
   Map<String, dynamic> toJson() => {
         'nameCompany': nameCompany,

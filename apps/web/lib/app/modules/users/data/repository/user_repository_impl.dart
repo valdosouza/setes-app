@@ -49,4 +49,7 @@ class UserRepositoryImpl implements UserRepository {
         return unit;
       });
 
+  @override
+  Future<Either<Failure, int?>> probe(String email) => _guard(() => admission.probe(email));
+
 }

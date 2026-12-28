@@ -14,4 +14,7 @@ abstract class UserRepository {
   /// AUTH.E3.P3: cria nas duas APIs (D-AU25). [actorId] = a pessoa já criada numa tentativa anterior (P-AUTH-11): só a 2ª chamada.
   Future<Either<Failure, int>> post(UserEntity user, {int? actorId});
   Future<Either<Failure, Unit>> put(UserEntity user);
+
+  /// setes-app:CONV.E1.P1 (D-UC24): o "Continuar" — o id do dono quando o e-mail virou convite; nulo quando é novo (nada gravado).
+  Future<Either<Failure, int?>> probe(String email);
 }
