@@ -502,7 +502,13 @@
       "privilegesLegacyNoView": "Old grant without View: saving adds View along.",
       "tabData": "User Data",
       "tabPermissions": "Permissions",
-      "permissionsSaveFirst": "Save the user first — permissions are enabled after registration."
+      "permissionsSaveFirst": "Save the user first — permissions are enabled after registration.",
+      "continue": "Continue",
+      "emailStepInfo": "Enter the login e-mail. If it is already someone's login, the person gets an invitation; if it is new, you complete the registration next.",
+      "existingLogin": "Using an existing registration — there is an invitation for this e-mail at this establishment, and access starts when the person signs in with their own password. Going back does not undo the invitation.",
+      "accessFollowsEmail": "Access follows the e-mail: whoever controls this mailbox can reset the password and sign in. If the person stops using this e-mail, deactivate their access.",
+      "inviteSaved": "Invitation registered",
+      "invitePending": "Awaiting acceptance"
     },
     "interface": {
       "code": "Interface Code",

@@ -57,6 +57,14 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
   /// (showServerFieldError — Framework de Mensagens, Onda B).
   final _formPageKey = GlobalKey<RegisterFormPageState>();
 
+  /// CONV.E1.P1 (D-UC24): a 1ª etapa da inclusão (só o e-mail) é OUTRA fábrica — os controladores da fábrica nascem só no initState,
+  /// então cada etapa monta a sua. O "Continuar" chama o `submit()` desta chave. Só uma das duas fábricas está montada por vez.
+  final _emailStepKey = GlobalKey<RegisterFormPageState>();
+
+  /// CONV.E1.P1: no ramo convidado não sobra campo editável — o foco vai à frase do ramo (WCAG 2.4.3), uma vez por usuário aberto.
+  final _inviteFocus = FocusNode();
+  int? _focusedInviteId;
+
   /// Ativo do VÍNCULO com o estabelecimento do admin (D-PV19/D-UC2) — estado
   /// da página, fora dos values da fábrica. O super (tela global, sem foco)
   /// não mexe nele aqui — o vínculo é da aba Usuários do Estabelecimento.
@@ -80,6 +88,12 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
     _loadSearchCriteria();
     loadFieldConfig('users'); // engine de campos configuráveis (decisão 7)
     _loadRole();
+  }
+
+  @override
+  void dispose() {
+    _inviteFocus.dispose();
+    super.dispose();
   }
 
   Future<void> _loadSearchCriteria() async {
@@ -107,9 +121,108 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
     );
   }
 
+  /// CONV.E1.P1 (D-UC24, T1): a 1ª etapa da inclusão — só o e-mail e o "Continuar" (o ✓ da barra fica fora). O "Continuar" faz só a
+  /// 1ª chamada da admissão: o login existente vira convite; o e-mail novo abre nome, apelido e senha, sem gravar nada.
+  Widget _buildEmailStep(UserFormState state) => RegisterFormPage(
+        key: _emailStepKey,
+        title: widget.title,
+        saving: state.saving,
+        initialValues: {'email': state.email ?? ''},
+        fields: applyFieldConfig([
+          RegisterField(
+            name:         'email',
+            size:         SetesFieldSize.medium,
+            label:        'forms.user.email'.tr(),
+            keyboardType: TextInputType.emailAddress,
+            validator: SetesValidators.compose([
+              SetesValidators.required(),
+              SetesValidators.email(),
+            ]),
+          ),
+        ], fieldConfig),
+        extraChildren: [
+          SetesText('forms.user.emailStepInfo'.tr()),
+          SetesButton(
+            label: 'forms.user.continue'.tr(),
+            loading: state.saving,
+            onPressed: state.saving ? null : () => _emailStepKey.currentState?.submit(),
+          ),
+        ],
+        onSave: (values) => _bloc.add(UserEmailContinued(values['email'] ?? '')),
+        onCancel: () => _bloc.add(const UserBackToListPressed()),
+        onDelete: null,
+        canDelete: false,
+        canSave: false,
+        creating: true,
+      );
+
+  /// CONV.E1.P1 (D-UC12, D-UC24, T2): o ramo convidado — o vínculo deste estabelecimento é convite ainda não aceito. Só o e-mail
+  /// (travado), a frase do ramo, o perfil Usuário (A-UC3) e o aviso de que o acesso segue o e-mail (§6 item 9 da frente); sem código,
+  /// nome, apelido, senha nem "ativo" (A-UC4, A-UC7: o setes-api recusaria com INVITE_PENDING). Nada se salva aqui: a aba Permissões
+  /// grava sozinha (a auth-api aceita privilégio em convite pendente).
+  Widget _buildInvited(UserFormState state, UserEntity editing) {
+    if (_focusedInviteId != editing.id) {
+      _focusedInviteId = editing.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _inviteFocus.requestFocus();
+      });
+    }
+    return RegisterFormPage(
+      key: _formPageKey,
+      title: widget.title,
+      saving: state.saving,
+      initialValues: {'email': editing.email},
+      fields: applyFieldConfig([
+        RegisterField(
+          name:     'email',
+          size:     SetesFieldSize.medium,
+          label:    'forms.user.email'.tr(),
+          readOnly: true,
+        ),
+      ], fieldConfig),
+      extraChildren: [
+        Semantics(
+          liveRegion: true,
+          // fora do Tab (sem realce numa frase — WCAG 2.4.7); o foco por programa continua
+          child: Focus(
+            focusNode: _inviteFocus,
+            skipTraversal: true,
+            child: SetesText('forms.user.existingLogin'.tr()),
+          ),
+        ),
+        SetesText('${'forms.user.kind'.tr()}: ${profileLabel('user')}'),
+        SetesText('forms.user.accessFollowsEmail'.tr()),
+      ],
+      mainTabLabel: 'forms.user.tabData'.tr(),
+      extraTabs: [
+        RegisterTab(
+          label: 'forms.user.tabPermissions'.tr(),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              UserPrivilegesSection(
+                userId: editing.id!,
+                datasource: _datasource,
+                isSuper: _isSuper,
+              ),
+            ],
+          ),
+        ),
+      ],
+      onSave: (_) {},
+      onCancel: () => _bloc.add(const UserBackToListPressed()),
+      onDelete: null,
+      canDelete: false,
+      canSave: false,
+      creating: false,
+    );
+  }
+
   Widget _buildForm(UserFormState state) {
     final editing = state.editing;
     final creating = editing == null;
+    if (creating && state.step == UserFormStep.email) return _buildEmailStep(state);
+    if (editing != null && editing.invitePending) return _buildInvited(state, editing);
     // P-AUTH-11: a pessoa já está gravada — nome, apelido e e-mail travam até o acesso ser concluído
     final pending = state.pendingActorId != null;
     // Sincroniza o estado local ao trocar de registro.
@@ -121,8 +234,9 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
       key: _formPageKey,
       title: widget.title,
       saving: state.saving,
+      // CONV.E1.P1: na inclusão, o e-mail digitado no "Continuar" (travado abaixo)
       initialValues: creating
-          ? const {}
+          ? {'email': state.email ?? ''}
           : {
               'id':          '${editing.id}',
               'nameCompany': editing.nameCompany,
@@ -150,13 +264,14 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
           readOnly:  pending,
           validator: SetesValidators.required(),
         ),
-        // D-PV19/D-UC1: o e-mail de LOGIN é imutável — editável só na inclusão (a API recusa a troca)
+        // D-PV19/D-UC1: o e-mail de LOGIN é imutável (a API recusa a troca). CONV.E1.P1 (D-UC24): na inclusão ele foi digitado na 1ª
+        // etapa e conferido pelo "Continuar" — aqui fica travado
         RegisterField(
           name:         'email',
           size:         SetesFieldSize.medium,
           label:        'forms.user.email'.tr(),
           keyboardType: TextInputType.emailAddress,
-          readOnly:     !creating || pending,
+          readOnly:     true,
           validator: SetesValidators.compose([
             SetesValidators.required(),
             SetesValidators.email(),
@@ -249,6 +364,12 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
     );
   }
 
+  /// CONV.E1.P1: de volta à lista, o próximo convite aberto — o mesmo de antes, inclusive — recebe o foco de novo.
+  Widget _buildList(UserListState state) {
+    _focusedInviteId = null;
+    return _buildSearch(state);
+  }
+
   Widget _buildSearch(UserListState state) => RegisterSearchPage<UserListItem>(
         title: 'register.listTitle'.tr(args: [widget.title]),
         // Engrenagem padrão da lista (Framework de Configurações, decisão 11)
@@ -303,7 +424,8 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
           final failure = (state as UserActionFailure).failure;
           // P-AUTH-11: a admissão parou depois de criada a pessoa — o código dela vai à frente da mensagem (antes do ramo do fields)
           final notice = admissionNotice(failure);
-          final form = _formPageKey.currentState;
+          // CONV.E1.P1: a fábrica montada é a da etapa ativa (só uma por vez)
+          final form = _emailStepKey.currentState ?? _formPageKey.currentState;
           if (notice != null) {
             showFailureFeedback(context, failure, about: notice);
           } else if (failure.fields.isNotEmpty && form != null) {
@@ -316,7 +438,7 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
             current is UserListState || current is UserFormState,
         builder: (context, state) => switch (state) {
           UserFormState() => _buildForm(state),
-          UserListState() => _buildSearch(state),
+          UserListState() => _buildList(state),
           _ => _buildSearch(const UserListState(loading: true)),
         },
       );

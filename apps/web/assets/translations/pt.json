@@ -502,7 +502,13 @@
       "privilegesLegacyNoView": "Concessão antiga sem Visualizar: ao salvar, Visualizar entra junto.",
       "tabData": "Dados do Usuário",
       "tabPermissions": "Permissões",
-      "permissionsSaveFirst": "Salve o usuário primeiro — as permissões são liberadas após o cadastro."
+      "permissionsSaveFirst": "Salve o usuário primeiro — as permissões são liberadas após o cadastro.",
+      "continue": "Continuar",
+      "emailStepInfo": "Informe o e-mail de login. Se ele já é login de alguém, a pessoa recebe um convite; se é novo, você completa o cadastro em seguida.",
+      "existingLogin": "Utilizando cadastro já existente — há um convite para este e-mail neste estabelecimento, e o acesso começa quando a pessoa entrar com a senha dela. Voltar não desfaz o convite.",
+      "accessFollowsEmail": "O acesso segue o e-mail: quem controla esta caixa de e-mail pode redefinir a senha e entrar. Se a pessoa deixar de usar este e-mail, inative o acesso dela.",
+      "inviteSaved": "Convite registrado",
+      "invitePending": "Aguardando aceite"
     },
     "interface": {
       "code": "Código da Interface",
