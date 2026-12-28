@@ -9,6 +9,7 @@ import '../../../shared/storage/local_prefs.dart';
 import '../../../theme/presentation/cubit/theme_cubit.dart';
 import '../../domain/entity/session_user.dart';
 import '../../domain/usecase/get_me_usecase.dart';
+import '../content/profile_label.dart';
 
 /// Item a mais no menu do usuário (ex.: idioma e tema no celular, onde a
 /// barra não tem espaço para os ícones — onda D da densidade).
@@ -124,9 +125,10 @@ class _UserBadgeState extends State<UserBadge> {
   @override
   Widget build(BuildContext context) {
     final name = _user?.name ?? '';
+    final profile = profileLabel(_profile);
     final subtitle = [
       if (_user?.institutionName != null) _user!.institutionName!,
-      if (_profile.isNotEmpty) _profile,
+      if (profile.isNotEmpty) profile,
     ].join(' · ');
 
     return SetesPopupMenuButton<String>(

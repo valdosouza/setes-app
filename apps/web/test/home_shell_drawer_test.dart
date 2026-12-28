@@ -77,7 +77,7 @@ void main() {
   // AUTH.E3.P2: o subtítulo do menu do selo é a institution do `/api/core/me` e o perfil da `/v1/access` (não mais o `role` do `/me`).
   // Com o veredito indisponível, o selo aparece sem o perfil.
   for (final (label, access, subtitle) in [
-    ('admin', _access('admin'), 'Setes · admin'),
+    ('admin', _access('admin'), 'Setes · Administrador'),
     ('veredito indisponível', null, 'Setes'),
   ]) {
     testWidgets('o menu do selo mostra a institution e o perfil da /v1/access ($label)', (tester) async {
@@ -96,7 +96,7 @@ void main() {
       await tester.tap(find.byType(UserBadge));
       await tester.pumpAndSettle();
       expect(find.text(subtitle), findsOneWidget);
-      expect(find.textContaining('admin'), label == 'admin' ? findsOneWidget : findsNothing,
+      expect(find.textContaining('Administrador'), label == 'admin' ? findsOneWidget : findsNothing,
           reason: 'o perfil aparece só quando o veredito chega');
     });
   }
