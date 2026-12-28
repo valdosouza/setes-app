@@ -4,6 +4,7 @@
 //     cadastro já existente", sem nome nem onde; o e-mail novo abre nome, apelido e senha, com o e-mail travado.
 //   - T2: o ramo convidado segue com o perfil Usuário e os privilégios, sem código, nome, senha nem "ativo", e avisa que o acesso
 //     segue o e-mail; o foco vai à frase do ramo.
+//   - T3: a lista mostra "Aguardando aceite" (só o e-mail e o estado, sem nome nem código), diferente de "Inativo".
 // Montagem no molde do `user_page_super_mode_test.dart` (o repositório de usuários é mock; o veredito é o do admin, do contrato da
 // auth-api: `AUTH_API_DIR`).
 
@@ -243,6 +244,24 @@ void main() {
         tester.widgetList<EditableText>(find.descendant(of: name, matching: find.byType(EditableText))).single.focusNode.hasFocus,
         isTrue,
         reason: 'o foco vai ao nome');
+    await _close(tester, bloc);
+  });
+
+  testWidgets('T3: a lista mostra "Aguardando aceite" só no convite pendente, com o e-mail, sem nome nem código', (tester) async {
+    final (bloc, _) = await _pumpList(tester, items: const [
+      UserListItem(id: 5, email: 'ana@x.com', active: false, invite: 'pending'),
+      UserListItem(id: 8, name: 'Bia', email: 'bia@x.com', active: false),
+      UserListItem(id: 9, name: 'Caio', email: 'caio@x.com'),
+    ]);
+    expect(find.text('ana@x.com'), findsOneWidget, reason: 'o e-mail é o título da linha pendente');
+    expect(find.text('forms.user.invitePending'.tr()), findsOneWidget);
+    expect(find.text('5'), findsNothing, reason: 'o código da pessoa não aparece enquanto o convite está pendente');
+    expect(find.text('bia@x.com · ${'forms.institution.inactive'.tr()}'), findsOneWidget);
+    expect(find.text('caio@x.com · ${'forms.institution.active'.tr()}'), findsOneWidget);
+
+    await tester.tap(find.text('ana@x.com'));
+    await _settle(tester);
+    expect(find.text('forms.user.existingLogin'.tr()), findsOneWidget, reason: 'abrir a pendente abre o ramo convidado');
     await _close(tester, bloc);
   });
 

@@ -376,14 +376,17 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
         configModuleKey: 'users',
         items: state.items,
         loading: state.loading,
-        avatarBuilder: (u) => '${u.id}',
-        rowBuilder: (u) => [
-          u.name ?? '',
-          u.email ?? '',
-          u.active
-              ? 'forms.institution.active'.tr()
-              : 'forms.institution.inactive'.tr(),
-        ],
+        // CONV.E1.P1 (A-UC4, T3): o convite pendente mostra só o e-mail e o estado — sem nome e sem o código (o id global da pessoa)
+        avatarBuilder: (u) => u.invitePending ? '' : '${u.id}',
+        rowBuilder: (u) => u.invitePending
+            ? [u.email ?? '', 'forms.user.invitePending'.tr()]
+            : [
+                u.name ?? '',
+                u.email ?? '',
+                u.active
+                    ? 'forms.institution.active'.tr()
+                    : 'forms.institution.inactive'.tr(),
+              ],
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).
