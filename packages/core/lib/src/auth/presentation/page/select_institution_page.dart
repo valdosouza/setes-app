@@ -6,6 +6,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 
 import '../bloc/auth_bloc.dart';
 import '../content/auth_feedback.dart';
+import '../content/profile_label.dart';
 
 /// Tela "Escolha o estabelecimento" (workflow do prompt, decisão 3):
 /// o padrão NÃO pula a tela — apenas vem pré-selecionado (decisão 15:
@@ -82,9 +83,10 @@ class _SelectInstitutionPageState extends State<SelectInstitutionPage> {
                       itemCount: institutions.length,
                       itemBuilder: (context, index) {
                         final option = institutions[index];
+                        final profile = profileLabel(option.profile);
                         return SetesListTile(
                           title: SetesText(option.name),
-                          subtitle: option.profile != null ? SetesText(option.profile!) : null,
+                          subtitle: profile.isNotEmpty ? SetesText(profile) : null,
                           leading: const SetesIcon(Icons.business_outlined),
                           selected: _selectedId == option.institutionId,
                           trailing: _selectedId == option.institutionId
