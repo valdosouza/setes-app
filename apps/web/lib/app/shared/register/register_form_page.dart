@@ -234,6 +234,14 @@ class RegisterFormPageState extends State<RegisterFormPage> {
       field.validator?.call(value) ??
       field.formValidator?.call(value, (name) => _controllers[name]?.text ?? '');
 
+  /// setes-app:CONV.E1.P1 (D-UC24): o salvar disparado por um botão da PÁGINA (o "Continuar" da 1ª etapa da inclusão de usuário),
+  /// para quando o ✓ da barra está fora (`canSave: false`). Faz o mesmo que o ✓ — valida um campo por vez e chama o [onSave] — e
+  /// respeita o mesmo privilégio do ✓ ([CrudPrivileges.canSave]); o `canSave` da página não conta aqui.
+  Future<void> submit() async {
+    if (!CrudPrivileges.canSave(creating: widget.creating)) return;
+    await _save();
+  }
+
   /// R3 — UMA pendência por vez: percorre os campos NA ORDEM declarada,
   /// roda o validator no valor atual e, na PRIMEIRA mensagem, mostra o
   /// dialog (ponte) → OK → foco no campo, marcando SÓ ele inline. O save
