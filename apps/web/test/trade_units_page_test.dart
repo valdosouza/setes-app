@@ -27,6 +27,7 @@ import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_tra
 import 'package:setes_web/app/modules/merchandise/domain/usecase/merchandise_trade_units_put.dart';
 import 'package:setes_web/app/modules/merchandise/presentation/bloc/trade_units_bloc.dart';
 import 'package:setes_web/app/modules/merchandise/presentation/page/trade_units_page.dart';
+import 'package:setes_web/app/shared/session/current_interface.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
 class _RepoMock extends Mock implements MerchandiseRepository {}
@@ -350,4 +351,62 @@ void main() {
     await _settle(tester);
     expect(_navigated, ['/home/merchandise/?id=7']);
   });
+
+  // PROD.E2.P7.T1 (ficha `projetos/setes-app/SUBJECT/PROD/ficha-prod-e2-p7-criar-na-hora-catalogar.md`, mudança 1; D-PR33, PM-48):
+  // o "criar na hora" de unidade e embalagem só aparece com o CATALOGAR na interface `merchandise`; menu ausente libera (D-PV17).
+  group('criar na hora só com o CATALOGAR', () {
+    const createRow = ValueKey('setes-lookup-create');
+    const noCatalog = ['VISUALIZAR', 'INSERIR', 'ALTERAR'];
+    tearDown(CurrentInterface.reset);
+
+    testWidgets('(k) sem o CATALOGAR a unidade e a embalagem só pesquisam', (tester) async {
+      CurrentInterface.value = const MenuInterface(id: 1, description: 'merchandise', privileges: noCatalog);
+      await _pump(tester);
+      await _openLookup(tester, 'Unidade', 'Caixa 12');
+      expect(find.byKey(createRow), findsNothing);
+      expect(find.text('Criar «Caixa 12»'), findsNothing);
+      await _closeLookup(tester);
+      await _openLookup(tester, 'Embalagem', 'Fardo');
+      expect(find.byKey(createRow), findsNothing);
+      expect(find.text('Criar «Fardo»'), findsNothing);
+      await _closeLookup(tester);
+      verifyNever(() => _lookup.createMeasure(any(), any()));
+      verifyNever(() => _lookup.createPackage(any(), any()));
+    });
+
+    testWidgets('(l) com o CATALOGAR a unidade e a embalagem oferecem criar', (tester) async {
+      CurrentInterface.value =
+          const MenuInterface(id: 1, description: 'merchandise', privileges: [...noCatalog, 'CATALOGAR']);
+      await _pump(tester);
+      await _openLookup(tester, 'Unidade', 'Caixa 12');
+      expect(find.descendant(of: find.byKey(createRow), matching: find.text('Criar «Caixa 12»')), findsOneWidget);
+      await _closeLookup(tester);
+      await _openLookup(tester, 'Embalagem', 'Fardo');
+      expect(find.descendant(of: find.byKey(createRow), matching: find.text('Criar «Fardo»')), findsOneWidget);
+      await _closeLookup(tester);
+    });
+
+    testWidgets('(m) com o menu ausente o app libera e a API decide (D-PV17)', (tester) async {
+      CurrentInterface.reset();
+      expect(CurrentInterface.menuLoaded, isFalse);
+      await _pump(tester);
+      await _openLookup(tester, 'Unidade', 'Caixa 12');
+      expect(find.descendant(of: find.byKey(createRow), matching: find.text('Criar «Caixa 12»')), findsOneWidget);
+      await _closeLookup(tester);
+    });
+  });
+}
+
+/// Abre a lista de apoio do campo [label] da primeira linha da grade e digita [filter].
+Future<void> _openLookup(WidgetTester tester, String label, String filter) async {
+  final field = find.byWidgetPredicate((w) => w is SetesLookupField && w.label == label).first;
+  await tester.tap(find.descendant(of: field, matching: find.byIcon(Icons.search)));
+  await _settle(tester);
+  await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), filter);
+  await _settle(tester);
+}
+
+Future<void> _closeLookup(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(Dialog))).pop();
+  await _settle(tester);
 }

@@ -9,6 +9,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/feedback/form_pendency.dart';
 import '../../../../shared/register/register_form_shell.dart';
+import '../../../../shared/session/current_interface.dart';
 import '../../data/datasource/merchandise_lookup_datasource.dart';
 import '../../domain/decimal_pt_br.dart';
 import '../../domain/entity/merchandise_entity.dart';
@@ -167,7 +168,7 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
     String title,
     Future<List<MerchandiseLookup>> Function(String) search,
     String Function(MerchandiseLookup) label,
-    Future<MerchandiseLookup?> Function(String) onCreate,
+    Future<MerchandiseLookup?> Function(String)? onCreate,
   ) =>
       showSetesLookup<MerchandiseLookup>(
         context: context,
@@ -178,15 +179,21 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
         itemId: (i) => i.id,
         itemLabel: label,
         onCreate: onCreate,
-        createLabel: (f) => 'forms.merchandise.createItem'.tr(args: [f]),
+        createLabel: onCreate == null
+            ? null
+            : (f) => 'forms.merchandise.createItem'.tr(args: [f]),
       );
+
+  /// PROD.E2.P7 (D-PR33): criar na hora só com o CATALOGAR na interface
+  /// `merchandise`; sem ele a lista de apoio só pesquisa. Lido a cada abertura.
+  bool get _canCatalog => CurrentInterface.can('CATALOGAR');
 
   Future<void> _pickMeasure(_Row row) async {
     final picked = await _pick(
       'forms.merchandise.measureLookupTitle'.tr(),
       _lookup.measures,
       (i) => i.displayWithAbbreviation,
-      (filter) async {
+      !_canCatalog ? null : (filter) async {
         final draft = await showCatalogItemDialog(
           context,
           title: 'forms.merchandise.newMeasure'.tr(),
@@ -214,7 +221,7 @@ class _TradeUnitsPageState extends State<TradeUnitsPage> {
       'forms.merchandise.packageLookupTitle'.tr(),
       _lookup.packages,
       (i) => i.display,
-      (filter) async {
+      !_canCatalog ? null : (filter) async {
         final draft = await showCatalogItemDialog(
           context,
           title: 'forms.merchandise.newPackage'.tr(),
