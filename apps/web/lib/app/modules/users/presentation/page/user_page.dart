@@ -190,7 +190,8 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
             child: SetesText('forms.user.existingLogin'.tr()),
           ),
         ),
-        SetesText('${'forms.user.kind'.tr()}: ${profileLabel('user')}'),
+        if (profileLabel(state.inviteKind ?? '').isNotEmpty)
+          SetesText('${'forms.user.kind'.tr()}: ${profileLabel(state.inviteKind ?? '')}'),
         SetesText('forms.user.accessFollowsEmail'.tr()),
       ],
       mainTabLabel: 'forms.user.tabData'.tr(),
@@ -407,7 +408,7 @@ class _UserPageState extends State<UserPage> with FieldConfigLoader {
         onCriteriaChanged: (criteria) =>
             _bloc.add(UserListRequested(state.filter, criteria: criteria)),
         onNew: _canCreate ? () => _bloc.add(const UserNewPressed()) : null,
-        onView: (u) => _bloc.add(UserEditPressed(u.id)),
+        onView: (u) => _bloc.add(UserEditPressed(u.id, kind: u.kind)),
       );
 
   @override

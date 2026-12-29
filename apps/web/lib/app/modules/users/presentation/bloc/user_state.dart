@@ -53,15 +53,18 @@ enum UserFormStep { email, newCredential }
 /// travado (o salvar não o preenche: a fábrica guarda o que foi digitado).
 class UserFormState extends UserState {
   const UserFormState(
-      {this.editing, this.saving = false, this.pendingActorId, this.step = UserFormStep.newCredential, this.email});
+      {this.editing, this.saving = false, this.pendingActorId, this.step = UserFormStep.newCredential, this.email, this.inviteKind});
   final UserEntity? editing;
   final bool saving;
   final int? pendingActorId;
   final UserFormStep step;
   final String? email;
 
+  /// Gate S1 do CONV.E1.P4: o perfil do vínculo do convite pendente que o ramo convidado mostra; nulo = não se afirma perfil.
+  final String? inviteKind;
+
   @override
-  List<Object?> get props => [editing, saving, pendingActorId, step, email];
+  List<Object?> get props => [editing, saving, pendingActorId, step, email, inviteKind];
 }
 
 /// Efeito one-shot de sucesso (listener-only) — a página entrega à ponte

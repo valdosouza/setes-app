@@ -113,7 +113,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
         emit(UserActionFailure(failure));
         emit(UserListState(criteria: _criteria));
       },
-      (user) => emit(UserFormState(editing: user)),
+      (user) => emit(UserFormState(editing: user, inviteKind: event.kind)),
     );
   }
 
@@ -141,7 +141,8 @@ class UserBloc extends Bloc<UserEvent, UserState> {
             emit(UserActionFailure(failure));
             await _reload(emit);
           },
-          (owner) async => emit(UserFormState(editing: owner)),
+          // o convite do admin do cliente nasce sempre `user` (A-UC3; a auth-api recusa outro perfil)
+          (owner) async => emit(UserFormState(editing: owner, inviteKind: 'user')),
         );
       },
     );

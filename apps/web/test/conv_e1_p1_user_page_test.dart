@@ -265,6 +265,30 @@ void main() {
     await _close(tester, bloc);
   });
 
+  testWidgets('gate S1: o ramo convidado aberto da lista mostra o perfil do vínculo (o Super convida com admin, D-UC21)', (tester) async {
+    final (bloc, _) = await _pumpList(tester, items: const [
+      UserListItem(id: 5, email: 'ana@x.com', active: false, kind: 'admin', invite: 'pending'),
+    ]);
+    await tester.tap(find.text('ana@x.com'));
+    await _settle(tester);
+    expect(find.text('forms.user.existingLogin'.tr()), findsOneWidget);
+    expect(find.text('${'forms.user.kind'.tr()}: ${'auth.profile.admin'.tr()}'), findsOneWidget);
+    expect(find.text('${'forms.user.kind'.tr()}: ${'auth.profile.user'.tr()}'), findsNothing,
+        reason: 'o perfil fixo "Usuário" mentia quando o convite era de admin');
+    await _close(tester, bloc);
+  });
+
+  testWidgets('gate S1: sem o perfil na linha da lista, o ramo convidado não afirma perfil nenhum', (tester) async {
+    final (bloc, _) = await _pumpList(tester, items: const [
+      UserListItem(id: 5, email: 'ana@x.com', active: false, invite: 'pending'),
+    ]);
+    await tester.tap(find.text('ana@x.com'));
+    await _settle(tester);
+    expect(find.text('forms.user.existingLogin'.tr()), findsOneWidget);
+    expect(find.textContaining('${'forms.user.kind'.tr()}:'), findsNothing);
+    await _close(tester, bloc);
+  });
+
   test('as chaves novas de forms.user existem em pt e en, não vazias', () {
     const keys = ['continue', 'emailStepInfo', 'existingLogin', 'accessFollowsEmail', 'inviteSaved', 'invitePending'];
     for (final lang in ['pt', 'en']) {

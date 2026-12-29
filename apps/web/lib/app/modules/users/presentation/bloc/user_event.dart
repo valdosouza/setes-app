@@ -41,11 +41,14 @@ class UserEmailContinued extends UserEvent {
 
 /// Edição busca o registro completo por id (a lista é resumida).
 class UserEditPressed extends UserEvent {
-  const UserEditPressed(this.id);
+  const UserEditPressed(this.id, {this.kind});
   final int id;
 
+  /// Gate S1 do CONV.E1.P4: o perfil do vínculo em foco, como a linha da lista o traz (o GET do usuário não o manda).
+  final String? kind;
+
   @override
-  List<Object?> get props => [id];
+  List<Object?> get props => [id, kind];
 }
 
 /// Volta do formulário para a pesquisa SEM salvar.
