@@ -1,3 +1,4 @@
+import 'package:core/core.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:setes_widgets/setes_widgets.dart';
@@ -7,6 +8,7 @@ import '../search/search_criteria_chips.dart';
 import '../search/search_criteria_datasource.dart';
 import '../search/search_criterion.dart';
 import '../session/crud_privileges.dart';
+import 'list_filter_bar.dart';
 import 'register_config_button.dart';
 import 'register_paging_bar.dart';
 
@@ -47,6 +49,9 @@ class RegisterSearchPage<T> extends StatefulWidget {
     this.onCriteriaChanged,
     this.searchDatasource,
     this.filter = '',
+    this.sort,
+    this.sortOptions = const [],
+    this.onSortChanged,
     super.key,
   });
 
@@ -132,6 +137,14 @@ class RegisterSearchPage<T> extends StatefulWidget {
   /// 2026-09-30: ao voltar do formulário a lista era recriada com o campo VAZIO
   /// enquanto a lista seguia filtrada — o campo nasce com o filtro corrente.
   final String filter;
+
+  /// ORDENAÇÃO (PAG.E2, `SETES-APP#52`): com [sortOptions] (do envelope da
+  /// API) e [onSortChanged], o "Ordenar por" aparece junto do filtro. [sort] =
+  /// a ordem corrente do bloc (null = padrão); a ordem nova volta à página 1 e
+  /// é gravada por usuário — responsabilidade do bloc.
+  final ListSort? sort;
+  final List<ListSortOption> sortOptions;
+  final ValueChanged<ListSort?>? onSortChanged;
 
   @override
   State<RegisterSearchPage<T>> createState() => _RegisterSearchPageState<T>();
@@ -235,13 +248,18 @@ class _RegisterSearchPageState<T> extends State<RegisterSearchPage<T>> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SetesTextField(
-                label: 'register.filter'.tr(),
-                hint: 'register.filterHint'.tr(),
-                controller: _filter,
-                suffixIcon: Icons.search,
-                onSuffixPressed: _search,
-                onSubmitted: (_) => _search(),
+              ListFilterBar(
+                sort: widget.sort,
+                sortOptions: widget.sortOptions,
+                onSortChanged: widget.onSortChanged,
+                filter: SetesTextField(
+                  label: 'register.filter'.tr(),
+                  hint: 'register.filterHint'.tr(),
+                  controller: _filter,
+                  suffixIcon: Icons.search,
+                  onSuffixPressed: _search,
+                  onSubmitted: (_) => _search(),
+                ),
               ),
               if (_advanced && !widget.criteriaValues.isEmpty) ...[
                 const SizedBox(height: 8),

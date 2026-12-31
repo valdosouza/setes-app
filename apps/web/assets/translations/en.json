@@ -115,7 +115,26 @@
     "configTooltip": "Settings for this screen",
     "close": "Close",
     "retry": "Try again",
-    "loadFailed": "The list could not be loaded."
+    "loadFailed": "The list could not be loaded.",
+    "sortBy": "Sort by",
+    "sortDefault": "Default order",
+    "sortAscending": "Ascending order. Reverse",
+    "sortDescending": "Descending order. Reverse"
+  },
+  "sort": {
+    "customers": {
+      "code": "Code",
+      "nickTrade": "Trade name",
+      "nameCompany": "Company name"
+    },
+    "orders": {
+      "number": "Order no.",
+      "customerName": "Customer",
+      "salesman": "Salesperson",
+      "dtRecord": "Order date",
+      "totalValue": "Total amount",
+      "invoiceNumber": "Invoice no."
+    }
   },
   "lookup": {
     "countries": "List of Countries",

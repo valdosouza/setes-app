@@ -115,7 +115,26 @@
     "configTooltip": "Configurações desta tela",
     "close": "Fechar",
     "retry": "Tentar novamente",
-    "loadFailed": "Não foi possível carregar a lista."
+    "loadFailed": "Não foi possível carregar a lista.",
+    "sortBy": "Ordenar por",
+    "sortDefault": "Ordem padrão",
+    "sortAscending": "Ordem crescente. Inverter",
+    "sortDescending": "Ordem decrescente. Inverter"
+  },
+  "sort": {
+    "customers": {
+      "code": "Código",
+      "nickTrade": "Nome fantasia",
+      "nameCompany": "Razão social"
+    },
+    "orders": {
+      "number": "Nº do pedido",
+      "customerName": "Cliente",
+      "salesman": "Vendedor",
+      "dtRecord": "Data do pedido",
+      "totalValue": "Valor total",
+      "invoiceNumber": "Nº da nota"
+    }
   },
   "lookup": {
     "countries": "Lista de Países",
