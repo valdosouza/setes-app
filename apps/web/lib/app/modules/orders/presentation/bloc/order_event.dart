@@ -36,6 +36,18 @@ class OrderListRequested extends OrderEvent {
   List<Object?> get props => [status, filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém aba, filtro e critérios, vale nas duas abas e fica
+/// gravada para ele.
+class OrderSortRequested extends OrderEvent {
+  const OrderSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// FAB "Novo pedido": POST com cliente (obrigatório) e vendedor (opcional
 /// — 400 SALESMAN_REQUIRED vira dialog de validação, via one-shot).
 class OrderOpenRequested extends OrderEvent {

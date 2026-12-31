@@ -94,6 +94,7 @@ class OrdersModule extends Module {
               cancelSaga:      i.get<InvoiceCancelSaga>(),
               negotiationGet:  i.get<OrderNegotiationGet>(),
               negotiationSave: i.get<OrderNegotiationSave>(),
+              sortPreference:  i.get<ListSortPreference>(),
             )),
       ];
 

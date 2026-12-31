@@ -8,38 +8,35 @@ sealed class OrderState extends Equatable {
 }
 
 /// Modo lista (buildável) — a aba ativa vem em [status] ('A'|'F').
-/// Paginação: além dos itens da página, o estado carrega filtro aplicado
+/// Paginação: além dos itens da página, o estado carrega o pedido corrente
 /// + metadados — a página monta a RegisterPagingBar no rodapé.
 class OrderListState extends OrderState {
   const OrderListState({
     this.items = const [],
     this.loading = false,
     this.status = 'A',
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
-    this.criteria = SearchCriteriaValues.empty,
   });
 
   final List<OrderListItem> items;
   final bool loading;
   final String status;
 
-  /// Filtro APLICADO (o mesmo usado nas recargas do bloc).
-  final String filter;
-  final int page;
+  /// O pedido corrente do bloc: filtro, página, critérios e ordem.
+  final ListRequest request;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir (nem perder o foco) enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
-
-  /// Critérios APLICADOS da pesquisa avançada (chips + recarga).
-  final SearchCriteriaValues criteria;
 
   @override
   List<Object?> get props =>
-      [items, loading, status, filter, page, pageSize, total, criteria];
+      [items, loading, status, request, sortOptions, total];
 }
 
 /// Modo detalhe do pedido (buildável). [saving] desabilita as ações

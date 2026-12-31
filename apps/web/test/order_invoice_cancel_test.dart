@@ -42,7 +42,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:setes_web/app/modules/orders/domain/entity/order_entity.dart';
 import 'package:setes_web/app/modules/orders/presentation/bloc/order_bloc.dart';
 import 'package:setes_web/app/shared/fiscal/fiscal.dart';
-import 'package:setes_web/app/shared/search/search_criterion.dart';
 
 import 'support/order_bloc_factory.dart';
 
@@ -168,7 +167,7 @@ void main() {
   void neverTheChain() => verifyNever(() => saga.call(any(), any(), standing: any(named: 'standing')));
 
   setUpAll(() {
-    registerFallbackValue(SearchCriteriaValues.empty);
+    registerFallbackValue(const ListRequest());
     registerFallbackValue(InvoiceBranch.service);
     Localization.load(const Locale('pt'), translations: Translations(_load('pt')));
   });
@@ -178,8 +177,7 @@ void main() {
     saga = InvoiceCancelSagaMock();
     orderReads([_invoiced]);
     when(() => repo.getNegotiation(any())).thenAnswer((_) async => const Right(_negotiation));
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => const Right(PagedResult<OrderListItem>(items: [], page: 1, pageSize: 20, total: 0)));
     bloc = buildOrderBloc(repo: repo, cancelSaga: saga);
     states = [];
@@ -289,8 +287,8 @@ void main() {
       expect(states.take(2), const [_saving, OrderInvoiceCancelled(_result, orderStatus: 'A')]);
       expect((states[1] as OrderInvoiceCancelled).messageKey, 'forms.order.invoiceCancelled');
       final list = states.last as OrderListState;
-      expect([list.status, list.page, list.loading], ['A', 1, false]);
-      verify(() => repo.getList('A', '', page: 1, pageSize: null, criteria: SearchCriteriaValues.empty)).called(1);
+      expect([list.status, list.request.page, list.loading], ['A', 1, false]);
+      verify(() => repo.getList('A', const ListRequest())).called(1);
     });
 
     test('sucesso com o pedido cancelado (nota com registro fiscal): o texto novo e o detalhe relido', () async {
@@ -302,8 +300,7 @@ void main() {
 
       expect(states, [_saving, const OrderInvoiceCancelled(_result, orderStatus: 'C'), _reread(_cancelled)]);
       expect((states[1] as OrderInvoiceCancelled).messageKey, 'forms.order.invoiceCancelledOrderCancelled');
-      verifyNever(() => repo.getList(any(), any(),
-          page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')));
+      verifyNever(() => repo.getList(any(), any()));
     });
 
     test('sucesso e a releitura do pedido falha: texto neutro e a lista da aba corrente', () async {
