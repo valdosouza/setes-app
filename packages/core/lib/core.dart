@@ -10,6 +10,8 @@ export 'src/shared/helpers/responsive.dart';
 export 'src/shared/http/api_client.dart';
 export 'src/shared/http/product_token.dart';
 export 'src/shared/http/paged_result.dart';
+export 'src/shared/list/list_request.dart';
+export 'src/shared/list/list_sort.dart';
 export 'src/shared/storage/local_prefs.dart';
 
 export 'src/auth/auth_module.dart';
