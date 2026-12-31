@@ -113,12 +113,20 @@ class AppModule extends Module {
         // Preferências do usuário (decisão 14) — usadas em qualquer módulo pós-login
         Bind.lazySingleton<PreferenceRemoteDatasource>(
             (i) => PreferenceRemoteDatasource(client: i.get<ApiClient>())),
-        Bind.lazySingleton<PreferenceRepository>(
-            (i) => PreferenceRepositoryImpl(datasource: i.get<PreferenceRemoteDatasource>())),
+        // PAG.E2.P1: lidas uma vez por sessão, na cópia amarrada ao token único
+        Bind.lazySingleton<PreferenceRepository>((i) => SessionPreferenceRepository(
+              inner: PreferenceRepositoryImpl(datasource: i.get<PreferenceRemoteDatasource>()),
+              session: i.get<ProductToken>(),
+            )),
         Bind.factory<GetPreferencesUsecase>(
             (i) => GetPreferencesUsecase(repository: i.get<PreferenceRepository>())),
         Bind.factory<SavePreferenceUsecase>(
             (i) => SavePreferenceUsecase(repository: i.get<PreferenceRepository>())),
+        // PAG.E2.P1 (SETES-APP#53): a ordem que o usuário usa em cada lista
+        Bind.factory<ListSortPreference>((i) => ListSortPreference(
+              getPreferences: i.get<GetPreferencesUsecase>(),
+              savePreference: i.get<SavePreferenceUsecase>(),
+            )),
         // Tema por institution (decisões 16 e 27) — aplicado no MaterialApp
         Bind.lazySingleton<ThemeRemoteDatasource>(
             (i) => ThemeRemoteDatasource(client: i.get<ApiClient>())),

@@ -62,6 +62,8 @@ export 'src/preference/domain/usecase/get_preferences_usecase.dart';
 export 'src/preference/domain/usecase/save_preference_usecase.dart';
 export 'src/preference/data/datasource/preference_remote_datasource.dart';
 export 'src/preference/data/repository/preference_repository_impl.dart';
+export 'src/preference/data/repository/session_preference_repository.dart';
+export 'src/preference/domain/list_sort_preference.dart';
 export 'src/preference/presentation/locale_sync.dart';
 export 'src/preference/presentation/widget/language_selector.dart';
 
