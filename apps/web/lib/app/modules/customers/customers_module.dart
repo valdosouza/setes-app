@@ -48,6 +48,7 @@ class CustomersModule extends Module {
               post:    i.get<CustomerPost>(),
               put:     i.get<CustomerPut>(),
               delete:  i.get<CustomerDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Prefill by-document na criação (Fase 3, decisões 3, 9 e 10)
         Bind.lazySingleton<EntityByDocumentDatasource>(

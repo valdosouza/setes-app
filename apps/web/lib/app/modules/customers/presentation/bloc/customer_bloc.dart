@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,8 +31,10 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerBlocState> {
     required this.post,
     required this.put,
     required this.delete,
+    required this.sortPreference,
   }) : super(const CustomerListState(loading: true)) {
     on<CustomerListRequested>(_onListRequested);
+    on<CustomerSortRequested>(_onSortRequested);
     on<CustomerNewPressed>(_onNewPressed);
     on<CustomerEditPressed>(_onEditPressed);
     on<CustomerDraftChanged>(_onDraftChanged);
@@ -44,20 +48,44 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerBlocState> {
   final CustomerPost post;
   final CustomerPut put;
   final CustomerDelete delete;
+  final ListSortPreference sortPreference;
 
-  /// Últimos filtro/página/tamanho aplicados — recarga após salvar/excluir/
-  /// voltar devolve o usuário exatamente onde estava (paginação, critério 6).
-  String _filter = '';
-  int _page = 1;
-  int? _pageSize;
+  /// O último pedido aplicado — recarga após salvar/excluir/voltar devolve o
+  /// usuário exatamente onde estava (paginação, critério 6), com os critérios
+  /// (D-BA8) e a ordem. O bloc é singleton do módulo — sair da tela = módulo
+  /// descartado = limpa.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
 
-  /// Pesquisa avançada corrente (D-BA8: sobrevive à volta do form; o bloc
-  /// é singleton do módulo — sair da tela = módulo descartado = limpa).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// A leitura da ordem gravada, uma por visita: a primeira carga já sai com
+  /// ela, e o que for pedido nesse intervalo espera a mesma leitura.
+  Future<void>? _opening;
+
+  /// Número da última carga: resposta de uma anterior é descartada (duas
+  /// trocas rápidas de direção não podem terminar na antiga).
+  int _turn = 0;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.customers)
+      .then((sort) => _request = _request.withSort(sort));
+
+  CustomerListState _listState({
+    List<CustomerListItem> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      CustomerListState(
+        items: items,
+        loading: loading,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   /// Cadastro novo com as pré-seleções do Framework de Configurações
   /// (piloto, decisões 10 e 14) aplicadas sobre o draft padrão.
   void _onNewPressed(CustomerNewPressed event, Emitter<CustomerBlocState> emit) {
+    _turn++;
     var draft = const ObjectCustomer();
     if (event.personType != null) {
       draft = draft.copyWith(personType: event.personType);
@@ -70,49 +98,59 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerBlocState> {
 
   Future<void> _onListRequested(
       CustomerListRequested event, Emitter<CustomerBlocState> emit) async {
-    _filter = event.filter;
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    final turn = ++_turn;
+    _request = ListRequest(
+      filter: event.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    // a tela já mostra a aba e o filtro pedidos enquanto a preferência chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (turn != _turn) return;
+    await _reload(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      CustomerSortRequested event, Emitter<CustomerBlocState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.customers, event.sort));
     await _reload(emit);
   }
 
   Future<void> _reload(Emitter<CustomerBlocState> emit) async {
-    emit(CustomerListState(
-        loading: true, filter: _filter, criteria: _criteria));
-    final result = await getlist(_filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    final turn = ++_turn;
+    emit(_listState(loading: true));
+    final result = await getlist(_request);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado pela API é DESCARTADO, o usuário é
         // avisado e a lista recarrega com os demais — nunca fica travada.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(CustomerActionFailure(searchCriterionRemoved(failure)));
           return _reload(emit);
         }
         emit(CustomerActionFailure(failure));
-        emit(CustomerListState(filter: _filter, criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
         // Página esvaziou (ex.: exclusão do último item) → recua para a
         // última página existente em vez de mostrar lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reload(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(CustomerListState(
-          items: paged.items,
-          filter: _filter,
-          criteria: _criteria,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-        ));
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }
@@ -120,13 +158,13 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerBlocState> {
   /// Edição: busca o objeto COMPLETO (GET :id) antes de abrir o form.
   Future<void> _onEditPressed(
       CustomerEditPressed event, Emitter<CustomerBlocState> emit) async {
-    emit(CustomerListState(
-        items: _currentItems, loading: true, criteria: _criteria));
+    _turn++;
+    emit(_listState(items: _currentItems, loading: true));
     final result = await get(event.id);
     result.fold(
       (failure) {
         emit(CustomerActionFailure(failure));
-        emit(CustomerListState(items: _currentItems, criteria: _criteria));
+        emit(_listState(items: _currentItems));
       },
       (customer) => emit(CustomerFormState(draft: customer, creating: false)),
     );
