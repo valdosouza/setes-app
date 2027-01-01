@@ -39,6 +39,8 @@ import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/entity/user_entity.dart';
 
+import 'support/memory_preferences.dart';
+
 class _UserRepoMock extends Mock implements UserRepository {}
 
 class _UsersMock extends Mock implements UserDatasource {}
@@ -92,7 +94,7 @@ Future<(UserBloc, _UserRepoMock)> _pumpList(WidgetTester tester, {List<UserListI
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1;
   final repo = _UserRepoMock();
-  when(() => repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+  when(() => repo.getList(any()))
       .thenAnswer((_) async => Right(PagedResult<UserListItem>(items: items, page: 1, pageSize: 20, total: items.length)));
   when(() => repo.get(5)).thenAnswer((_) async => const Right(_invited));
   final users = _UsersMock();
@@ -103,6 +105,7 @@ Future<(UserBloc, _UserRepoMock)> _pumpList(WidgetTester tester, {List<UserListI
     post: UserPost(repository: repo),
     put: UserPut(repository: repo),
     probe: UserProbe(repository: repo),
+    sortPreference: MemoryPreferences().listSort(),
   );
   Modular.init(_PageModule(bloc, GetAccessUsecase(repository: _AccessRepo(Right(_adminAccess()))), users));
   addTearDown(() {
@@ -144,6 +147,7 @@ Future<void> _continueWith(WidgetTester tester, UserBloc bloc, String email) asy
 
 void main() {
   setUpAll(() {
+    registerFallbackValue(const ListRequest());
     registerFallbackValue(SearchCriteriaValues.empty);
     registerFallbackValue(const UserEntity(nameCompany: '', nickTrade: '', email: ''));
     final json = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;

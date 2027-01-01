@@ -29,6 +29,7 @@ import 'package:setes_web/app/shared/users/entity/user_entity.dart';
 import 'package:setes_web/app/shared/users/user_admission.dart';
 
 import 'support/two_api_rig.dart';
+import 'support/memory_preferences.dart';
 
 const _authUsers = 'POST http://auth/v1/users';
 const _erpUsers = 'POST http://erp/api/users';
@@ -220,6 +221,7 @@ void main() {
         post: UserPost(repository: repository),
         put: UserPut(repository: repository),
         probe: UserProbe(repository: repository),
+        sortPreference: MemoryPreferences().listSort(),
       );
       final states = <UserState>[];
       final sub = bloc.stream.listen(states.add);

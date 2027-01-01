@@ -34,6 +34,8 @@ import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/entity/user_entity.dart';
 import 'package:setes_web/app/shared/users/user_admission.dart';
 
+import 'support/memory_preferences.dart';
+
 class _UserRepoMock extends Mock implements UserRepository {}
 
 class _UsersMock extends Mock implements UserDatasource {}
@@ -88,7 +90,7 @@ Future<(UserBloc, _UserRepoMock)> _pumpList(WidgetTester tester, Either<Failure,
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1;
   final repo = _UserRepoMock();
-  when(() => repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+  when(() => repo.getList(any()))
       .thenAnswer((_) async => const Right(PagedResult<UserListItem>(items: [], page: 1, pageSize: 20, total: 0)));
   final bloc = UserBloc(
     getlist: UserGetlist(repository: repo),
@@ -96,6 +98,7 @@ Future<(UserBloc, _UserRepoMock)> _pumpList(WidgetTester tester, Either<Failure,
     post: UserPost(repository: repo),
     put: UserPut(repository: repo),
     probe: UserProbe(repository: repo),
+    sortPreference: MemoryPreferences().listSort(),
   );
   Modular.init(_PageModule(bloc, GetAccessUsecase(repository: _AccessRepo(access))));
   addTearDown(() {
@@ -115,7 +118,7 @@ Future<(_AccessRepo, UserBloc)> _pumpForm(WidgetTester tester, Either<Failure, S
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1;
   final repo = _UserRepoMock();
-  when(() => repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+  when(() => repo.getList(any()))
       .thenAnswer((_) async => const Right(PagedResult<UserListItem>(items: [], page: 1, pageSize: 20, total: 0)));
   when(() => repo.get(5)).thenAnswer((_) async =>
       const Right(UserEntity(id: 5, nameCompany: 'Ana Souza', nickTrade: 'Ana', email: 'ana@x.com', active: true, hasCredential: true)));
@@ -125,6 +128,7 @@ Future<(_AccessRepo, UserBloc)> _pumpForm(WidgetTester tester, Either<Failure, S
     post: UserPost(repository: repo),
     put: UserPut(repository: repo),
     probe: UserProbe(repository: repo),
+    sortPreference: MemoryPreferences().listSort(),
   );
   final accessRepo = _AccessRepo(access);
   Modular.init(_PageModule(bloc, GetAccessUsecase(repository: accessRepo)));
@@ -156,6 +160,7 @@ Future<void> _close(WidgetTester tester, UserBloc bloc) async {
 
 void main() {
   setUpAll(() {
+    registerFallbackValue(const ListRequest());
     registerFallbackValue(SearchCriteriaValues.empty);
     registerFallbackValue(const UserEntity(nameCompany: '', nickTrade: '', email: ''));
     final json = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;

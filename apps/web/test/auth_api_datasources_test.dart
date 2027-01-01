@@ -76,7 +76,7 @@ void main() {
     test('lista, ficha, privilégios e vínculos: auth-api (/v1/users)', () async {
       final rig = _Rig();
       final ds = UserDatasourceImpl(client: rig.auth);
-      expect((await rig.call(() => ds.getList(''))).single, startsWith('GET http://auth/v1/users?'));
+      expect((await rig.call(() => ds.getList(const ListRequest()))).single, startsWith('GET http://auth/v1/users?'));
       expect(await rig.call(() => ds.get(9)), ['GET http://auth/v1/users/9']);
       expect(await rig.call(() => ds.get(9, institutionId: 3)), ['GET http://auth/v1/users/9?institutionId=3']);
       expect(await rig.call(() => ds.getPrivileges(9)), ['GET http://auth/v1/users/9/privileges']);

@@ -42,6 +42,7 @@ class UsersModule extends Module {
               post:    i.get<UserPost>(),
               put:     i.get<UserPut>(),
               probe:   i.get<UserProbe>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — a lista é da auth-api (AUTH.E3.P1)
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

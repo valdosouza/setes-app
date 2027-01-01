@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../search/search_criterion.dart';
 import '../entity/user_entity.dart';
 
 /// O que o `admitUser` da auth-api respondeu: [invited] = o e-mail já era login e virou convite (nada a criar no setes-api);
@@ -17,14 +16,9 @@ typedef UserAdmissionOutcome = ({bool invited, int userId});
 abstract class UserDatasource {
   /// [institutionId] restringe aos vinculados (aba do Estabelecimento);
   /// para o admin do cliente a API força a institution do JWT.
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<UserListItem>> getList(String filter,
-      {int? institutionId,
-      int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<UserListItem>> getList(ListRequest request, {int? institutionId});
   /// [institutionId] = o vínculo em foco para o "ativo" (D-UC2; só o super escolhe — o admin tem o alvo forçado ao JWT).
   Future<UserEntity> get(int id, {int? institutionId});
 
@@ -67,17 +61,10 @@ class UserDatasourceImpl implements UserDatasource {
   final AuthApiClient client;
 
   @override
-  Future<PagedResult<UserListItem>> getList(String filter,
-      {int? institutionId,
-      int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
+  Future<PagedResult<UserListItem>> getList(ListRequest request, {int? institutionId}) async {
     final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
       if (institutionId != null) 'institutionId=$institutionId',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
+      ...request.toQueryParams(),
     ];
     final json = await client.get('/v1/users?${params.join('&')}');
     return PagedResult.fromJson(json, UserListItem.fromJson);
