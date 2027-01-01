@@ -68,7 +68,8 @@ class TaxRuleBloc extends Bloc<TaxRuleEvent, TaxRuleState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.taxRules)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   TaxRuleListState _listState({
     List<TaxRuleListItem> items = const [],

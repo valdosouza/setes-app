@@ -66,7 +66,8 @@ class BankAccountBloc extends Bloc<BankAccountEvent, BankAccountState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.bankAccounts)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   BankAccountListState _listState({
     List<BankAccountListItem> items = const [],

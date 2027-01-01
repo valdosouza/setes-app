@@ -70,7 +70,8 @@ class CollaboratorBloc extends Bloc<CollaboratorEvent, CollaboratorBlocState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.collaborators)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   CollaboratorListState _listState({
     List<CollaboratorListItem> items = const [],

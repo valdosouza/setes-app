@@ -112,7 +112,8 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.orders)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   OrderListState _listState({
     List<OrderListItem> items = const [],

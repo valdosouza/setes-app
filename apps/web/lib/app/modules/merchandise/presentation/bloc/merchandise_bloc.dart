@@ -71,7 +71,8 @@ class MerchandiseBloc extends Bloc<MerchandiseEvent, MerchandiseState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.merchandise)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   MerchandiseListState _listState({
     List<MerchandiseListItem> items = const [],

@@ -73,7 +73,8 @@ class SalesmanBloc extends Bloc<SalesmanEvent, SalesmanBlocState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.salesmen)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   SalesmanListState _listState({
     List<SalesmanListItem> items = const [],

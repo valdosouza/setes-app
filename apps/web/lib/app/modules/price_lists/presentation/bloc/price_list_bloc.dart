@@ -65,7 +65,8 @@ class PriceListBloc extends Bloc<PriceListEvent, PriceListState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.priceLists)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   PriceListListState _listState({
     List<PriceListEntity> items = const [],

@@ -66,7 +66,8 @@ class ServiceTaxRuleBloc
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.serviceTaxRules)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   ServiceTaxRuleListState _listState({
     List<ServiceTaxRuleEntity> items = const [],

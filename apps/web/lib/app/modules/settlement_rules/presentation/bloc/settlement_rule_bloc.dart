@@ -67,7 +67,8 @@ class SettlementRuleBloc
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.settlementRules)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   SettlementRuleListState _listState({
     List<SettlementRuleListItem> items = const [],

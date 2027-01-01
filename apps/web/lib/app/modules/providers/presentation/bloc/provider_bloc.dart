@@ -70,7 +70,8 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderBlocState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.providers)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   ProviderListState _listState({
     List<ProviderListItem> items = const [],

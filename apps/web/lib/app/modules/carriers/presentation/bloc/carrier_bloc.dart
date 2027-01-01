@@ -69,7 +69,8 @@ class CarrierBloc extends Bloc<CarrierEvent, CarrierBlocState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.carriers)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   CarrierListState _listState({
     List<CarrierListItem> items = const [],

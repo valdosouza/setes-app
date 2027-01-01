@@ -66,7 +66,8 @@ class ContractBloc extends Bloc<ContractEvent, ContractState> {
 
   Future<void> _openWithSavedSort() => _opening ??= sortPreference
       .sortOf(ListSortKeys.contracts)
-      .then((sort) => _request = _request.withSort(sort));
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
 
   ContractListState _listState({
     List<ContractListItem> items = const [],
