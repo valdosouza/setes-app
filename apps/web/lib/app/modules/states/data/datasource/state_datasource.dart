@@ -1,18 +1,13 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/state_entity.dart';
 
 /// Datasource remoto de Estado: /api/states na setes-api.
 /// Acesso exclusivo para role='super' (guard isSuper() no backend).
 abstract class StateDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<StateEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<StateEntity>> getList(ListRequest request);
   Future<int> post(StateEntity state);
   Future<void> put(StateEntity state);
   Future<void> delete(int id);
@@ -24,17 +19,9 @@ class StateDatasourceImpl implements StateDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<StateEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/states?${params.join('&')}');
+  Future<PagedResult<StateEntity>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/states?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, StateEntity.fromJson);
   }
 

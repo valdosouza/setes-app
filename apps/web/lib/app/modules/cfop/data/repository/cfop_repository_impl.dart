@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/cfop_entity.dart';
 import '../../domain/repository/cfop_repository.dart';
 import '../datasource/cfop_datasource.dart';
@@ -22,12 +21,9 @@ class CfopRepositoryImpl implements CfopRepository {
   }
 
   @override
-  Future<Either<Failure, PagedResult<CfopEntity>>> getList(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+  Future<Either<Failure, PagedResult<CfopEntity>>> getList(
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, Unit>> post(CfopEntity cfop) => _guard(() async {

@@ -35,6 +35,7 @@ class CfopModule extends Module {
               post:    i.get<CfopPost>(),
               put:     i.get<CfopPut>(),
               delete:  i.get<CfopDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

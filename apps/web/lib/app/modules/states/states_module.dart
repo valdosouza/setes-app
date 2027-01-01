@@ -36,6 +36,7 @@ class StatesModule extends Module {
               post:    i.get<StatePost>(),
               put:     i.get<StatePut>(),
               delete:  i.get<StateDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Lookup de País (shared) — lista de apoio da FK tb_country_id
         Bind.lazySingleton<CountryLookupDatasource>(

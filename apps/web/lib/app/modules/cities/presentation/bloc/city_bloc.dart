@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,11 +25,18 @@ class CityBloc extends Bloc<CityEvent, CityState> {
     required this.post,
     required this.put,
     required this.delete,
+    required this.sortPreference,
   }) : super(const CityListState(loading: true)) {
     on<CityListRequested>(_onListRequested);
-    on<CityNewPressed>((event, emit) => emit(const CityFormState()));
-    on<CityEditPressed>(
-        (event, emit) => emit(CityFormState(editing: event.city)));
+    on<CitySortRequested>(_onSortRequested);
+    on<CityNewPressed>((event, emit) {
+      _turn++;
+      emit(const CityFormState());
+    });
+    on<CityEditPressed>((event, emit) {
+      _turn++;
+      emit(CityFormState(editing: event.city));
+    });
     on<CityBackToListPressed>((event, emit) => _reload(emit));
     on<CitySaveRequested>(_onSaveRequested);
     on<CityDeleteRequested>(_onDeleteRequested);
@@ -37,61 +46,93 @@ class CityBloc extends Bloc<CityEvent, CityState> {
   final CityPost post;
   final CityPut put;
   final CityDelete delete;
+  final ListSortPreference sortPreference;
 
-  /// Últimos filtro/página/tamanho aplicados — recarga após salvar/excluir/
-  /// voltar devolve o usuário exatamente onde estava (paginação, critério 6).
-  String _filter = '';
-  int _page = 1;
-  int? _pageSize;
+  /// O último pedido aplicado — recarga após salvar/excluir/voltar devolve o
+  /// usuário exatamente onde estava (paginação, critério 6), com os critérios
+  /// (D-BA8) e a ordem. O bloc é singleton do módulo — sair da tela = módulo
+  /// descartado = limpa.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
 
-  /// Pesquisa avançada corrente (D-BA8: sobrevive à volta do form; o bloc
-  /// é singleton do módulo — sair da tela = módulo descartado = limpa).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// A leitura da ordem gravada, uma por visita: toda carga espera por ela.
+  Future<void>? _opening;
+
+  /// Número da última carga: resposta de uma anterior é descartada (duas
+  /// trocas rápidas de direção não podem terminar na antiga).
+  int _turn = 0;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.cities)
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
+
+  CityListState _listState({
+    List<CityEntity> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      CityListState(
+        items: items,
+        loading: loading,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   Future<void> _onListRequested(
       CityListRequested event, Emitter<CityState> emit) async {
-    _filter = event.filter;
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reload(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      CitySortRequested event, Emitter<CityState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.cities, event.sort));
     await _reload(emit);
   }
 
   Future<void> _reload(Emitter<CityState> emit) async {
-    emit(CityListState(loading: true, filter: _filter, criteria: _criteria));
-    final result = await getlist(_filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    final turn = ++_turn;
+    // a tela já mostra o filtro pedido enquanto a ordem gravada chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (turn != _turn) return;
+    final result = await getlist(_request);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado pela API é DESCARTADO, o usuário é
         // avisado e a lista recarrega com os demais — nunca fica travada.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(CityActionFailure(searchCriterionRemoved(failure)));
           return _reload(emit);
         }
         emit(CityActionFailure(failure));
-        emit(CityListState(filter: _filter, criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
         // Página esvaziou (ex.: exclusão do último item) → recua para a
         // última página existente em vez de mostrar lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reload(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(CityListState(
-          items: paged.items,
-          filter: _filter,
-          criteria: _criteria,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-        ));
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }

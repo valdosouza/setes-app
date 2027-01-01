@@ -8,36 +8,33 @@ sealed class CountryState extends Equatable {
 }
 
 /// Modo pesquisa (buildável). Paginação D3: além dos itens da página, o
-/// estado carrega filtro aplicado + metadados — a página monta a barra da
-/// fábrica e reenvia [filter] ao navegar.
+/// estado carrega o pedido corrente + metadados — a página monta a barra da
+/// fábrica e reenvia o filtro ao navegar.
 class CountryListState extends CountryState {
   const CountryListState({
     this.items = const [],
     this.loading = false,
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
-    this.criteria = SearchCriteriaValues.empty,
   });
 
   final List<CountryEntity> items;
-
-  /// Critérios APLICADOS da pesquisa avançada (chips + recarga).
-  final SearchCriteriaValues criteria;
   final bool loading;
 
-  /// Filtro APLICADO (o mesmo usado na recarga pós-salvar/excluir).
-  final String filter;
-  final int page;
+  /// O pedido corrente do bloc: filtro, página, critérios e ordem (o mesmo
+  /// usado na recarga pós-salvar/excluir).
+  final ListRequest request;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir (nem perder o foco) enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
 
   @override
-  List<Object?> get props =>
-      [items, loading, filter, page, pageSize, total, criteria];
+  List<Object?> get props => [items, loading, request, sortOptions, total];
 }
 
 /// Modo formulário (buildável). [editing] null = inclusão.

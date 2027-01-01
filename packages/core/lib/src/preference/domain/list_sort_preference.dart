@@ -36,6 +36,18 @@ abstract final class ListSortKeys {
   static const settlementsBills = 'settlements-bills';
   static const settlementsSettled = 'settlements-settled';
 
+  /// Cadastros e painéis do sistema, com Serviços e Estabelecimentos.
+  static const services = 'services';
+  static const institutions = 'institutions';
+  static const cfop = 'cfop';
+  static const cities = 'cities';
+  static const countries = 'countries';
+  static const states = 'states';
+  static const serviceList = 'service-list';
+  static const modules = 'modules';
+  static const interfaceConfigs = 'interface-configs';
+  static const interfaceFields = 'interface-fields';
+
   static const values = [
     customers,
     orders,
@@ -59,6 +71,16 @@ abstract final class ListSortKeys {
     checks,
     settlementsBills,
     settlementsSettled,
+    services,
+    institutions,
+    cfop,
+    cities,
+    countries,
+    states,
+    serviceList,
+    modules,
+    interfaceConfigs,
+    interfaceFields,
   ];
 }
 

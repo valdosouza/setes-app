@@ -41,6 +41,7 @@ class ModulesModule extends Module {
               post:             i.get<ModulePost>(),
               put:              i.get<ModulePut>(),
               delete:           i.get<ModuleDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

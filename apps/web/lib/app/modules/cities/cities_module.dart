@@ -36,6 +36,7 @@ class CitiesModule extends Module {
               post:    i.get<CityPost>(),
               put:     i.get<CityPut>(),
               delete:  i.get<CityDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Lookup de Estado (shared) — lista de apoio da FK tb_state_id
         Bind.lazySingleton<StateLookupDatasource>(

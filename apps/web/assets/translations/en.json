@@ -254,6 +254,52 @@
       "dtPayment": "Settlement date",
       "dtRealPayment": "Actual payment date",
       "settledCode": "Settlement code"
+    },
+    "services": {
+      "code": "Code",
+      "description": "Description",
+      "identifier": "Identifier",
+      "categoryDescription": "Category"
+    },
+    "institutions": {
+      "code": "Code",
+      "nickTrade": "Trade name",
+      "schemaName": "Database schema"
+    },
+    "cfop": {
+      "code": "CFOP code",
+      "description": "CFOP description"
+    },
+    "cities": {
+      "code": "Code",
+      "name": "Name",
+      "stateName": "State name"
+    },
+    "countries": {
+      "code": "Code",
+      "name": "Name"
+    },
+    "states": {
+      "code": "Code",
+      "name": "Name",
+      "abbreviation": "Abbreviation",
+      "countryName": "Country name"
+    },
+    "service-list": {
+      "code": "Item",
+      "description": "Service description"
+    },
+    "modules": {
+      "code": "Code",
+      "description": "Description"
+    },
+    "interface-configs": {
+      "code": "Code",
+      "technicalName": "Interface technical name"
+    },
+    "interface-fields": {
+      "code": "Code",
+      "technicalName": "Interface technical name"
     }
   },
   "lookup": {

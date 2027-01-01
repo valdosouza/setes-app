@@ -37,6 +37,7 @@ class ServiceListModule extends Module {
               post:    i.get<ServiceListPost>(),
               put:     i.get<ServiceListPut>(),
               delete:  i.get<ServiceListDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

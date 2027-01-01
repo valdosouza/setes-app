@@ -254,6 +254,52 @@
       "dtPayment": "Data da baixa",
       "dtRealPayment": "Data real do pagamento",
       "settledCode": "Código da baixa"
+    },
+    "services": {
+      "code": "Código",
+      "description": "Descrição",
+      "identifier": "Identificador",
+      "categoryDescription": "Categoria"
+    },
+    "institutions": {
+      "code": "Código",
+      "nickTrade": "Nome fantasia",
+      "schemaName": "Schema do banco"
+    },
+    "cfop": {
+      "code": "Código CFOP",
+      "description": "Descrição do CFOP"
+    },
+    "cities": {
+      "code": "Código",
+      "name": "Nome",
+      "stateName": "Nome do estado"
+    },
+    "countries": {
+      "code": "Código",
+      "name": "Nome"
+    },
+    "states": {
+      "code": "Código",
+      "name": "Nome",
+      "abbreviation": "Sigla",
+      "countryName": "Nome do país"
+    },
+    "service-list": {
+      "code": "Item",
+      "description": "Descrição do Serviço"
+    },
+    "modules": {
+      "code": "Código",
+      "description": "Descrição"
+    },
+    "interface-configs": {
+      "code": "Código",
+      "technicalName": "Nome técnico da interface"
+    },
+    "interface-fields": {
+      "code": "Código",
+      "technicalName": "Nome técnico da interface"
     }
   },
   "lookup": {

@@ -26,6 +26,16 @@ class StateListRequested extends StateEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém filtro e critérios, e fica gravada para ele.
+class StateSortRequested extends StateEvent {
+  const StateSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 class StateNewPressed extends StateEvent {
   const StateNewPressed();
 }

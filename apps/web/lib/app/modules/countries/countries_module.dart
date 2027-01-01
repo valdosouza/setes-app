@@ -36,6 +36,7 @@ class CountriesModule extends Module {
               post:    i.get<CountryPost>(),
               put:     i.get<CountryPut>(),
               delete:  i.get<CountryDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

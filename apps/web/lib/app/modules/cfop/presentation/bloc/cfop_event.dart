@@ -26,6 +26,16 @@ class CfopListRequested extends CfopEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém filtro e critérios, e fica gravada para ele.
+class CfopSortRequested extends CfopEvent {
+  const CfopSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 class CfopNewPressed extends CfopEvent {
   const CfopNewPressed();
 }
