@@ -2,7 +2,6 @@ import 'package:core/core.dart';
 import 'package:setes_web/app/modules/institutions/data/datasource/institution_datasource.dart';
 import 'package:setes_web/app/modules/institutions/domain/entity/object_institution.dart';
 import 'package:setes_web/app/modules/institutions/domain/entity/sync_api_key.dart';
-import 'package:setes_web/app/shared/search/search_criterion.dart';
 
 /// Datasource falso do cadastro de estabelecimento — só a parte da chave do
 /// sincronizador tem comportamento; o resto falha alto se a tela chamar.
@@ -38,8 +37,7 @@ class FakeInstitutionDatasource implements InstitutionDatasource {
   }
 
   @override
-  Future<PagedResult<InstitutionListItem>> getList(String filter,
-          {int page = 1, int? pageSize, SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
+  Future<PagedResult<InstitutionListItem>> getList(ListRequest request) =>
       throw UnimplementedError();
 
   @override

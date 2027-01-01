@@ -26,6 +26,16 @@ class ServiceListRequested extends ServiceEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém filtro e critérios, e fica gravada para ele.
+class ServiceSortRequested extends ServiceEvent {
+  const ServiceSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Novo serviço — o bloc carrega as tabelas de preço vivas antes de emitir
 /// o form (grade da aba Preços nasce com priceTag null — D4/D7).
 class ServiceNewPressed extends ServiceEvent {

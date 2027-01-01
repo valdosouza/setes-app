@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../../../shared/users/entity/user_entity.dart';
 import '../../../../shared/users/user_admission.dart';
 import '../../domain/entity/object_institution.dart';
@@ -34,12 +33,8 @@ class InstitutionRepositoryImpl implements InstitutionRepository {
 
   @override
   Future<Either<Failure, PagedResult<InstitutionListItem>>> getList(
-          String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, ObjectInstitution>> get(int id) =>

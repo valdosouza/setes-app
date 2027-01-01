@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/service_entity.dart';
 
 /// Datasource remoto de Serviços: /api/services na setes-api (módulo gêmeo —
@@ -10,13 +9,9 @@ import '../../domain/entity/service_entity.dart';
 /// vivas — GET /api/services/price-lists (o app fala SÓ com /api/services,
 /// nunca com o endpoint do módulo vizinho).
 abstract class ServiceDatasource {
-  /// Página da lista (filtro REMOTO por descrição/identificador):
-  /// [pageSize] null deixa a API resolver a config page_size do usuário.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<ServiceListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista: filtro REMOTO por descrição/identificador, página,
+  /// tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<ServiceListItem>> getList(ListRequest request);
 
   /// Serviço completo (plano, flags, observação e grade de preços).
   Future<ServiceFull> getById(int id);
@@ -40,17 +35,9 @@ class ServiceDatasourceImpl implements ServiceDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<ServiceListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/services?${params.join('&')}');
+  Future<PagedResult<ServiceListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/services?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, ServiceListItem.fromJson);
   }
 

@@ -31,6 +31,7 @@ import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/datasource/user_person_datasource.dart';
 import 'package:setes_web/app/shared/users/user_admission.dart';
 
+import 'support/memory_preferences.dart';
 import 'support/two_api_rig.dart';
 
 const _erpInstitutions = 'POST http://erp/api/institutions';
@@ -234,6 +235,7 @@ void main() {
           post: InstitutionPost(repository: repository),
           put: InstitutionPut(repository: repository),
           delete: InstitutionDelete(repository: repository),
+          sortPreference: MemoryPreferences().listSort(),
         );
 
     test('com OnboardingFailure: a falha e o formulário de edição do 7, lido pelo GET', () async {

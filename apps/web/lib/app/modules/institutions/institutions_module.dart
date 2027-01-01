@@ -55,6 +55,7 @@ class InstitutionsModule extends Module {
               post:    i.get<InstitutionPost>(),
               put:     i.get<InstitutionPut>(),
               delete:  i.get<InstitutionDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Prefill by-document na criação (Fase 3, decisões 3, 9 e 10)
         Bind.lazySingleton<EntityByDocumentDatasource>(
