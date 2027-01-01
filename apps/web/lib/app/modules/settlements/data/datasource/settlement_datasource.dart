@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/settlement_entity.dart';
 
 /// Datasource remoto da Baixa de Títulos: /api/settlements na setes-api
@@ -8,26 +7,18 @@ import '../../domain/entity/settlement_entity.dart';
 /// /api/bank-accounts (projeção local — módulo não importa módulo); a
 /// opção Caixa (id 0) é oferecida pela TELA, fixa na frente da lista.
 abstract class SettlementDatasource {
-  /// Página da carteira de títulos por [status] 'open'|'settled', [kind]
-  /// opcional ('RA'|'RM'|'PA'|'PM') e [filter] de entidade/nº do título.
-  /// Paginação D3: [pageSize] null deixa a API resolver a config
-  /// page_size do usuário (D4). [criteria] = pesquisa avançada (D-BA1) —
-  /// soma em E com [status], [kind] e [filter].
+  /// Página da carteira de títulos por [status] 'open'|'settled' e [kind]
+  /// opcional ('RA'|'RM'|'PA'|'PM'), recortes desta tela, e pelo pedido da
+  /// lista (filtro de entidade/nº do título, página, critérios e ordem).
   Future<PagedResult<SettlementBill>> bills(
-      String status, String kind, String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+      String status, String kind, ListRequest request);
 
   /// Baixa em LOTE: N títulos → 1 settled_code → 1 movimento (N:1).
   Future<SettlementBatchResult> settle(SettlementBatchInput input);
 
-  /// Página das baixas registradas (linha por EVENTO) — aba Baixados.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<SettlementSettled>> settled(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página das baixas registradas (linha por EVENTO) — aba Baixados — pelo
+  /// pedido da lista.
+  Future<PagedResult<SettlementSettled>> settled(ListRequest request);
 
   /// Estorno IMUTÁVEL (lançamento inverso) — 409 = baixa não vigente.
   Future<SettlementReversalResult> reversal(
@@ -56,17 +47,11 @@ class SettlementDatasourceImpl implements SettlementDatasource {
 
   @override
   Future<PagedResult<SettlementBill>> bills(
-      String status, String kind, String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
+      String status, String kind, ListRequest request) async {
     final params = <String>[
       'status=${Uri.encodeComponent(status)}',
       if (kind.isNotEmpty) 'kind=${Uri.encodeComponent(kind)}',
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
+      ...request.toQueryParams(),
     ];
     final json =
         await client.get('/api/settlements/bills?${params.join('&')}');
@@ -81,15 +66,9 @@ class SettlementDatasourceImpl implements SettlementDatasource {
   }
 
   @override
-  Future<PagedResult<SettlementSettled>> settled(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
+  Future<PagedResult<SettlementSettled>> settled(ListRequest request) async {
     final params = <String>[
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
+      ...request.toQueryParams(),
     ];
     final json =
         await client.get('/api/settlements/settled?${params.join('&')}');

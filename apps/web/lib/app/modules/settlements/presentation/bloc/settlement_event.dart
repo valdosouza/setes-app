@@ -36,6 +36,17 @@ class SettlementBillsRequested extends SettlementEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem (PAG.E2; null = padrão) dos TÍTULOS (aba Em aberto): volta à
+/// página 1, mantém filtro, critérios e a SELEÇÃO, e fica gravada para ele.
+class SettlementBillsSortRequested extends SettlementEvent {
+  const SettlementBillsSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Marca/desmarca UM título na seleção múltipla da aba Em aberto. O bloc
 /// guarda o TÍTULO inteiro (não só a chave): a soma dos selecionados e o
 /// dialog de baixa continuam corretos mesmo com seleção fora da página
@@ -81,6 +92,18 @@ class SettlementSettledRequested extends SettlementEvent {
 
   @override
   List<Object?> get props => [filter, page, pageSize, criteria];
+}
+
+/// O usuário escolheu a ordem (PAG.E2; null = padrão) das BAIXAS (aba Baixados), separada
+/// da ordem dos títulos: volta à página 1, mantém filtro e critérios, e fica
+/// gravada para ele.
+class SettlementSettledSortRequested extends SettlementEvent {
+  const SettlementSettledSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
 }
 
 /// Estorna a baixa VIGENTE (motivo já coletado no dialog) — o 409 da API

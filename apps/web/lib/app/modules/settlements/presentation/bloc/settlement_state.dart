@@ -16,27 +16,27 @@ class SettlementBillsState extends SettlementState {
   const SettlementBillsState({
     this.items = const [],
     this.loading = false,
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
     this.selected = const [],
-    this.criteria = SearchCriteriaValues.empty,
   });
 
   final List<SettlementBill> items;
   final bool loading;
-  final int page;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// O pedido corrente desta lista: filtro, página, critérios e ordem.
+  final ListRequest request;
+
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
 
   /// Títulos selecionados (TODAS as páginas) — baixa/estorno e critério
   /// novo da pesquisa avançada (D-BA40) limpam.
   final List<SettlementBill> selected;
-
-  /// Critérios APLICADOS da pesquisa avançada dos títulos (chips + badge).
-  final SearchCriteriaValues criteria;
 
   /// Chaves selecionadas (orderId-parcel) para as checkboxes da página.
   Set<String> get selectedKeys => {for (final bill in selected) bill.key};
@@ -48,7 +48,7 @@ class SettlementBillsState extends SettlementState {
 
   @override
   List<Object?> get props =>
-      [items, loading, page, pageSize, total, selected, criteria];
+      [items, loading, request, sortOptions, total, selected];
 }
 
 /// Aba BAIXADOS (buildável) — PÁGINA das linhas por EVENTO da parcela.
@@ -56,26 +56,26 @@ class SettlementSettledState extends SettlementState {
   const SettlementSettledState({
     this.items = const [],
     this.loading = false,
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
-    this.criteria = SearchCriteriaValues.empty,
   });
 
   final List<SettlementSettled> items;
   final bool loading;
-  final int page;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// O pedido corrente desta lista: filtro, página, critérios e ordem.
+  final ListRequest request;
+
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
-
-  /// Critérios APLICADOS da pesquisa avançada das baixas (chips + badge).
-  final SearchCriteriaValues criteria;
 
   @override
   List<Object?> get props =>
-      [items, loading, page, pageSize, total, criteria];
+      [items, loading, request, sortOptions, total];
 }
 
 /// Aba MOVIMENTO (buildável) — extrato com totais prontos da API.

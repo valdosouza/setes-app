@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/settlement_entity.dart';
 import '../../domain/repository/settlement_repository.dart';
 import '../datasource/settlement_datasource.dart';
@@ -23,12 +22,8 @@ class SettlementRepositoryImpl implements SettlementRepository {
 
   @override
   Future<Either<Failure, PagedResult<SettlementBill>>> bills(
-          String status, String kind, String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.bills(status, kind, filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+          String status, String kind, ListRequest request) =>
+      _guard(() => datasource.bills(status, kind, request));
 
   @override
   Future<Either<Failure, SettlementBatchResult>> settle(
@@ -37,12 +32,8 @@ class SettlementRepositoryImpl implements SettlementRepository {
 
   @override
   Future<Either<Failure, PagedResult<SettlementSettled>>> settled(
-          String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.settled(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+          ListRequest request) =>
+      _guard(() => datasource.settled(request));
 
   @override
   Future<Either<Failure, SettlementReversalResult>> reversal(

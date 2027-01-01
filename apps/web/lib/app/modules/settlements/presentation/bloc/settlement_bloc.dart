@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,11 +30,14 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
     required this.settledGetlist,
     required this.reversal,
     required this.statementsGet,
+    required this.sortPreference,
   }) : super(const SettlementBillsState(loading: true)) {
     on<SettlementBillsRequested>(_onBillsRequested);
+    on<SettlementBillsSortRequested>(_onBillsSortRequested);
     on<SettlementBillToggled>(_onBillToggled);
     on<SettlementSettleRequested>(_onSettleRequested);
     on<SettlementSettledRequested>(_onSettledRequested);
+    on<SettlementSettledSortRequested>(_onSettledSortRequested);
     on<SettlementReversalRequested>(_onReversalRequested);
     on<SettlementStatementsRequested>(_onStatementsRequested);
   }
@@ -42,40 +47,60 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
   final SettlementSettledGetlist settledGetlist;
   final SettlementReversal       reversal;
   final SettlementStatementsGet  statementsGet;
+  final ListSortPreference       sortPreference;
 
-  /// Filtros vigentes de cada aba (eventos com campo null os mantêm) +
-  /// página/tamanho correntes (paginação D3 — recarga pós-ação devolve o
-  /// usuário exatamente onde estava).
-  String _billsFilter   = '';
-  int    _billsPage     = 1;
-  int?   _billsPageSize;
-  String _settledFilter = '';
-  int    _settledPage   = 1;
-  int?   _settledPageSize;
-  int    _stAccount     = 0; // 0 = Caixa (default da aba Movimento)
+  /// O último pedido de CADA lista (filtro, página, critérios e ordem): a
+  /// recarga pós-ação devolve o usuário exatamente onde estava. Títulos e
+  /// baixas têm catálogos, critérios (D-BA8) e ordem INDEPENDENTES — trocar
+  /// de aba preserva os dois; o Movimento (extrato) não pagina nem ordena.
+  ListRequest _bills   = const ListRequest();
+  ListRequest _settled = const ListRequest();
+  List<ListSortOption> _billsSortOptions   = const [];
+  List<ListSortOption> _settledSortOptions = const [];
+
+  int     _stAccount = 0; // 0 = Caixa (default da aba Movimento)
   String? _stFrom;
   String? _stTo;
 
-  /// Pesquisa avançada de CADA lista (D-BA8): títulos e baixas têm
-  /// catálogos próprios e critérios INDEPENDENTES — trocar de aba preserva
-  /// os dois; o Movimento (extrato) não tem pesquisa avançada.
-  SearchCriteriaValues _billsCriteria   = SearchCriteriaValues.empty;
-  SearchCriteriaValues _settledCriteria = SearchCriteriaValues.empty;
+  /// UM contador para as três abas — vale o último pedido da TELA: a resposta
+  /// de uma aba (ou de uma ordem anterior) não cobre o que foi pedido depois.
+  int _turn = 0;
+
+  /// Recarrega a aba que está na tela: é ela que uma baixa ou um estorno
+  /// atualiza ao terminar, mesmo que o operador tenha trocado de aba no meio.
+  late Future<void> Function(Emitter<SettlementState> emit) _reloadShown =
+      _reloadBills;
+
+  /// A leitura da ordem gravada de cada lista, uma por visita: toda carga da
+  /// lista espera pela dela.
+  Future<void>? _billsOpening;
+  Future<void>? _settledOpening;
+
+  Future<void> _openBillsWithSavedSort() => _billsOpening ??= sortPreference
+      .sortOf(ListSortKeys.settlementsBills)
+      .then((sort) =>
+          _bills = _bills.withSort(sort).withPage(_bills.page));
+
+  Future<void> _openSettledWithSavedSort() => _settledOpening ??= sortPreference
+      .sortOf(ListSortKeys.settlementsSettled)
+      .then((sort) =>
+          _settled = _settled.withSort(sort).withPage(_settled.page));
 
   /// Seleção múltipla da aba Em aberto — vive no BLOC (não na página):
   /// sobrevive à navegação de página E à troca de filtro (o usuário pode
   /// marcar títulos em páginas diferentes para a MESMA baixa em lote).
   /// Guarda o título INTEIRO por chave (orderId-parcel): soma e dialog de
   /// baixa corretos mesmo com seleção fora da página visível. Limpam: as
-  /// ações de baixa/estorno e o critério NOVO da pesquisa avançada (D-BA40).
+  /// ações de baixa/estorno e o critério NOVO da pesquisa avançada (D-BA40);
+  /// trocar a ORDEM não limpa — a lista é a mesma.
   final Map<String, SettlementBill> _selected = {};
 
   /// D-BA40: critério NOVO dos títulos (aplicar, remover chip, limpar — e o
   /// descarte do recusado, Q-BA16) muda a lista vista ⇒ ZERA a seleção do
   /// lote, como no lote da OS. Reaplicar os MESMOS critérios não zera.
   void _setBillsCriteria(SearchCriteriaValues next) {
-    if (next.toQueryJson() == _billsCriteria.toQueryJson()) return;
-    _billsCriteria = next;
+    if (next.toQueryJson() == _bills.criteria.toQueryJson()) return;
+    _bills = _bills.withCriteria(next);
     _selected.clear();
   }
 
@@ -83,32 +108,46 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
   /// toggles de seleção sem nova consulta.
   PagedResult<SettlementBill>? _billsLoaded;
 
-  SettlementBillsState _billsState({bool loading = false}) {
-    final paged = _billsLoaded;
-    return SettlementBillsState(
-      items: paged?.items ?? const [],
-      loading: loading,
-      page: paged?.page ?? _billsPage,
-      pageSize: paged?.pageSize,
-      total: paged?.total,
-      selected: List.unmodifiable(_selected.values),
-      criteria: _billsCriteria,
-    );
-  }
+  SettlementBillsState _billsState({bool loading = false}) =>
+      SettlementBillsState(
+        items: loading ? const [] : _billsLoaded?.items ?? const [],
+        loading: loading,
+        request: _bills,
+        sortOptions: _billsSortOptions,
+        total: loading ? null : _billsLoaded?.total,
+        selected: List.unmodifiable(_selected.values),
+      );
+
+  SettlementSettledState _settledState({
+    List<SettlementSettled> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      SettlementSettledState(
+        items: items,
+        loading: loading,
+        request: _settled,
+        sortOptions: _settledSortOptions,
+        total: total,
+      );
 
   Future<void> _reloadBills(Emitter<SettlementState> emit) async {
-    emit(SettlementBillsState(
-        loading: true,
-        selected: List.unmodifiable(_selected.values),
-        criteria: _billsCriteria));
-    final result = await billsGetlist('open', '', _billsFilter,
-        page: _billsPage, pageSize: _billsPageSize, criteria: _billsCriteria);
+    _reloadShown = _reloadBills;
+    final turn = ++_turn;
+    // a tela já mostra a aba e o filtro pedidos enquanto a ordem gravada chega
+    emit(_billsState(loading: true));
+    await _openBillsWithSavedSort();
+    if (isClosed || turn != _turn) return;
+    final result = await billsGetlist('open', '', _bills);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado é descartado + aviso + recarga.
-        final pruned = _billsCriteria.withoutRejected(failure);
+        final pruned = _bills.criteria.withoutRejected(failure);
         if (pruned != null) {
+          final page = _bills.page;
           _setBillsCriteria(pruned);
+          _bills = _bills.withPage(page);
           emit(SettlementActionFailure(searchCriterionRemoved(failure)));
           return _reloadBills(emit);
         }
@@ -120,12 +159,12 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
         // Página esvaziou (ex.: baixa total sumiu com os títulos) → recua
         // para a última página existente em vez de mostrar lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _billsPage = paged.pageCount;
+          _bills = _bills.withPage(paged.pageCount);
           return _reloadBills(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
-        _billsPage = paged.page;
-        _billsPageSize = paged.pageSize;
+        _bills = _bills.withApplied(paged);
+        _billsSortOptions = paged.sortOptions;
         _billsLoaded = paged;
         // Atualiza o objeto guardado dos selecionados que reapareceram na
         // página (saldo pode ter mudado no servidor) — a seleção em si é
@@ -139,45 +178,44 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
   }
 
   Future<void> _reloadSettled(Emitter<SettlementState> emit) async {
-    emit(SettlementSettledState(loading: true, criteria: _settledCriteria));
-    final result = await settledGetlist(_settledFilter,
-        page: _settledPage,
-        pageSize: _settledPageSize,
-        criteria: _settledCriteria);
+    _reloadShown = _reloadSettled;
+    final turn = ++_turn;
+    emit(_settledState(loading: true));
+    await _openSettledWithSavedSort();
+    if (isClosed || turn != _turn) return;
+    final result = await settledGetlist(_settled);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado é descartado + aviso + recarga.
-        final pruned = _settledCriteria.withoutRejected(failure);
+        final pruned = _settled.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _settledCriteria = pruned;
+          _settled = _settled.withCriteria(pruned).withPage(_settled.page);
           emit(SettlementActionFailure(searchCriterionRemoved(failure)));
           return _reloadSettled(emit);
         }
         emit(SettlementActionFailure(failure));
-        emit(SettlementSettledState(criteria: _settledCriteria));
+        emit(_settledState());
       },
       (paged) async {
         // Recuo da página vazia (ex.: filtro novo com menos resultados).
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _settledPage = paged.pageCount;
+          _settled = _settled.withPage(paged.pageCount);
           return _reloadSettled(emit);
         }
-        _settledPage = paged.page;
-        _settledPageSize = paged.pageSize;
-        emit(SettlementSettledState(
-          items: paged.items,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-          criteria: _settledCriteria,
-        ));
+        _settled = _settled.withApplied(paged);
+        _settledSortOptions = paged.sortOptions;
+        emit(_settledState(items: paged.items, total: paged.total));
       },
     );
   }
 
   Future<void> _reloadStatements(Emitter<SettlementState> emit) async {
+    _reloadShown = _reloadStatements;
+    final turn = ++_turn;
     emit(const SettlementStatementsState(loading: true));
     final result = await statementsGet(_stAccount, _stFrom, _stTo);
+    if (turn != _turn) return;
     result.fold(
       (failure) {
         emit(SettlementActionFailure(failure));
@@ -189,14 +227,29 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
 
   Future<void> _onBillsRequested(
       SettlementBillsRequested event, Emitter<SettlementState> emit) async {
-    _billsFilter = event.filter ?? _billsFilter;
     // Critério novo ZERA a seleção (D-BA40); null mantém os correntes.
     if (event.criteria != null) _setBillsCriteria(event.criteria!);
     // Filtro/critério novo e troca de tamanho voltam à página 1 (default
     // do evento); só a navegação da barra manda outra página. Filtro
     // rápido e página NÃO tocam a seleção.
-    _billsPage = event.page;
-    _billsPageSize = event.pageSize ?? _billsPageSize;
+    _bills = ListRequest(
+      filter: event.filter ?? _bills.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _bills.pageSize,
+      criteria: _bills.criteria,
+      sort: _bills.sort,
+    );
+    await _reloadBills(emit);
+  }
+
+  /// Trocar a ordem volta à página 1 e MANTÉM a seleção (a lista é a mesma).
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onBillsSortRequested(
+      SettlementBillsSortRequested event, Emitter<SettlementState> emit) async {
+    _bills = _bills.withSort(event.sort);
+    unawaited(
+        sortPreference.saveSort(ListSortKeys.settlementsBills, event.sort));
     await _reloadBills(emit);
   }
 
@@ -212,27 +265,39 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
       SettlementSettleRequested event, Emitter<SettlementState> emit) async {
     // Ação de BAIXA: limpa a seleção (como o estorno e o critério novo).
     _selected.clear();
-    emit(SettlementBillsState(loading: true, criteria: _billsCriteria));
+    _turn++;
+    emit(_billsState(loading: true));
     final result = await settle(event.input);
     await result.fold(
       (failure) async {
         emit(SettlementActionFailure(failure));
-        await _reloadBills(emit);
+        await _reloadShown(emit);
       },
       (batch) async {
         emit(SettlementActionSuccess('forms.settlement.settledDone',
             args: ['${batch.settledCode}']));
-        await _reloadBills(emit);
+        await _reloadShown(emit);
       },
     );
   }
 
   Future<void> _onSettledRequested(
       SettlementSettledRequested event, Emitter<SettlementState> emit) async {
-    _settledFilter = event.filter ?? _settledFilter;
-    _settledCriteria = event.criteria ?? _settledCriteria;
-    _settledPage = event.page;
-    _settledPageSize = event.pageSize ?? _settledPageSize;
+    _settled = ListRequest(
+      filter: event.filter ?? _settled.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _settled.pageSize,
+      criteria: event.criteria ?? _settled.criteria,
+      sort: _settled.sort,
+    );
+    await _reloadSettled(emit);
+  }
+
+  Future<void> _onSettledSortRequested(
+      SettlementSettledSortRequested event, Emitter<SettlementState> emit) async {
+    _settled = _settled.withSort(event.sort);
+    unawaited(
+        sortPreference.saveSort(ListSortKeys.settlementsSettled, event.sort));
     await _reloadSettled(emit);
   }
 
@@ -242,7 +307,8 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
     // Ação de ESTORNO: devolve título à carteira — limpa a seleção (os
     // saldos guardados poderiam ficar defasados).
     _selected.clear();
-    emit(SettlementSettledState(loading: true, criteria: _settledCriteria));
+    _turn++;
+    emit(_settledState(loading: true));
     final result = await reversal(
         event.orderId, event.parcel, event.event, event.reason);
     await result.fold(
@@ -250,12 +316,12 @@ class SettlementBloc extends Bloc<SettlementEvent, SettlementState> {
         // 409 "baixa não vigente" chega aqui — a ponte o apresenta como
         // dialog de validação com a mensagem da API.
         emit(SettlementActionFailure(failure));
-        await _reloadSettled(emit);
+        await _reloadShown(emit);
       },
       (rev) async {
         emit(SettlementActionSuccess('forms.settlement.reversed',
             args: ['${rev.settledCode}']));
-        await _reloadSettled(emit);
+        await _reloadShown(emit);
       },
     );
   }

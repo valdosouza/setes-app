@@ -10,6 +10,7 @@ import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/format/money.dart';
 import '../../../../shared/interface_config/interface_config_loader.dart';
 import '../../../../shared/session/current_interface.dart';
+import '../../../../shared/register/list_filter_bar.dart';
 import '../../../../shared/register/register_config_button.dart';
 import '../../../../shared/register/register_paging_bar.dart';
 import '../../../../shared/search/advanced_search_panel.dart';
@@ -253,7 +254,7 @@ class _SettlementPageState extends State<SettlementPage>
     final search = switch (state) {
       SettlementBillsState() => _ListSearch(
           criteria: _billsCriteria,
-          values: state.criteria,
+          values: state.request.criteria,
           datasource: _billsSearch,
           // Critério novo zera a seleção do lote (D-BA40 — no bloc).
           apply: (values) =>
@@ -261,7 +262,7 @@ class _SettlementPageState extends State<SettlementPage>
         ),
       SettlementSettledState() => _ListSearch(
           criteria: _settledCriteria,
-          values: state.criteria,
+          values: state.request.criteria,
           datasource: _settledSearch,
           apply: (values) =>
               _bloc.add(SettlementSettledRequested(criteria: values)),
@@ -270,6 +271,26 @@ class _SettlementPageState extends State<SettlementPage>
     };
     return search == null || search.criteria.isEmpty ? null : search;
   }
+
+  /// O filtro das abas de títulos com o "Ordenar por" (PAG.E2) da lista que o
+  /// ESTADO representa, como a pesquisa avançada: cada aba tem a sua ordem.
+  Widget _filterBar(SettlementState state, Widget filter) => switch (state) {
+        SettlementBillsState() => ListFilterBar(
+            filter: filter,
+            sort: state.request.sort,
+            sortOptions: state.sortOptions,
+            onSortChanged: (sort) =>
+                _bloc.add(SettlementBillsSortRequested(sort)),
+          ),
+        SettlementSettledState() => ListFilterBar(
+            filter: filter,
+            sort: state.request.sort,
+            sortOptions: state.sortOptions,
+            onSortChanged: (sort) =>
+                _bloc.add(SettlementSettledSortRequested(sort)),
+          ),
+        _ => ListFilterBar(filter: filter),
+      };
 
   Future<void> _openAdvancedSearch(_ListSearch search) async {
     final values = await showAdvancedSearch(
@@ -406,12 +427,12 @@ class _SettlementPageState extends State<SettlementPage>
         ),
         // Barra de paginação compartilhada (Onda 4) — abaixo da lista,
         // acima da barra de seleção/baixa; só com metadados da API.
-        if (state.pageSize != null && state.total != null) ...[
+        if (state.request.pageSize != null && state.total != null) ...[
           const SetesDivider(height: 1),
           const SizedBox(height: 4),
           RegisterPagingBar(
-            page: state.page,
-            pageSize: state.pageSize!,
+            page: state.request.page,
+            pageSize: state.request.pageSize!,
             total: state.total!,
             configModuleKey: 'settlements',
             onPageChanged: (page) =>
@@ -550,12 +571,12 @@ class _SettlementPageState extends State<SettlementPage>
                 ),
         ),
         // Barra de paginação compartilhada (Onda 4) no rodapé da lista.
-        if (state.pageSize != null && state.total != null) ...[
+        if (state.request.pageSize != null && state.total != null) ...[
           const SetesDivider(height: 1),
           const SizedBox(height: 4),
           RegisterPagingBar(
-            page: state.page,
-            pageSize: state.pageSize!,
+            page: state.request.page,
+            pageSize: state.request.pageSize!,
             total: state.total!,
             configModuleKey: 'settlements',
             onPageChanged: (page) =>
@@ -801,13 +822,16 @@ class _SettlementPageState extends State<SettlementPage>
                         // Filtro de entidade/nº só nas abas de títulos —
                         // o Movimento tem filtro próprio (conta/período).
                         if (_tabs.index != 2) ...[
-                          SetesTextField(
-                            label: 'register.filter'.tr(),
-                            hint: 'register.filterHint'.tr(),
-                            controller: _filter,
-                            suffixIcon: Icons.search,
-                            onSuffixPressed: _searchList,
-                            onSubmitted: (_) => _searchList(),
+                          _filterBar(
+                            state,
+                            SetesTextField(
+                              label: 'register.filter'.tr(),
+                              hint: 'register.filterHint'.tr(),
+                              controller: _filter,
+                              suffixIcon: Icons.search,
+                              onSuffixPressed: _searchList,
+                              onSubmitted: (_) => _searchList(),
+                            ),
                           ),
                           // Chips dos critérios ATIVOS da aba (D-BA6) —
                           // remover/limpar recarrega só a lista desta aba.

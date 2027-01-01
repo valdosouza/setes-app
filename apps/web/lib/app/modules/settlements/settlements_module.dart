@@ -49,6 +49,7 @@ class SettlementsModule extends Module {
               settledGetlist: i.get<SettlementSettledGetlist>(),
               reversal:       i.get<SettlementReversal>(),
               statementsGet:  i.get<SettlementStatementsGet>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
       ];
 
