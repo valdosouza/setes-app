@@ -26,6 +26,16 @@ class InterfaceFieldsVitrineRequested extends InterfaceFieldsEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da vitrine (PAG.E2; null = ordem padrão): volta
+/// à página 1, mantém filtro e critérios, e fica gravada para ele.
+class InterfaceFieldsSortRequested extends InterfaceFieldsEvent {
+  const InterfaceFieldsSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Abre a lista de campos de uma interface ADQUIRIDA.
 class InterfaceFieldsInterfaceOpened extends InterfaceFieldsEvent {
   const InterfaceFieldsInterfaceOpened(this.iface);

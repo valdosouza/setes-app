@@ -8,37 +8,34 @@ sealed class InterfaceFieldsState extends Equatable {
 }
 
 /// Vitrine de interfaces (buildável) — decisão 6: mostra TODAS. Paginação
-/// D3: além dos itens da página, o estado carrega filtro aplicado +
-/// metadados — a página monta a barra da fábrica e reenvia [filter] ao
+/// D3: além dos itens da página, o estado carrega o pedido corrente +
+/// metadados — a página monta a barra da fábrica e reenvia o filtro ao
 /// navegar.
 class InterfaceFieldsVitrineState extends InterfaceFieldsState {
   const InterfaceFieldsVitrineState({
     this.items = const [],
     this.loading = false,
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
-    this.criteria = SearchCriteriaValues.empty,
   });
 
   final List<InterfaceVitrineEntity> items;
-
-  /// Critérios APLICADOS da pesquisa avançada (chips + recarga).
-  final SearchCriteriaValues criteria;
   final bool loading;
 
-  /// Filtro APLICADO (o mesmo usado na recarga ao voltar da lista de campos).
-  final String filter;
-  final int page;
+  /// O pedido corrente do bloc: filtro, página, critérios e ordem (o mesmo
+  /// usado na recarga ao voltar da lista de campos).
+  final ListRequest request;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir (nem perder o foco) enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
 
   @override
-  List<Object?> get props =>
-      [items, loading, filter, page, pageSize, total, criteria];
+  List<Object?> get props => [items, loading, request, sortOptions, total];
 }
 
 /// Campos da interface aberta (buildável).

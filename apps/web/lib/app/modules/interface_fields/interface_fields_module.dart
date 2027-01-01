@@ -36,6 +36,7 @@ class InterfaceFieldsModule extends Module {
               getVitrine: i.get<InterfaceFieldsGetvitrine>(),
               getFields:  i.get<InterfaceFieldsGetfields>(),
               saveField:  i.get<InterfaceFieldsSavefield>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         // (lista = vitrine de interfaces; os painéis de edição não pesquisam)

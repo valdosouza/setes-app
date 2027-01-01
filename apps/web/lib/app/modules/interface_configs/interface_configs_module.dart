@@ -39,6 +39,7 @@ class InterfaceConfigsModule extends Module {
               getVitrine: i.get<InterfaceConfigsGetvitrine>(),
               getConfigs: i.get<InterfaceConfigsGetconfigs>(),
               saveValue:  i.get<InterfaceConfigsSavevalue>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         // (lista = vitrine de interfaces; os painéis de edição não pesquisam)

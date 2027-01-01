@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,8 +25,10 @@ class InterfaceConfigsBloc
     required this.getVitrine,
     required this.getConfigs,
     required this.saveValue,
+    required this.sortPreference,
   }) : super(const InterfaceConfigsVitrineState(loading: true)) {
     on<InterfaceConfigsVitrineRequested>(_onVitrineRequested);
+    on<InterfaceConfigsSortRequested>(_onSortRequested);
     on<InterfaceConfigsInterfaceOpened>(_onInterfaceOpened);
     on<InterfaceConfigsOpenByKey>(_onOpenByKey);
     on<InterfaceConfigsBackToVitrine>((event, emit) => _reloadVitrine(emit));
@@ -34,70 +38,100 @@ class InterfaceConfigsBloc
   final InterfaceConfigsGetvitrine getVitrine;
   final InterfaceConfigsGetconfigs getConfigs;
   final InterfaceConfigsSavevalue saveValue;
+  final ListSortPreference sortPreference;
 
-  /// Últimos filtro/página/tamanho aplicados — recarga ao voltar da lista
-  /// de configs devolve o usuário exatamente onde estava (paginação,
-  /// critério 6).
-  String _filter = '';
-  int _page = 1;
-  int? _pageSize;
+  /// O último pedido aplicado — recarga ao voltar da lista de configs devolve o
+  /// usuário exatamente onde estava (paginação, critério 6), com os critérios
+  /// (D-BA8) e a ordem. O bloc é singleton do módulo — sair da tela = módulo
+  /// descartado = limpa.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
 
-  /// Pesquisa avançada corrente (D-BA8: sobrevive à volta do painel; o bloc
-  /// é singleton do módulo — sair da tela = módulo descartado = limpa).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// A leitura da ordem gravada, uma por visita: toda carga espera por ela.
+  Future<void>? _opening;
+
+  /// Número da última carga: resposta de uma anterior é descartada (duas
+  /// trocas rápidas de direção não podem terminar na antiga).
+  int _turn = 0;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.interfaceConfigs)
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
+
+  InterfaceConfigsVitrineState _listState({
+    List<InterfaceVitrineEntity> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      InterfaceConfigsVitrineState(
+        items: items,
+        loading: loading,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   Future<void> _onVitrineRequested(InterfaceConfigsVitrineRequested event,
       Emitter<InterfaceConfigsState> emit) async {
-    _filter = event.filter;
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reloadVitrine(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      InterfaceConfigsSortRequested event, Emitter<InterfaceConfigsState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.interfaceConfigs, event.sort));
     await _reloadVitrine(emit);
   }
 
   Future<void> _reloadVitrine(Emitter<InterfaceConfigsState> emit) async {
-    emit(InterfaceConfigsVitrineState(
-        loading: true, filter: _filter, criteria: _criteria));
-    final result = await getVitrine(_filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    final turn = ++_turn;
+    // a tela já mostra o filtro pedido enquanto a ordem gravada chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (turn != _turn) return;
+    final result = await getVitrine(_request);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado pela API é DESCARTADO, o usuário é
         // avisado e a lista recarrega com os demais — nunca fica travada.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(InterfaceConfigsActionFailure(searchCriterionRemoved(failure)));
           return _reloadVitrine(emit);
         }
         emit(InterfaceConfigsActionFailure(failure));
-        emit(InterfaceConfigsVitrineState(
-            filter: _filter, criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
         // Página esvaziou (filtro/clamp) → recua para a última página
         // existente em vez de mostrar lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reloadVitrine(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(InterfaceConfigsVitrineState(
-          items: paged.items,
-          filter: _filter,
-          criteria: _criteria,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-        ));
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }
 
   Future<void> _onInterfaceOpened(InterfaceConfigsInterfaceOpened event,
       Emitter<InterfaceConfigsState> emit) async {
+    _turn++;
     await _reloadConfigs(event.iface, emit);
   }
 
@@ -107,12 +141,15 @@ class InterfaceConfigsBloc
   /// pageSize=100 explícito mantém o alcance, como nos lookups da Onda 2.
   Future<void> _onOpenByKey(InterfaceConfigsOpenByKey event,
       Emitter<InterfaceConfigsState> emit) async {
-    emit(InterfaceConfigsVitrineState(loading: true, criteria: _criteria));
-    final result = await getVitrine('', pageSize: 100);
+    // pedido PRÓPRIO: não leva a ordem do usuário nem muda o pedido da lista
+    final turn = ++_turn;
+    emit(_listState(loading: true));
+    final result = await getVitrine(const ListRequest(pageSize: 100));
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         emit(InterfaceConfigsActionFailure(failure));
-        emit(InterfaceConfigsVitrineState(criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
         InterfaceVitrineEntity? match;
@@ -139,7 +176,7 @@ class InterfaceConfigsBloc
     result.fold(
       (failure) {
         emit(InterfaceConfigsActionFailure(failure));
-        emit(InterfaceConfigsVitrineState(criteria: _criteria));
+        emit(_listState());
       },
       (configs) =>
           emit(InterfaceConfigsConfigsState(iface: iface, configs: configs)),

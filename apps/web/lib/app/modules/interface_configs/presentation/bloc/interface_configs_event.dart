@@ -26,6 +26,16 @@ class InterfaceConfigsVitrineRequested extends InterfaceConfigsEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da vitrine (PAG.E2; null = ordem padrão): volta
+/// à página 1, mantém filtro e critérios, e fica gravada para ele.
+class InterfaceConfigsSortRequested extends InterfaceConfigsEvent {
+  const InterfaceConfigsSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Abre a lista de configurações de uma interface ADQUIRIDA.
 class InterfaceConfigsInterfaceOpened extends InterfaceConfigsEvent {
   const InterfaceConfigsInterfaceOpened(this.iface);
