@@ -26,6 +26,16 @@ class TaxRuleListRequested extends TaxRuleEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém filtro e critérios, e fica gravada para ele.
+class TaxRuleSortRequested extends TaxRuleEvent {
+  const TaxRuleSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Novo registro: o bloc garante os catálogos dos combos antes de abrir o
 /// form (GET /catalogs uma vez, cacheado).
 ///

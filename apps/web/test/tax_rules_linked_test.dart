@@ -38,6 +38,8 @@ import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
+import 'support/memory_preferences.dart';
+
 class _RepoMock extends Mock implements TaxRuleRepository {}
 
 class _StateMock extends Mock implements StateLookupDatasource {}
@@ -89,6 +91,7 @@ Future<TaxRuleBloc> _pump(WidgetTester tester, {LinkedEntry entry = const Linked
     post: TaxRulePost(repository: _repo),
     put: TaxRulePut(repository: _repo),
     delete: TaxRuleDelete(repository: _repo),
+    sortPreference: MemoryPreferences().listSort(),
   );
   Modular.init(_PageModule(bloc, _states, _cfops, _search));
   addTearDown(() {
@@ -117,10 +120,11 @@ Future<void> _close(WidgetTester tester, TaxRuleBloc bloc) async {
 }
 
 /// Critérios de cada chamada da lista, na ordem.
-List<SearchCriteriaValues> _listCriteria() => verify(() => _repo.getList(any(),
-        page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: captureAny(named: 'criteria')))
+List<SearchCriteriaValues> _listCriteria() => verify(() => _repo.getList(captureAny()))
     .captured
-    .cast<SearchCriteriaValues>();
+    .cast<ListRequest>()
+    .map((request) => request.criteria)
+    .toList();
 
 Future<void> _new(WidgetTester tester) async {
   await tester.tap(find.byType(FloatingActionButton));
@@ -133,7 +137,7 @@ Finder get _productField => find.byWidgetPredicate((w) => w is SetesTextField &&
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeDraft());
-    registerFallbackValue(SearchCriteriaValues.empty);
+    registerFallbackValue(const ListRequest());
     final pt = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;
     Localization.load(const Locale('pt'), translations: Translations(pt));
   });
@@ -145,8 +149,7 @@ void main() {
     _cfops = _CfopMock();
     _search = _SearchMock();
     when(() => _search.criteria()).thenAnswer((_) async => const [_productCriterion]);
-    when(() => _repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'),
-            criteria: any(named: 'criteria')))
+    when(() => _repo.getList(any()))
         .thenAnswer((_) async => Right(PagedResult(items: const <TaxRuleListItem>[], page: 1, pageSize: 20, total: 0)));
     when(() => _repo.getCatalogs()).thenAnswer((_) async => const Right(TaxRuleCatalogs()));
     when(() => _repo.post(any())).thenAnswer((_) async => const Right(unit));
@@ -304,7 +307,10 @@ class _Root extends Module {
   final ApiClient api;
 
   @override
-  List<Bind> get binds => [Bind.instance<ApiClient>(api)];
+  List<Bind> get binds => [
+        Bind.instance<ApiClient>(api),
+        Bind.instance<ListSortPreference>(MemoryPreferences().listSort()),
+      ];
 
   @override
   List<ModularRoute> get routes => [ModuleRoute('/home', module: _HomeLike())];

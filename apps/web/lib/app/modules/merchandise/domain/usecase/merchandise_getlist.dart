@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../entity/merchandise_entity.dart';
 import '../repository/merchandise_repository.dart';
 
@@ -11,10 +10,7 @@ class MerchandiseGetlist {
 
   final MerchandiseRepository repository;
 
-  Future<Either<Failure, PagedResult<MerchandiseListItem>>> call(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      repository.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria);
+  Future<Either<Failure, PagedResult<MerchandiseListItem>>> call(
+          ListRequest request) =>
+      repository.getList(request);
 }

@@ -123,8 +123,8 @@ void main() {
             'ok': true, 'data': [_listRow], 'page': 2, 'pageSize': 20, 'total': 21,
           });
       final ds = MerchandiseDatasourceImpl(client: api);
-      final page = await ds.getList('para fuso',
-          page: 2, pageSize: 20, criteria: const SearchCriteriaValues({'kind': ['M']}));
+      final page = await ds.getList(const ListRequest(
+          filter: 'para fuso', page: 2, pageSize: 20, criteria: SearchCriteriaValues({'kind': ['M']})));
       final url = verify(() => api.get(captureAny())).captured.single as String;
       expect(url, startsWith('/api/merchandise?filter=para%20fuso&page=2&pageSize=20&criteria='));
       expect(Uri.decodeComponent(url.split('criteria=').last), '{"kind":["M"]}');

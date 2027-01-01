@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/tax_rule_catalogs.dart';
 import '../../domain/entity/tax_rule_draft.dart';
 import '../../domain/entity/tax_rule_list_item.dart';
@@ -8,13 +7,9 @@ import '../../domain/entity/tax_rule_list_item.dart';
 /// Datasource remoto de Regras de Tributação: /api/tax-rules na setes-api
 /// (cadastro do CLIENTE — escopo por institution no JWT; flag 'tax-rules').
 abstract class TaxRuleDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4). Filtro por NCM/descrição do produto.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<TaxRuleListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro por NCM/descrição do produto,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<TaxRuleListItem>> getList(ListRequest request);
 
   /// Regra completa (seletor + peças presentes) para a edição.
   Future<TaxRuleDraft> getById(int id);
@@ -34,17 +29,9 @@ class TaxRuleDatasourceImpl implements TaxRuleDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<TaxRuleListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/tax-rules?${params.join('&')}');
+  Future<PagedResult<TaxRuleListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/tax-rules?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, TaxRuleListItem.fromJson);
   }
 

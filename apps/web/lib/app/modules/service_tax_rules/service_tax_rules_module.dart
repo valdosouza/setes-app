@@ -52,6 +52,7 @@ class ServiceTaxRulesModule extends Module {
               post:    i.get<ServiceTaxRulePost>(),
               put:     i.get<ServiceTaxRulePut>(),
               delete:  i.get<ServiceTaxRuleDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

@@ -36,6 +36,8 @@ import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_web/app/shared/session/current_interface.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
+import 'support/memory_preferences.dart';
+
 class _RepoMock extends Mock implements MerchandiseRepository {}
 
 class _LookupMock extends Mock implements MerchandiseLookupDatasource {}
@@ -96,6 +98,7 @@ Future<MerchandiseBloc> _pump(WidgetTester tester, {List<FieldConfigEntity> conf
     post: MerchandisePost(repository: _repo),
     put: MerchandisePut(repository: _repo),
     delete: MerchandiseDelete(repository: _repo),
+    sortPreference: MemoryPreferences().listSort(),
   );
   Modular.init(_PageModule(bloc, _lookup, _search, _fields));
   addTearDown(() {
@@ -178,7 +181,7 @@ MerchandiseInput _posted() => verify(() => _repo.post(captureAny())).captured.si
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeInput());
-    registerFallbackValue(SearchCriteriaValues.empty);
+    registerFallbackValue(const ListRequest());
     final pt = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;
     Localization.load(const Locale('pt'), translations: Translations(pt));
   });
@@ -189,9 +192,11 @@ void main() {
     _search = _SearchMock();
     _fields = _FieldsMock();
     when(() => _search.criteria()).thenAnswer((_) async => _criteria);
-    when(() => _repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'),
-            criteria: any(named: 'criteria')))
-        .thenAnswer((inv) async => Right(_page(inv.namedArguments[#page] as int, (inv.namedArguments[#pageSize] as int?) ?? 20)));
+    when(() => _repo.getList(any()))
+        .thenAnswer((inv) async {
+      final request = inv.positionalArguments[0] as ListRequest;
+      return Right(_page(request.page, request.pageSize ?? 20));
+    });
     when(() => _repo.priceLists()).thenAnswer((_) async => const Right(_prices));
     when(() => _repo.getLinks(any()))
         .thenAnswer((_) async => const Right(MerchandiseLinks(tradeUnits: 1, taxRules: 0)));
@@ -208,20 +213,20 @@ void main() {
       (tester) async {
     final bloc = await _pump(tester);
     expect(find.text('Parafuso'), findsOneWidget);
-    verify(() => _repo.getList('', page: 1, pageSize: null, criteria: SearchCriteriaValues.empty)).called(1);
+    verify(() => _repo.getList(const ListRequest())).called(1);
 
     bloc.add(const MerchandiseListRequested('', page: 2));
     await _settle(tester);
-    verify(() => _repo.getList('', page: 2, pageSize: 20, criteria: SearchCriteriaValues.empty)).called(1);
+    verify(() => _repo.getList(const ListRequest(page: 2, pageSize: 20))).called(1);
 
     bloc.add(const MerchandiseListRequested('', pageSize: 50));
     await _settle(tester);
-    verify(() => _repo.getList('', page: 1, pageSize: 50, criteria: SearchCriteriaValues.empty)).called(1);
+    verify(() => _repo.getList(const ListRequest(page: 1, pageSize: 50))).called(1);
 
     const criteria = SearchCriteriaValues({'kind': ['M']});
     bloc.add(const MerchandiseListRequested('', criteria: criteria));
     await _settle(tester);
-    verify(() => _repo.getList('', page: 1, pageSize: 50, criteria: criteria)).called(1);
+    verify(() => _repo.getList(const ListRequest(pageSize: 50, criteria: criteria))).called(1);
     // o critério vira o JSON da query que a API valida (D-BA1)
     expect(criteria.toQueryParam(), 'criteria=${Uri.encodeComponent('{"kind":["M"]}')}');
     await _close(tester, bloc);
@@ -415,8 +420,7 @@ void main() {
     expect(find.byType(TabBar), findsOneWidget);
     expect(find.descendant(of: find.byType(SetesTextField), matching: find.text('Arruela')), findsOneWidget);
     verify(() => _repo.getById(7)).called(1);
-    verifyNever(() => _repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'),
-        criteria: any(named: 'criteria')));
+    verifyNever(() => _repo.getList(any()));
     await _close(tester, bloc);
   });
 

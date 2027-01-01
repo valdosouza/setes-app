@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../entity/tax_rule_list_item.dart';
 import '../repository/tax_rule_repository.dart';
 
@@ -12,10 +11,7 @@ class TaxRuleGetlist {
 
   final TaxRuleRepository repository;
 
-  Future<Either<Failure, PagedResult<TaxRuleListItem>>> call(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      repository.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria);
+  Future<Either<Failure, PagedResult<TaxRuleListItem>>> call(
+          ListRequest request) =>
+      repository.getList(request);
 }

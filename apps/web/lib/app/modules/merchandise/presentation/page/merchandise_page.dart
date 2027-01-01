@@ -120,21 +120,25 @@ class _MerchandisePageState extends State<MerchandisePage>
               ? 'forms.merchandise.activeRow'.tr()
               : 'forms.merchandise.inactiveRow'.tr(),
         ],
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
         onPageChanged: (page) =>
-            _bloc.add(MerchandiseListRequested(state.filter, page: page)),
+            _bloc.add(MerchandiseListRequested(state.request.filter, page: page)),
         onPageSizeChanged: (size) =>
-            _bloc.add(MerchandiseListRequested(state.filter, pageSize: size)),
-        filter: state.filter,
+            _bloc.add(MerchandiseListRequested(state.request.filter, pageSize: size)),
+        filter: state.request.filter,
         onFilterChanged: (filter) =>
             _bloc.add(MerchandiseListRequested(filter)),
         searchCriteria: _searchCriteria,
         searchDatasource: _searchDatasource,
-        criteriaValues: state.criteria,
+        criteriaValues: state.request.criteria,
         onCriteriaChanged: (criteria) => _bloc
-            .add(MerchandiseListRequested(state.filter, criteria: criteria)),
+            .add(MerchandiseListRequested(state.request.filter, criteria: criteria)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(MerchandiseSortRequested(sort)),
         onNew: () => _bloc.add(const MerchandiseNewPressed()),
         onView: (m) => _bloc.add(MerchandiseEditPressed(m.id)),
       );

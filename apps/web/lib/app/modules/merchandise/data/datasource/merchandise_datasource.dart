@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/merchandise_entity.dart';
 import '../../domain/entity/trade_unit_entity.dart';
 
@@ -10,13 +9,9 @@ import '../../domain/entity/trade_unit_entity.dart';
 /// nunca com o endpoint do módulo vizinho (a grade nova nasce de
 /// GET /api/merchandise/price-lists).
 abstract class MerchandiseDatasource {
-  /// Página da lista (filtro rápido REMOTO: descrição/código contém, GTIN
-  /// exato); [pageSize] null deixa a API usar a config page_size; [criteria]
-  /// = pesquisa avançada (D-BA1), soma em E com [filter].
-  Future<PagedResult<MerchandiseListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista: filtro REMOTO (descrição/código contém, GTIN exato),
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<MerchandiseListItem>> getList(ListRequest request);
 
   /// Ficha completa (fiscal, unidade-base, designações e grade).
   Future<MerchandiseFull> getById(int id);
@@ -49,17 +44,9 @@ class MerchandiseDatasourceImpl implements MerchandiseDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<MerchandiseListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/merchandise?${params.join('&')}');
+  Future<PagedResult<MerchandiseListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/merchandise?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, MerchandiseListItem.fromJson);
   }
 

@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/merchandise_entity.dart';
 import '../../domain/entity/trade_unit_entity.dart';
 import '../../domain/repository/merchandise_repository.dart';
@@ -24,12 +23,8 @@ class MerchandiseRepositoryImpl implements MerchandiseRepository {
 
   @override
   Future<Either<Failure, PagedResult<MerchandiseListItem>>> getList(
-          String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, MerchandiseFull>> getById(int id) =>

@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/service_tax_rule_entity.dart';
 import '../../domain/repository/service_tax_rule_repository.dart';
 import '../datasource/service_tax_rule_datasource.dart';
@@ -23,12 +22,8 @@ class ServiceTaxRuleRepositoryImpl implements ServiceTaxRuleRepository {
 
   @override
   Future<Either<Failure, PagedResult<ServiceTaxRuleEntity>>> getList(
-          String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, ServiceTaxRuleEntity>> getById(int id) =>

@@ -72,6 +72,7 @@ class MerchandiseModule extends Module {
               post:          i.get<MerchandisePost>(),
               put:           i.get<MerchandisePut>(),
               delete:        i.get<MerchandiseDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Sub-rota: um bloc por abertura (a página o fecha ao sair)
         Bind.factory<TradeUnitsBloc>((i) => TradeUnitsBloc(

@@ -21,6 +21,8 @@ import 'package:setes_web/app/modules/merchandise/presentation/page/trade_units_
 import 'package:setes_web/app/shared/field_config/datasource/field_config_datasource.dart';
 import 'package:setes_web/app/shared/routing/route_fallback.dart';
 
+import 'support/memory_preferences.dart';
+
 class _ApiMock extends Mock implements ApiClient {}
 
 class _FieldsMock extends Mock implements FieldConfigDatasource {}
@@ -68,6 +70,7 @@ class _Root extends Module {
   List<Bind> get binds => [
         Bind.instance<ApiClient>(api),
         Bind.instance<FieldConfigDatasource>(fields),
+        Bind.instance<ListSortPreference>(MemoryPreferences().listSort()),
       ];
 
   @override

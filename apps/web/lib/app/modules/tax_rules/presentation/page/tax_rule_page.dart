@@ -118,7 +118,7 @@ class _TaxRulePageState extends State<TaxRulePage> {
   /// abre a regra comum; o filtro escolhido à mão não especializa (D38).
   int? _newProductId(TaxRuleListState state) {
     final id = _linkedProductId;
-    final current = state.criteria.values['product'];
+    final current = state.request.criteria.values['product'];
     return id != null && current is SearchLookupValue && current.id == id
         ? id
         : null;
@@ -179,22 +179,26 @@ class _TaxRulePageState extends State<TaxRulePage> {
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
         onPageChanged: (page) =>
-            _bloc.add(TaxRuleListRequested(state.filter, page: page)),
+            _bloc.add(TaxRuleListRequested(state.request.filter, page: page)),
         onPageSizeChanged: (size) =>
-            _bloc.add(TaxRuleListRequested(state.filter, pageSize: size)),
-        filter: state.filter,
+            _bloc.add(TaxRuleListRequested(state.request.filter, pageSize: size)),
+        filter: state.request.filter,
         onFilterChanged: (filter) => _bloc.add(TaxRuleListRequested(filter)),
         // Pesquisa avançada (D-BA9): critérios novos voltam à página 1 e
         // somam em E com o filtro rápido corrente (D-BA6).
         searchCriteria: _searchCriteria,
         searchDatasource: _searchDatasource,
-        criteriaValues: state.criteria,
+        criteriaValues: state.request.criteria,
         onCriteriaChanged: (criteria) => _bloc
-            .add(TaxRuleListRequested(state.filter, criteria: criteria)),
+            .add(TaxRuleListRequested(state.request.filter, criteria: criteria)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(TaxRuleSortRequested(sort)),
         onNew: () =>
             _bloc.add(TaxRuleNewPressed(productId: _newProductId(state))),
         onView: (item) => _bloc.add(TaxRuleEditPressed(item)),

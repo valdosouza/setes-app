@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/service_tax_rule_entity.dart';
 
 /// Datasource remoto de Regras de Tributação de Serviço:
@@ -8,13 +7,9 @@ import '../../domain/entity/service_tax_rule_entity.dart';
 /// institution vem do JWT). O lookup dos itens da Lista de Serviços vive em
 /// ServiceTaxRuleLookupDatasource (o que a page consome direto).
 abstract class ServiceTaxRuleDatasource {
-  /// Página da lista (filtro REMOTO por cidade/item/descrição): [pageSize]
-  /// null deixa a API resolver a config page_size do usuário.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<ServiceTaxRuleEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista: filtro REMOTO por cidade/item/descrição,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<ServiceTaxRuleEntity>> getList(ListRequest request);
 
   /// Regra por id para edição.
   Future<ServiceTaxRuleEntity> getById(int id);
@@ -35,18 +30,10 @@ class ServiceTaxRuleDatasourceImpl implements ServiceTaxRuleDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<ServiceTaxRuleEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
+  Future<PagedResult<ServiceTaxRuleEntity>> getList(ListRequest request) async {
     final json =
-        await client.get('/api/service-tax-rules?${params.join('&')}');
+        await client
+        .get('/api/service-tax-rules?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, ServiceTaxRuleEntity.fromJson);
   }
 
