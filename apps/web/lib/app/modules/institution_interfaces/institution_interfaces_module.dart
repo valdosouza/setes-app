@@ -22,7 +22,8 @@ class InstitutionInterfacesModule extends Module {
         Bind.factory<InstitutionInterfacesGetlist>(
             (i) => InstitutionInterfacesGetlist(repository: i.get<InstitutionInterfacesRepository>())),
         Bind.singleton<InstitutionInterfacesBloc>(
-            (i) => InstitutionInterfacesBloc(getList: i.get<InstitutionInterfacesGetlist>())),
+            (i) => InstitutionInterfacesBloc(
+                getList: i.get<InstitutionInterfacesGetlist>(), sortPreference: i.get<ListSortPreference>())),
       ];
 
   @override

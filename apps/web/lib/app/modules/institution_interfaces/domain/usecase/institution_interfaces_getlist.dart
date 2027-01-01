@@ -9,6 +9,6 @@ class InstitutionInterfacesGetlist {
 
   final InstitutionInterfacesRepository repository;
 
-  Future<Either<Failure, PagedResult<ClientInstitutionEntity>>> call(String filter, {int page = 1, int? pageSize}) =>
-      repository.list(filter, page: page, pageSize: pageSize);
+  Future<Either<Failure, PagedResult<ClientInstitutionEntity>>> call(ListRequest request) =>
+      repository.list(request);
 }

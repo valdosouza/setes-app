@@ -40,6 +40,7 @@ class InterfacesModule extends Module {
               post:    i.get<InterfacePost>(),
               put:     i.get<InterfacePut>(),
               delete:  i.get<InterfaceDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada à rota do PRÓPRIO módulo, na auth-api (AUTH.E3.P1)
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

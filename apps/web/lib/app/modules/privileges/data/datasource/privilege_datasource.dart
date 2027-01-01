@@ -1,18 +1,13 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/privilege_entity.dart';
 
 /// Datasource remoto de Privilégio: `/v1/privileges` na auth-api, dona do
 /// catálogo (AUTH.E3.P1, D-AU1). Acesso exclusivo do Super (`superGuard`).
 abstract class PrivilegeDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<PrivilegeEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<PrivilegeEntity>> getList(ListRequest request);
   Future<int> post(PrivilegeEntity privilege);
   Future<void> put(PrivilegeEntity privilege);
   Future<void> delete(int id);
@@ -24,17 +19,9 @@ class PrivilegeDatasourceImpl implements PrivilegeDatasource {
   final AuthApiClient client;
 
   @override
-  Future<PagedResult<PrivilegeEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/v1/privileges?${params.join('&')}');
+  Future<PagedResult<PrivilegeEntity>> getList(ListRequest request) async {
+    final json = await client
+        .get('/v1/privileges?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, PrivilegeEntity.fromJson);
   }
 

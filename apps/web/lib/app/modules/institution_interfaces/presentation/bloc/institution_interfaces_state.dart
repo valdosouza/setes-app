@@ -12,21 +12,27 @@ class InstitutionInterfacesListState extends InstitutionInterfacesState {
   const InstitutionInterfacesListState({
     this.items = const [],
     this.loading = false,
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
   });
 
   final List<ClientInstitutionEntity> items;
   final bool loading;
-  final String filter;
-  final int page;
-  final int? pageSize;
+
+  /// O pedido corrente do bloc: filtro, página e ordem (o mesmo usado
+  /// na volta do detalhe).
+  final ListRequest request;
+
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir (nem perder o foco) enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
 
   @override
-  List<Object?> get props => [items.map((e) => e.id).toList(), loading, filter, page, pageSize, total];
+  List<Object?> get props => [items.map((e) => e.id).toList(), loading, request, sortOptions, total];
 }
 
 /// Interfaces do estabelecimento aberto (buildável).

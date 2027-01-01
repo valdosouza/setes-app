@@ -183,7 +183,7 @@ void main() {
   test('privilégios: lista, criar, editar e apagar na auth-api (/v1/privileges)', () async {
     final rig = _Rig();
     final ds = PrivilegeDatasourceImpl(client: rig.auth);
-    expect((await rig.call(() => ds.getList(''))).single, startsWith('GET http://auth/v1/privileges?'));
+    expect((await rig.call(() => ds.getList(const ListRequest()))).single, startsWith('GET http://auth/v1/privileges?'));
     expect(await rig.call(() => ds.post(const PrivilegeEntity(id: 0, description: 'X'))), ['POST http://auth/v1/privileges']);
     expect(await rig.call(() => ds.put(const PrivilegeEntity(id: 4, description: 'X'))), ['PUT http://auth/v1/privileges/4']);
     expect(await rig.call(() => ds.delete(4)), ['DELETE http://auth/v1/privileges/4']);
@@ -193,7 +193,7 @@ void main() {
     test('lista, criar, editar, apagar e o catálogo de privilégios: auth-api', () async {
       final rig = _Rig();
       final ds = InterfaceDatasourceImpl(client: rig.auth);
-      expect((await rig.call(() => ds.getList(''))).single, startsWith('GET http://auth/v1/interfaces?'));
+      expect((await rig.call(() => ds.getList(const ListRequest()))).single, startsWith('GET http://auth/v1/interfaces?'));
       expect(await rig.call(() => ds.post(const InterfaceEntity(id: 0, description: 'X'))), ['POST http://auth/v1/interfaces']);
       expect(await rig.call(() => ds.put(const InterfaceEntity(id: 30, description: 'X'))), ['PUT http://auth/v1/interfaces/30']);
       expect(await rig.call(() => ds.delete(30)), ['DELETE http://auth/v1/interfaces/30']);
@@ -245,7 +245,7 @@ void main() {
   test('"Interfaces dos clientes": auth-api (/v1/institution-interfaces)', () async {
     final rig = _Rig();
     final ds = InstitutionInterfacesDatasourceImpl(client: rig.auth);
-    expect((await rig.call(() => ds.list(''))).single, startsWith('GET http://auth/v1/institution-interfaces?'));
+    expect((await rig.call(() => ds.list(const ListRequest()))).single, startsWith('GET http://auth/v1/institution-interfaces?'));
     expect(await rig.call(() => ds.getInterfaces(3)), ['GET http://auth/v1/institution-interfaces/3']);
     expect(await rig.call(() => ds.setInterface(3, 30, false)),
         ['PUT http://auth/v1/institution-interfaces/3/interfaces/30']);

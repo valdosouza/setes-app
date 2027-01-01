@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/interface_entity.dart';
 import '../../domain/entity/privilege_entity.dart';
 
@@ -10,13 +9,9 @@ import '../../domain/entity/privilege_entity.dart';
 /// configurações da interface ficam no setes-api:
 /// [InterfaceConfigCatalogDatasource] (D-F4 — um datasource por API).
 abstract class InterfaceDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<InterfaceEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<InterfaceEntity>> getList(ListRequest request);
   Future<int> post(InterfaceEntity entity);
   Future<void> put(InterfaceEntity entity);
   Future<void> delete(int id);
@@ -43,17 +38,9 @@ class InterfaceDatasourceImpl implements InterfaceDatasource {
       };
 
   @override
-  Future<PagedResult<InterfaceEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/v1/interfaces?${params.join('&')}');
+  Future<PagedResult<InterfaceEntity>> getList(ListRequest request) async {
+    final json = await client
+        .get('/v1/interfaces?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, InterfaceEntity.fromJson);
   }
 

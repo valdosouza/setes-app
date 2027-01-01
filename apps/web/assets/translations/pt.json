@@ -300,6 +300,25 @@
     "interface-fields": {
       "code": "Código",
       "technicalName": "Nome técnico da interface"
+    },
+    "users": {
+      "code": "Código",
+      "name": "Nome",
+      "email": "E-mail"
+    },
+    "privileges": {
+      "code": "Código",
+      "description": "Descrição"
+    },
+    "interfaces": {
+      "code": "Código",
+      "description": "Descrição da Interface",
+      "groupDefault": "Grupo Padrão (menu)",
+      "i18nKey": "Chave de Tradução (i18n)"
+    },
+    "institution-interfaces": {
+      "code": "Código",
+      "name": "Nome"
     }
   },
   "lookup": {

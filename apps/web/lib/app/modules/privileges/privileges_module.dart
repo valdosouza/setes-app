@@ -36,6 +36,7 @@ class PrivilegesModule extends Module {
               post:    i.get<PrivilegePost>(),
               put:     i.get<PrivilegePut>(),
               delete:  i.get<PrivilegeDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

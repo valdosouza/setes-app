@@ -19,6 +19,16 @@ class InstitutionInterfacesListRequested extends InstitutionInterfacesEvent {
   List<Object?> get props => [filter, page, pageSize];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém o filtro, e fica gravada para ele.
+class InstitutionInterfacesSortRequested extends InstitutionInterfacesEvent {
+  const InstitutionInterfacesSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Abre as interfaces de um estabelecimento.
 class InstitutionInterfacesOpened extends InstitutionInterfacesEvent {
   const InstitutionInterfacesOpened(this.client);

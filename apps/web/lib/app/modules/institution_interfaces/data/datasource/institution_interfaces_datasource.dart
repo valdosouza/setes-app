@@ -9,8 +9,9 @@ import '../../domain/entity/client_institution_entity.dart';
 /// (D-PV11 — tela do grupo Super delegável pelo Super a usuário da Setes).
 /// Também é a [InstitutionInterfacesSource] da aba compartilhada.
 abstract class InstitutionInterfacesDatasource implements InstitutionInterfacesSource {
-  /// Página da lista de estabelecimentos ([pageSize] null = config page_size).
-  Future<PagedResult<ClientInstitutionEntity>> list(String filter, {int page = 1, int? pageSize});
+  /// Página da lista de estabelecimentos: filtro, página, tamanho e ordem
+  /// vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<ClientInstitutionEntity>> list(ListRequest request);
 }
 
 class InstitutionInterfacesDatasourceImpl implements InstitutionInterfacesDatasource {
@@ -19,13 +20,8 @@ class InstitutionInterfacesDatasourceImpl implements InstitutionInterfacesDataso
   final AuthApiClient client;
 
   @override
-  Future<PagedResult<ClientInstitutionEntity>> list(String filter, {int page = 1, int? pageSize}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-    ];
-    final json = await client.get('/v1/institution-interfaces?${params.join('&')}');
+  Future<PagedResult<ClientInstitutionEntity>> list(ListRequest request) async {
+    final json = await client.get('/v1/institution-interfaces?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, ClientInstitutionEntity.fromJson);
   }
 

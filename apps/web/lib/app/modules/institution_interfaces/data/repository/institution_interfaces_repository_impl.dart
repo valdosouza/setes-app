@@ -11,10 +11,9 @@ class InstitutionInterfacesRepositoryImpl implements InstitutionInterfacesReposi
   final InstitutionInterfacesDatasource datasource;
 
   @override
-  Future<Either<Failure, PagedResult<ClientInstitutionEntity>>> list(String filter,
-      {int page = 1, int? pageSize}) async {
+  Future<Either<Failure, PagedResult<ClientInstitutionEntity>>> list(ListRequest request) async {
     try {
-      return Right(await datasource.list(filter, page: page, pageSize: pageSize));
+      return Right(await datasource.list(request));
     } on Failure catch (failure) {
       return Left(failure);
     } catch (err) {

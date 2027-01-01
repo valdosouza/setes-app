@@ -32,6 +32,8 @@ import 'package:setes_web/app/shared/search/search_criteria_datasource.dart';
 import 'package:setes_web/app/shared/search/search_criterion.dart';
 import 'package:setes_widgets/setes_widgets.dart';
 
+import 'support/memory_preferences.dart';
+
 class _RepoMock extends Mock implements InterfaceRepository {}
 
 class _DatasourceMock extends Mock implements InterfaceDatasource {}
@@ -74,6 +76,7 @@ Future<InterfaceBloc> _pump(WidgetTester tester) async {
     post: InterfacePost(repository: _repo),
     put: InterfacePut(repository: _repo),
     delete: InterfaceDelete(repository: _repo),
+    sortPreference: MemoryPreferences().listSort(),
   );
   Modular.init(_PageModule(bloc));
   addTearDown(() {
@@ -150,6 +153,7 @@ Future<String> _dismissDialog(WidgetTester tester) async {
 
 void main() {
   setUpAll(() {
+    registerFallbackValue(const ListRequest());
     registerFallbackValue(const InterfaceEntity(id: 0));
     registerFallbackValue(SearchCriteriaValues.empty);
     final pt = jsonDecode(File('assets/translations/pt.json').readAsStringSync()) as Map<String, dynamic>;
@@ -166,8 +170,7 @@ void main() {
     when(() => _fields.byModule('interfaces')).thenAnswer((_) async => const []);
     when(() => _datasource.getPrivileges()).thenAnswer((_) async => const []);
     when(() => _configs.getConfigs(any())).thenAnswer((_) async => const []);
-    when(() => _repo.getList(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'),
-            criteria: any(named: 'criteria')))
+    when(() => _repo.getList(any()))
         .thenAnswer((_) async => const Right(
             PagedResult(items: [_setesScreen, _customerScreen], page: 1, pageSize: 25, total: 2)));
     when(() => _repo.post(any())).thenAnswer((_) async => const Right(31));

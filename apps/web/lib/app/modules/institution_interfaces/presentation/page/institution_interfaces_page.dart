@@ -45,14 +45,18 @@ class _InstitutionInterfacesPageState extends State<InstitutionInterfacesPage> {
           c.name ?? '',
           if (!c.active) 'forms.institutionInterfaces.inactive'.tr(),
         ],
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
-        onPageChanged: (page) => _bloc.add(InstitutionInterfacesListRequested(state.filter, page: page)),
-        onPageSizeChanged: (size) => _bloc.add(InstitutionInterfacesListRequested(state.filter, pageSize: size)),
+        onPageChanged: (page) => _bloc.add(InstitutionInterfacesListRequested(state.request.filter, page: page)),
+        onPageSizeChanged: (size) => _bloc.add(InstitutionInterfacesListRequested(state.request.filter, pageSize: size)),
         configModuleKey: 'institution-interfaces',
-        filter: state.filter,
+        filter: state.request.filter,
         onFilterChanged: (filter) => _bloc.add(InstitutionInterfacesListRequested(filter)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(InstitutionInterfacesSortRequested(sort)),
         onView: (client) => _bloc.add(InstitutionInterfacesOpened(client)),
       );
 

@@ -48,6 +48,12 @@ abstract final class ListSortKeys {
   static const interfaceConfigs = 'interface-configs';
   static const interfaceFields = 'interface-fields';
 
+  /// As listas que a auth-api atende.
+  static const users = 'users';
+  static const privileges = 'privileges';
+  static const interfaces = 'interfaces';
+  static const institutionInterfaces = 'institution-interfaces';
+
   static const values = [
     customers,
     orders,
@@ -81,6 +87,10 @@ abstract final class ListSortKeys {
     modules,
     interfaceConfigs,
     interfaceFields,
+    users,
+    privileges,
+    interfaces,
+    institutionInterfaces,
   ];
 }
 
