@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/object_provider.dart';
 import '../../domain/repository/provider_repository.dart';
 import '../datasource/provider_datasource.dart';
@@ -22,12 +21,9 @@ class ProviderRepositoryImpl implements ProviderRepository {
   }
 
   @override
-  Future<Either<Failure, PagedResult<ProviderListItem>>> getList(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+  Future<Either<Failure, PagedResult<ProviderListItem>>> getList(
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, ObjectProvider>> get(int id) =>

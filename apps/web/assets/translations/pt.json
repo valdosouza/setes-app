@@ -134,6 +134,82 @@
       "dtRecord": "Data do pedido",
       "totalValue": "Valor total",
       "invoiceNumber": "Nº da nota"
+    },
+    "carriers": {
+      "code": "Código",
+      "nickTrade": "Nome fantasia",
+      "nameCompany": "Razão social"
+    },
+    "collaborators": {
+      "code": "Código",
+      "nickTrade": "Nome fantasia",
+      "nameCompany": "Razão social"
+    },
+    "providers": {
+      "code": "Código",
+      "nickTrade": "Nome fantasia",
+      "nameCompany": "Razão social"
+    },
+    "salesmen": {
+      "code": "Código",
+      "nickTrade": "Nome fantasia",
+      "nameCompany": "Razão social"
+    },
+    "banks": {
+      "number": "Número (FEBRABAN)",
+      "description": "Nome do banco"
+    },
+    "bank-accounts": {
+      "bankNumber": "Número do banco",
+      "bankDescription": "Nome do banco",
+      "agency": "Agência",
+      "number": "Conta"
+    },
+    "bank-charge-agreements": {
+      "code": "Código",
+      "agreement": "Convênio",
+      "bankAccount": "Conta bancária"
+    },
+    "settlement-rules": {
+      "paymentType": "Forma de pagamento",
+      "bankAccount": "Conta de destino",
+      "feeRate": "Taxa (%)",
+      "paymentTerm": "Prazo (dias)",
+      "expirationDate": "Validade"
+    },
+    "payment-types": {
+      "idNfce": "Código para NF-e",
+      "description": "Descrição"
+    },
+    "price-lists": {
+      "code": "Código",
+      "description": "Descrição",
+      "validity": "Validade"
+    },
+    "contracts": {
+      "code": "Código",
+      "customerName": "Cliente",
+      "dtStart": "Início",
+      "dtEnd": "Fim",
+      "monthlyValue": "Valor mensal"
+    },
+    "merchandise": {
+      "code": "Nº do cadastro",
+      "description": "Descrição",
+      "identifier": "Código",
+      "categoryDescription": "Categoria"
+    },
+    "tax-rules": {
+      "code": "Código",
+      "ncm": "NCM",
+      "productName": "Produto",
+      "stateName": "Estado"
+    },
+    "service-tax-rules": {
+      "code": "Código",
+      "serviceList": "Item da LC 116",
+      "cityName": "Cidade",
+      "aliq": "Alíquota (%)"
     }
   },
   "lookup": {

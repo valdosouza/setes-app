@@ -26,6 +26,16 @@ class SalesmanListRequested extends SalesmanEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém filtro e critérios, e fica gravada para ele.
+class SalesmanSortRequested extends SalesmanEvent {
+  const SalesmanSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Promoção (D1): o usuário escolheu um COLABORADOR no lookup — abre o
 /// form de criação com a identificação readonly ([collaboratorName]) e os
 /// campos do papel nos defaults (active='S', flex 0).

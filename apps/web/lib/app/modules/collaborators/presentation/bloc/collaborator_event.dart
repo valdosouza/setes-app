@@ -26,6 +26,16 @@ class CollaboratorListRequested extends CollaboratorEvent {
   List<Object?> get props => [filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém filtro e critérios, e fica gravada para ele.
+class CollaboratorSortRequested extends CollaboratorEvent {
+  const CollaboratorSortRequested(this.sort);
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 class CollaboratorNewPressed extends CollaboratorEvent {
   const CollaboratorNewPressed();
 }

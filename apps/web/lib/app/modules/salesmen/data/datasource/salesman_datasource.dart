@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 
 import '../../../../shared/lookup/entity/role_lookup_entity.dart';
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/object_salesman.dart';
 
 /// Datasource remoto de Vendedor: /api/salesmen na setes-api (módulo gêmeo
@@ -11,13 +10,9 @@ import '../../domain/entity/object_salesman.dart';
 /// ([collaboratorLookup]) — a precedência Collaborator→Salesman morre por
 /// construção; o POST leva o id do colaborador promovido.
 abstract class SalesmanDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<SalesmanListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<SalesmanListItem>> getList(ListRequest request);
 
   /// Identificação do colaborador (readonly) + campos do papel.
   Future<ObjectSalesman> get(int id);
@@ -38,17 +33,9 @@ class SalesmanDatasourceImpl implements SalesmanDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<SalesmanListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/salesmen?${params.join('&')}');
+  Future<PagedResult<SalesmanListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/salesmen?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, SalesmanListItem.fromJson);
   }
 

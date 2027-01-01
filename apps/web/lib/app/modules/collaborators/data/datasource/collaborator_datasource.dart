@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/object_collaborator.dart';
 
 /// Datasource remoto de Colaborador: /api/collaborators na setes-api
@@ -8,13 +7,9 @@ import '../../domain/entity/object_collaborator.dart';
 /// institution vem do JWT). POST devolve { id, reused } — reused=true quando
 /// a API reaproveitou uma entity existente pelo CPF/CNPJ (decisões 1 e 9).
 abstract class CollaboratorDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<CollaboratorListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<CollaboratorListItem>> getList(ListRequest request);
 
   /// Objeto COMPLETO (entity + fiscal + 3 listas + collaborator).
   Future<ObjectCollaborator> get(int id);
@@ -29,17 +24,9 @@ class CollaboratorDatasourceImpl implements CollaboratorDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<CollaboratorListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/collaborators?${params.join('&')}');
+  Future<PagedResult<CollaboratorListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/collaborators?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, CollaboratorListItem.fromJson);
   }
 

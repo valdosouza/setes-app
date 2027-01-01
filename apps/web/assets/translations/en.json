@@ -134,6 +134,82 @@
       "dtRecord": "Order date",
       "totalValue": "Total amount",
       "invoiceNumber": "Invoice no."
+    },
+    "carriers": {
+      "code": "Code",
+      "nickTrade": "Trade name",
+      "nameCompany": "Company name"
+    },
+    "collaborators": {
+      "code": "Code",
+      "nickTrade": "Trade name",
+      "nameCompany": "Company name"
+    },
+    "providers": {
+      "code": "Code",
+      "nickTrade": "Trade name",
+      "nameCompany": "Company name"
+    },
+    "salesmen": {
+      "code": "Code",
+      "nickTrade": "Trade name",
+      "nameCompany": "Company name"
+    },
+    "banks": {
+      "number": "Number (FEBRABAN)",
+      "description": "Bank name"
+    },
+    "bank-accounts": {
+      "bankNumber": "Bank number",
+      "bankDescription": "Bank name",
+      "agency": "Branch",
+      "number": "Account"
+    },
+    "bank-charge-agreements": {
+      "code": "Code",
+      "agreement": "Agreement",
+      "bankAccount": "Bank account"
+    },
+    "settlement-rules": {
+      "paymentType": "Payment method",
+      "bankAccount": "Destination account",
+      "feeRate": "Fee (%)",
+      "paymentTerm": "Term (days)",
+      "expirationDate": "Expiration"
+    },
+    "payment-types": {
+      "idNfce": "NF-e code",
+      "description": "Description"
+    },
+    "price-lists": {
+      "code": "Code",
+      "description": "Description",
+      "validity": "Validity"
+    },
+    "contracts": {
+      "code": "Code",
+      "customerName": "Customer",
+      "dtStart": "Start",
+      "dtEnd": "End",
+      "monthlyValue": "Monthly amount"
+    },
+    "merchandise": {
+      "code": "Record no.",
+      "description": "Description",
+      "identifier": "Code",
+      "categoryDescription": "Category"
+    },
+    "tax-rules": {
+      "code": "Code",
+      "ncm": "NCM",
+      "productName": "Product",
+      "stateName": "State"
+    },
+    "service-tax-rules": {
+      "code": "Code",
+      "serviceList": "LC 116 item",
+      "cityName": "City",
+      "aliq": "Rate (%)"
     }
   },
   "lookup": {

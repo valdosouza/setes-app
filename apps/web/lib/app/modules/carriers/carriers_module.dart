@@ -45,6 +45,7 @@ class CarriersModule extends Module {
               post:    i.get<CarrierPost>(),
               put:     i.get<CarrierPut>(),
               delete:  i.get<CarrierDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Prefill by-document na criação (Fase 3, decisões 3, 9 e 10)
         Bind.lazySingleton<EntityByDocumentDatasource>(

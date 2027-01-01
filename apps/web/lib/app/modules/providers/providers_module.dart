@@ -46,6 +46,7 @@ class ProvidersModule extends Module {
               post:    i.get<ProviderPost>(),
               put:     i.get<ProviderPut>(),
               delete:  i.get<ProviderDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Prefill by-document na criação (Fase 3, decisões 3, 9 e 10)
         Bind.lazySingleton<EntityByDocumentDatasource>(

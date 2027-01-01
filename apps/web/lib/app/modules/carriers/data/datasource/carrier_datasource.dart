@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/object_carrier.dart';
 
 /// Datasource remoto de Transportadora: /api/carriers na setes-api (módulo
@@ -8,13 +7,9 @@ import '../../domain/entity/object_carrier.dart';
 /// devolve { id, reused } — reused=true quando a API reaproveitou uma
 /// entity existente pelo CPF/CNPJ (decisões 1 e 9 da Fase 3).
 abstract class CarrierDatasource {
-  /// Página da lista (paginação D3): [pageSize] null deixa a API resolver a
-  /// config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<CarrierListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3): filtro, página, tamanho, critérios e
+  /// ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<CarrierListItem>> getList(ListRequest request);
 
   /// Objeto COMPLETO (entity + fiscal + 3 listas + carrier + tax).
   Future<ObjectCarrier> get(int id);
@@ -29,17 +24,9 @@ class CarrierDatasourceImpl implements CarrierDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<CarrierListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/carriers?${params.join('&')}');
+  Future<PagedResult<CarrierListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/carriers?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, CarrierListItem.fromJson);
   }
 

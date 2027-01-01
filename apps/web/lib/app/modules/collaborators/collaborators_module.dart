@@ -46,6 +46,7 @@ class CollaboratorsModule extends Module {
               post:    i.get<CollaboratorPost>(),
               put:     i.get<CollaboratorPut>(),
               delete:  i.get<CollaboratorDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Prefill by-document na criação (Fase 3, decisões 3, 9 e 10)
         Bind.lazySingleton<EntityByDocumentDatasource>(

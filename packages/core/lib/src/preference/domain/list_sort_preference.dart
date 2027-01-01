@@ -11,7 +11,39 @@ abstract final class ListSortKeys {
   /// As abas Abertos e Faturados são a mesma lista.
   static const orders = 'orders';
 
-  static const values = [customers, orders];
+  static const carriers = 'carriers';
+  static const collaborators = 'collaborators';
+  static const providers = 'providers';
+  static const salesmen = 'salesmen';
+  static const banks = 'banks';
+  static const bankAccounts = 'bank-accounts';
+  static const bankChargeAgreements = 'bank-charge-agreements';
+  static const settlementRules = 'settlement-rules';
+  static const paymentTypes = 'payment-types';
+  static const priceLists = 'price-lists';
+  static const contracts = 'contracts';
+  static const merchandise = 'merchandise';
+  static const taxRules = 'tax-rules';
+  static const serviceTaxRules = 'service-tax-rules';
+
+  static const values = [
+    customers,
+    orders,
+    carriers,
+    collaborators,
+    providers,
+    salesmen,
+    banks,
+    bankAccounts,
+    bankChargeAgreements,
+    settlementRules,
+    paymentTypes,
+    priceLists,
+    contracts,
+    merchandise,
+    taxRules,
+    serviceTaxRules,
+  ];
 }
 
 /// A ordem que ESTE usuário costuma usar em cada lista (`SETES-APP#53`):
