@@ -26,6 +26,16 @@ abstract final class ListSortKeys {
   static const taxRules = 'tax-rules';
   static const serviceTaxRules = 'service-tax-rules';
 
+  /// Telas de processo: as abas da mesma lista têm uma ordem só.
+  static const serviceOrders = 'service-orders';
+  static const orderReturns = 'order-returns';
+  static const bankSlips = 'bank-slips';
+  static const checks = 'checks';
+
+  /// A Baixa de Títulos tem duas listas, cada uma com a sua ordem.
+  static const settlementsBills = 'settlements-bills';
+  static const settlementsSettled = 'settlements-settled';
+
   static const values = [
     customers,
     orders,
@@ -43,6 +53,12 @@ abstract final class ListSortKeys {
     merchandise,
     taxRules,
     serviceTaxRules,
+    serviceOrders,
+    orderReturns,
+    bankSlips,
+    checks,
+    settlementsBills,
+    settlementsSettled,
   ];
 }
 

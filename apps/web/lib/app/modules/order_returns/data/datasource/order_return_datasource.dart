@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/order_return_entity.dart';
 
 /// Datasource remoto da Devolução de Mercadoria: /api/order-returns na
@@ -12,14 +11,10 @@ import '../../domain/entity/order_return_entity.dart';
 /// próprio no app — módulo nunca importa módulo). Lookup de CFOP em
 /// /api/cfop (projeção local, precedente orders → /api/customers).
 abstract class OrderReturnDatasource {
-  /// Página das devoluções da institution filtradas por [status] 'A'|'F' e
-  /// nome do cliente ([filter] — o filtro é da API). Paginação: [pageSize]
-  /// null deixa a API resolver a config page_size do usuário.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<OrderReturnListItem>> getList(String status, String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página das devoluções da institution por [status] 'A'|'F' (a aba, recorte
+  /// desta tela) e pelo pedido da lista (filtro de cliente, página, critérios e
+  /// ordem).
+  Future<PagedResult<OrderReturnListItem>> getList(String status, ListRequest request);
 
   /// Devolução completa (itens com maxQuantity + total) para o detalhe.
   Future<OrderReturnFull> getById(int id);
@@ -60,16 +55,10 @@ class OrderReturnDatasourceImpl implements OrderReturnDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<OrderReturnListItem>> getList(String status, String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
+  Future<PagedResult<OrderReturnListItem>> getList(String status, ListRequest request) async {
     final params = <String>[
       'status=${Uri.encodeComponent(status)}',
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
+      ...request.toQueryParams(),
     ];
     final json = await client.get('/api/order-returns?${params.join('&')}');
     return PagedResult.fromJson(json, OrderReturnListItem.fromJson);

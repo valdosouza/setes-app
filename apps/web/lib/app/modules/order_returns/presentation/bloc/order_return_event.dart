@@ -36,6 +36,18 @@ class OrderReturnListRequested extends OrderReturnEvent {
   List<Object?> get props => [status, filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém aba, filtro e critérios, vale em todas as abas e fica
+/// gravada para ele.
+class OrderReturnSortRequested extends OrderReturnEvent {
+  const OrderReturnSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Abre a devolução ancorada no pedido de venda FATURADO [saleOrderId]
 /// (itens pré-carregados pela API — 422 ORIGIN_NOT_INVOICED /
 /// NOTHING_RETURNABLE viram dialog de validação, via one-shot).

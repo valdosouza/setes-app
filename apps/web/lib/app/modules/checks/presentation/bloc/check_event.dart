@@ -27,6 +27,18 @@ class CheckListRequested extends CheckEvent {
   List<Object?> get props => [status, filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém aba, filtro e critérios, vale em todas as abas e fica
+/// gravada para ele.
+class CheckSortRequested extends CheckEvent {
+  const CheckSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Tap na linha → carrega o DETALHE do cheque.
 class CheckViewRequested extends CheckEvent {
   const CheckViewRequested(this.id);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
@@ -42,8 +44,10 @@ class BankSlipBloc extends Bloc<BankSlipEvent, BankSlipState> {
     required this.pdf,
     required this.bankSync,
     required this.reapply,
+    required this.sortPreference,
   }) : super(const BankSlipListState(loading: true)) {
     on<BankSlipListRequested>(_onListRequested);
+    on<BankSlipSortRequested>(_onSortRequested);
     on<BankSlipViewRequested>(_onViewRequested);
     on<BankSlipBackToListPressed>(_onBackToList);
     on<BankSlipIssueRequested>(_onIssueRequested);
@@ -68,63 +72,78 @@ class BankSlipBloc extends Bloc<BankSlipEvent, BankSlipState> {
   final BankSlipPdf      pdf;
   final BankSlipBankSync bankSync;
   final BankSlipReapply  reapply;
+  final ListSortPreference sortPreference;
 
-  /// Aba/filtro/página vigentes (eventos com campo null os mantêm) — a
-  /// volta do detalhe devolve o usuário exatamente onde estava.
-  String _status   = BankSlipStatus.open;
-  String _filter   = '';
-  int    _page     = 1;
-  int?   _pageSize;
-  bool   _pendingOnly = false;
+  /// Aba e "só pendências" vigentes (evento com campo null os mantém) — os
+  /// recortes desta tela, fora do [ListRequest].
+  String _status = BankSlipStatus.open;
+  bool _pendingOnly = false;
 
-  /// Pesquisa avançada corrente (D-BA8): sobrevive à volta do detalhe e às
-  /// ações; troca de aba e o "só pendências" NÃO a apagam (os critérios
-  /// valem nas três abas).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// O último pedido aplicado (filtro, página, critérios e ordem) — vale em
+  /// todas as abas, e a volta do detalhe devolve o usuário onde estava.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
+
+  /// Número da última tela pedida: a resposta de uma lista anterior é
+  /// descartada (duas trocas de ordem não podem terminar na antiga, e a lista
+  /// em voo não cobre o detalhe aberto depois dela).
+  int _turn = 0;
+
+  /// A leitura da ordem gravada, uma por visita: toda carga da lista espera
+  /// por ela.
+  Future<void>? _opening;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.bankSlips)
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
+
+  BankSlipListState _listState({
+    List<BankSlipListRow> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      BankSlipListState(
+        items: items,
+        loading: loading,
+        status: _status,
+        pendingOnly: _pendingOnly,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   Future<void> _reloadList(Emitter<BankSlipState> emit) async {
-    emit(BankSlipListState(
-        loading: true, status: _status, filter: _filter, page: _page,
-        pendingOnly: _pendingOnly, criteria: _criteria));
-    final result = await getlist(_status, _filter,
-        page: _page,
-        pageSize: _pageSize,
-        pendingOnly: _pendingOnly,
-        criteria: _criteria);
+    final turn = ++_turn;
+    // a tela já mostra a aba e o filtro pedidos enquanto a ordem gravada chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (isClosed || turn != _turn) return;
+    final result = await getlist(_status, _request, pendingOnly: _pendingOnly);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado é descartado + aviso + recarga.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(BankSlipActionFailure(searchCriterionRemoved(failure)));
           return _reloadList(emit);
         }
         emit(BankSlipActionFailure(failure));
-        emit(BankSlipListState(
-            status: _status, filter: _filter, pendingOnly: _pendingOnly,
-            criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
-        // Página esvaziou (ex.: último boleto da página mudou de estado)
-        // → recua para a última página existente.
+        // Página esvaziou (ex.: o último item da página mudou de aba) →
+        // recua para a última página existente em vez de lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reloadList(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(BankSlipListState(
-          items: paged.items,
-          status: _status,
-          filter: _filter,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-          pendingOnly: _pendingOnly,
-          criteria: _criteria,
-        ));
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }
@@ -133,6 +152,7 @@ class BankSlipBloc extends Bloc<BankSlipEvent, BankSlipState> {
   /// enquanto recarrega após uma ação. Falha ao carregar → volta à lista.
   Future<void> _loadDetail(int id, Emitter<BankSlipState> emit,
       {BankSlipFull? previous}) async {
+    _turn++;
     if (previous != null) {
       emit(BankSlipDetailState(slip: previous, saving: true));
     } else {
@@ -151,13 +171,25 @@ class BankSlipBloc extends Bloc<BankSlipEvent, BankSlipState> {
   Future<void> _onListRequested(
       BankSlipListRequested event, Emitter<BankSlipState> emit) async {
     _status = event.status ?? _status;
-    _filter = event.filter ?? _filter;
+    _pendingOnly = event.pendingOnly ?? _pendingOnly;
     // Filtro/aba/tamanho novos voltam à página 1 (default do evento); só
     // a navegação da barra manda outra página.
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _pendingOnly = event.pendingOnly ?? _pendingOnly;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter ?? _request.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reloadList(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      BankSlipSortRequested event, Emitter<BankSlipState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.bankSlips, event.sort));
     await _reloadList(emit);
   }
 
@@ -173,9 +205,8 @@ class BankSlipBloc extends Bloc<BankSlipEvent, BankSlipState> {
   /// boleto recém-emitido (a volta cai na aba Abertos, página 1).
   Future<void> _onIssueRequested(
       BankSlipIssueRequested event, Emitter<BankSlipState> emit) async {
-    emit(BankSlipListState(
-        loading: true, status: _status, filter: _filter, page: _page,
-        pendingOnly: _pendingOnly, criteria: _criteria));
+    _turn++;
+    emit(_listState(loading: true));
     final result = await issue(event.input);
     await result.fold(
       (failure) async {
@@ -186,7 +217,7 @@ class BankSlipBloc extends Bloc<BankSlipEvent, BankSlipState> {
         emit(BankSlipActionSuccess('forms.bankSlip.issued',
             args: [issued.ourNumber]));
         _status = BankSlipStatus.open;
-        _page = 1;
+        _request = _request.withPage(1);
         await _loadDetail(issued.id, emit);
       },
     );

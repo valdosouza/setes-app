@@ -7,6 +7,7 @@ import 'package:setes_widgets/setes_widgets.dart';
 import '../../../../shared/entity/widgets/entity_date.dart';
 import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/format/money.dart';
+import '../../../../shared/register/list_filter_bar.dart';
 import '../../../../shared/register/register_config_button.dart';
 import '../../../../shared/register/register_paging_bar.dart';
 import '../../../../shared/search/advanced_search_panel.dart';
@@ -169,10 +170,10 @@ class _CheckPageState extends State<CheckPage>
           if (_searchCriteria.isNotEmpty)
             SetesIconButton(
               tooltip: 'search.title'.tr(),
-              onPressed: () => _openAdvancedSearch(state.criteria),
+              onPressed: () => _openAdvancedSearch(state.request.criteria),
               icon: Icons.manage_search,
-              badgeLabel: '${state.criteria.values.length}',
-              badgeVisible: !state.criteria.isEmpty,
+              badgeLabel: '${state.request.criteria.values.length}',
+              badgeVisible: !state.request.criteria.isEmpty,
             ),
           const RegisterConfigButton(moduleKey: 'checks'),
         ],
@@ -194,30 +195,37 @@ class _CheckPageState extends State<CheckPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SetesTextField(
-                    label: 'forms.checks.filter'.tr(),
-                    hint: 'register.filterHint'.tr(),
-                    controller: _filter,
-                    suffixIcon: Icons.search,
-                    onSuffixPressed: _search,
-                    onSubmitted: (_) => _search(),
+                  // Ordenação (PAG.E2): a mesma em todas as abas
+                  ListFilterBar(
+                    sort: state.request.sort,
+                    sortOptions: state.sortOptions,
+                    onSortChanged: (sort) =>
+                        _bloc.add(CheckSortRequested(sort)),
+                    filter: SetesTextField(
+                      label: 'forms.checks.filter'.tr(),
+                      hint: 'register.filterHint'.tr(),
+                      controller: _filter,
+                      suffixIcon: Icons.search,
+                      onSuffixPressed: _search,
+                      onSubmitted: (_) => _search(),
+                    ),
                   ),
-                  if (!state.criteria.isEmpty) ...[
+                  if (!state.request.criteria.isEmpty) ...[
                     const SizedBox(height: 8),
                     SearchCriteriaChips(
                       criteria: _searchCriteria,
-                      values: state.criteria,
+                      values: state.request.criteria,
                       onChanged: _applyCriteria,
                     ),
                   ],
                   const SizedBox(height: 16),
                   Expanded(child: _buildListBody(state)),
-                  if (state.pageSize != null && state.total != null) ...[
+                  if (state.request.pageSize != null && state.total != null) ...[
                     const SetesDivider(height: 1),
                     const SizedBox(height: 4),
                     RegisterPagingBar(
-                      page: state.page,
-                      pageSize: state.pageSize!,
+                      page: state.request.page,
+                      pageSize: state.request.pageSize!,
                       total: state.total!,
                       configModuleKey: 'checks',
                       onPageChanged: (page) =>

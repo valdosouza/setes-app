@@ -15,31 +15,28 @@ class CheckListState extends CheckState {
     this.items = const [],
     this.loading = false,
     this.status = CheckStatus.custody,
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
-    this.criteria = SearchCriteriaValues.empty,
   });
 
   final List<CheckListRow> items;
   final bool loading;
   final String status;
 
-  /// Filtro APLICADO (o mesmo usado nas recargas do bloc).
-  final String filter;
-  final int page;
+  /// O pedido corrente do bloc: filtro, página, critérios e ordem.
+  final ListRequest request;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
-
-  /// Critérios APLICADOS da pesquisa avançada (chips + recarga).
-  final SearchCriteriaValues criteria;
 
   @override
   List<Object?> get props =>
-      [items, loading, status, filter, page, pageSize, total, criteria];
+      [items, loading, status, request, sortOptions, total];
 }
 
 /// Detalhe em carga inicial (buildável) — antes do 1º GET :id.

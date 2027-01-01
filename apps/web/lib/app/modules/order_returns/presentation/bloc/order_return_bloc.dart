@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,8 +38,10 @@ class OrderReturnBloc extends Bloc<OrderReturnEvent, OrderReturnState> {
     required this.itemDelete,
     required this.billingValidate,
     required this.billingInvoice,
+    required this.sortPreference,
   }) : super(const OrderReturnListState(loading: true)) {
     on<OrderReturnListRequested>(_onListRequested);
+    on<OrderReturnSortRequested>(_onSortRequested);
     on<OrderReturnOpenRequested>(_onOpenRequested);
     on<OrderReturnViewRequested>(_onViewRequested);
     on<OrderReturnBackToListPressed>((event, emit) => _reloadList(emit));
@@ -56,19 +60,43 @@ class OrderReturnBloc extends Bloc<OrderReturnEvent, OrderReturnState> {
   final OrderReturnItemDelete itemDelete;
   final OrderReturnBillingValidate billingValidate;
   final OrderReturnBillingInvoiceUsecase billingInvoice;
+  final ListSortPreference sortPreference;
 
-  /// Aba ativa ('A' abertas | 'F' faturadas) e filtro atual da lista.
+  /// Aba ativa ('A' abertas | 'F' faturadas).
   String _status = 'A';
-  String _filter = '';
 
-  /// Última página/tamanho aplicados — recarga após operação devolve o
-  /// usuário exatamente onde estava.
-  int _page = 1;
-  int? _pageSize;
+  /// O último pedido aplicado (filtro, página, critérios e ordem) — vale em
+  /// todas as abas, e a volta do detalhe devolve o usuário onde estava.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
 
-  /// Pesquisa avançada corrente (D-BA8): sobrevive à volta do detalhe e às
-  /// operações; troca de aba NÃO a apaga (os critérios valem nas duas abas).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// Número da última tela pedida: a resposta de uma lista anterior é
+  /// descartada (duas trocas de ordem não podem terminar na antiga, e a lista
+  /// em voo não cobre o detalhe aberto depois dela).
+  int _turn = 0;
+
+  /// A leitura da ordem gravada, uma por visita: toda carga da lista espera
+  /// por ela.
+  Future<void>? _opening;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.orderReturns)
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
+
+  OrderReturnListState _listState({
+    List<OrderReturnListItem> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      OrderReturnListState(
+        items: items,
+        loading: loading,
+        status: _status,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   /// Devolução aberta no detalhe — preserva o conteúdo nos re-emits de
   /// saving/falha sem nova consulta.
@@ -76,41 +104,36 @@ class OrderReturnBloc extends Bloc<OrderReturnEvent, OrderReturnState> {
 
   Future<void> _reloadList(Emitter<OrderReturnState> emit) async {
     _detail = null;
-    emit(OrderReturnListState(
-        loading: true, status: _status, filter: _filter, criteria: _criteria));
-    final result = await getlist(_status, _filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    final turn = ++_turn;
+    // a tela já mostra a aba e o filtro pedidos enquanto a ordem gravada chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (isClosed || turn != _turn) return;
+    final result = await getlist(_status, _request);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado é descartado + aviso + recarga.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(OrderReturnActionFailure(searchCriterionRemoved(failure)));
           return _reloadList(emit);
         }
         emit(OrderReturnActionFailure(failure));
-        emit(OrderReturnListState(
-            status: _status, filter: _filter, criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
-        // Página esvaziou (ex.: faturamento tirou o último item da aba) →
+        // Página esvaziou (ex.: o último item da página mudou de aba) →
         // recua para a última página existente em vez de lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reloadList(emit);
         }
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(OrderReturnListState(
-          items: paged.items,
-          status: _status,
-          filter: _filter,
-          criteria: _criteria,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-        ));
+        // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }
@@ -134,19 +157,31 @@ class OrderReturnBloc extends Bloc<OrderReturnEvent, OrderReturnState> {
   Future<void> _onListRequested(
       OrderReturnListRequested event, Emitter<OrderReturnState> emit) async {
     _status = event.status ?? _status;
-    _filter = event.filter ?? _filter;
-    // Troca de aba/filtro SEMPRE volta à página 1 (default do evento); só
+    // Filtro/aba/tamanho novos voltam à página 1 (default do evento); só
     // a navegação da barra manda outra página.
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter ?? _request.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reloadList(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      OrderReturnSortRequested event, Emitter<OrderReturnState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.orderReturns, event.sort));
     await _reloadList(emit);
   }
 
   Future<void> _onOpenRequested(
       OrderReturnOpenRequested event, Emitter<OrderReturnState> emit) async {
-    emit(OrderReturnListState(
-        loading: true, status: _status, filter: _filter, criteria: _criteria));
+    _turn++;
+    emit(_listState(loading: true));
     final result = await post(event.saleOrderId);
     await result.fold(
       (failure) async {
@@ -162,8 +197,8 @@ class OrderReturnBloc extends Bloc<OrderReturnEvent, OrderReturnState> {
 
   Future<void> _onViewRequested(
       OrderReturnViewRequested event, Emitter<OrderReturnState> emit) async {
-    emit(OrderReturnListState(
-        loading: true, status: _status, filter: _filter, criteria: _criteria));
+    _turn++;
+    emit(_listState(loading: true));
     await _reloadDetail(event.id, emit);
   }
 
@@ -268,7 +303,7 @@ class OrderReturnBloc extends Bloc<OrderReturnEvent, OrderReturnState> {
         // Fluxo do processo: a devolução faturada aparece na aba Faturadas
         // — troca de aba SEMPRE volta à página 1.
         _status = 'F';
-        _page = 1;
+        _request = _request.withPage(1);
         await _reloadList(emit);
       },
     );

@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/check_entity.dart';
 
 /// Datasource remoto dos Cheques: fala SÓ com /api/checks na setes-api
@@ -8,14 +7,10 @@ import '../../domain/entity/check_entity.dart';
 /// ações (contas/factoring/títulos a pagar) vivem no datasource DEDICADO
 /// [CheckLookupDatasource] (check_lookup_datasource.dart).
 abstract class CheckDatasource {
-  /// Página da lista por [status] derivado ('' = todos) e [filter] (nº do
-  /// cheque ou emitente). [pageSize] null deixa a API resolver a config
-  /// page_size do usuário. [criteria] = pesquisa avançada (D-BA1) — soma
-  /// em E com [filter] e [status].
-  Future<PagedResult<CheckListRow>> getList(String status, String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista por [status] derivado ('' = todos — a aba, recorte desta
+  /// tela) e pelo pedido da lista (filtro de nº do cheque ou emitente, página,
+  /// critérios e ordem).
+  Future<PagedResult<CheckListRow>> getList(String status, ListRequest request);
 
   /// Detalhe: cabeçalho imutável + história completa de eventos.
   Future<CheckFull> getOne(int id);
@@ -53,16 +48,10 @@ class CheckDatasourceImpl implements CheckDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<CheckListRow>> getList(String status, String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
+  Future<PagedResult<CheckListRow>> getList(String status, ListRequest request) async {
     final params = <String>[
       if (status.isNotEmpty) 'status=${Uri.encodeComponent(status)}',
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
+      ...request.toQueryParams(),
     ];
     final json = await client.get('/api/checks?${params.join('&')}');
     return PagedResult.fromJson(json, CheckListRow.fromJson);

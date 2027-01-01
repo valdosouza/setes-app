@@ -64,6 +64,7 @@ class OrderReturnsModule extends Module {
               itemDelete:      i.get<OrderReturnItemDelete>(),
               billingValidate: i.get<OrderReturnBillingValidate>(),
               billingInvoice:  i.get<OrderReturnBillingInvoiceUsecase>(),
+              sortPreference:  i.get<ListSortPreference>(),
             )),
       ];
 

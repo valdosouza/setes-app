@@ -38,6 +38,18 @@ class BankSlipListRequested extends BankSlipEvent {
       [status, filter, page, pageSize, pendingOnly, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém aba, filtro e critérios, vale em todas as abas e fica
+/// gravada para ele.
+class BankSlipSortRequested extends BankSlipEvent {
+  const BankSlipSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// Tap na linha → carrega o DETALHE do boleto.
 class BankSlipViewRequested extends BankSlipEvent {
   const BankSlipViewRequested(this.id);

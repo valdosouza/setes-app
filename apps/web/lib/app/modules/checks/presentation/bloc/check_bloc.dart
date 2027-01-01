@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
@@ -40,8 +42,10 @@ class CheckBloc extends Bloc<CheckEvent, CheckState> {
     required this.pay,
     required this.returnToOrigin,
     required this.reverse,
+    required this.sortPreference,
   }) : super(const CheckListState(loading: true)) {
     on<CheckListRequested>(_onListRequested);
+    on<CheckSortRequested>(_onSortRequested);
     on<CheckViewRequested>(_onViewRequested);
     on<CheckBackToListPressed>(_onBackToList);
     on<CheckDepositRequested>(_onDepositRequested);
@@ -62,56 +66,75 @@ class CheckBloc extends Bloc<CheckEvent, CheckState> {
   final CheckPay pay;
   final CheckReturnToOrigin returnToOrigin;
   final CheckReverse reverse;
+  final ListSortPreference sortPreference;
 
-  /// Aba/filtro/página vigentes (eventos com campo null os mantêm) — a
-  /// volta do detalhe devolve o usuário exatamente onde estava.
+  /// Aba vigente (evento com campo null a mantém).
   String _status = CheckStatus.custody;
-  String _filter = '';
-  int    _page = 1;
-  int?   _pageSize;
 
-  /// Pesquisa avançada corrente (D-BA8): sobrevive à volta do detalhe e às
-  /// ações; troca de aba NÃO a apaga (os critérios valem nas seis abas).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// O último pedido aplicado (filtro, página, critérios e ordem) — vale em
+  /// todas as abas, e a volta do detalhe devolve o usuário onde estava.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
+
+  /// Número da última tela pedida: a resposta de uma lista anterior é
+  /// descartada (duas trocas de ordem não podem terminar na antiga, e a lista
+  /// em voo não cobre o detalhe aberto depois dela).
+  int _turn = 0;
+
+  /// A leitura da ordem gravada, uma por visita: toda carga da lista espera
+  /// por ela.
+  Future<void>? _opening;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.checks)
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
+
+  CheckListState _listState({
+    List<CheckListRow> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      CheckListState(
+        items: items,
+        loading: loading,
+        status: _status,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   Future<void> _reloadList(Emitter<CheckState> emit) async {
-    emit(CheckListState(
-        loading: true, status: _status, filter: _filter, page: _page,
-        criteria: _criteria));
-    final result = await getlist(_status, _filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    final turn = ++_turn;
+    // a tela já mostra a aba e o filtro pedidos enquanto a ordem gravada chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (isClosed || turn != _turn) return;
+    final result = await getlist(_status, _request);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado é descartado + aviso + recarga.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(CheckActionFailure(searchCriterionRemoved(failure)));
           return _reloadList(emit);
         }
         emit(CheckActionFailure(failure));
-        emit(CheckListState(
-            status: _status, filter: _filter, criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
-        // Página esvaziou (ex.: último cheque da página mudou de estado)
-        // → recua para a última página existente.
+        // Página esvaziou (ex.: o último item da página mudou de aba) →
+        // recua para a última página existente em vez de lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reloadList(emit);
         }
-        // A resposta é a fonte da verdade (clamp/config da API).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(CheckListState(
-          items: paged.items,
-          status: _status,
-          filter: _filter,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-          criteria: _criteria,
-        ));
+        // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }
@@ -120,6 +143,7 @@ class CheckBloc extends Bloc<CheckEvent, CheckState> {
   /// enquanto recarrega após uma ação. Falha ao carregar → volta à lista.
   Future<void> _loadDetail(int id, Emitter<CheckState> emit,
       {CheckFull? previous}) async {
+    _turn++;
     if (previous != null) {
       emit(CheckDetailState(check: previous, saving: true));
     } else {
@@ -138,12 +162,24 @@ class CheckBloc extends Bloc<CheckEvent, CheckState> {
   Future<void> _onListRequested(
       CheckListRequested event, Emitter<CheckState> emit) async {
     _status = event.status ?? _status;
-    _filter = event.filter ?? _filter;
     // Filtro/aba/tamanho novos voltam à página 1 (default do evento); só
     // a navegação da barra manda outra página.
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter ?? _request.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reloadList(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      CheckSortRequested event, Emitter<CheckState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.checks, event.sort));
     await _reloadList(emit);
   }
 

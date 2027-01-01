@@ -210,6 +210,50 @@
       "serviceList": "LC 116 item",
       "cityName": "City",
       "aliq": "Rate (%)"
+    },
+    "service-orders": {
+      "number": "Order no.",
+      "customerName": "Customer",
+      "dtRecord": "Order date",
+      "totalValue": "Total amount",
+      "invoiceNumber": "Invoice no."
+    },
+    "order-returns": {
+      "number": "Return no.",
+      "customerName": "Customer",
+      "originNumber": "Origin order no.",
+      "dtRecord": "Return date",
+      "totalValue": "Total amount"
+    },
+    "bank-slips": {
+      "code": "Code",
+      "customerName": "Customer",
+      "ourNumber": "Our number",
+      "dtExpiration": "Due date",
+      "value": "Amount"
+    },
+    "checks": {
+      "code": "Code",
+      "entityName": "Delivered by",
+      "number": "Check no.",
+      "issuer": "Issuer",
+      "value": "Amount",
+      "dtCheck": "Check date"
+    },
+    "settlements-bills": {
+      "entityName": "Customer/Supplier",
+      "number": "Bill no.",
+      "dtExpiration": "Due date",
+      "tagValue": "Bill amount",
+      "balance": "Open balance"
+    },
+    "settlements-settled": {
+      "entityName": "Customer/Supplier",
+      "number": "Bill no.",
+      "paidValue": "Amount paid",
+      "dtPayment": "Settlement date",
+      "dtRealPayment": "Actual payment date",
+      "settledCode": "Settlement code"
     }
   },
   "lookup": {

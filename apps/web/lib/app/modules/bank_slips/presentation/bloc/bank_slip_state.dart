@@ -15,37 +15,32 @@ class BankSlipListState extends BankSlipState {
     this.items = const [],
     this.loading = false,
     this.status = BankSlipStatus.open,
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
-    this.total,
     this.pendingOnly = false,
-    this.criteria = SearchCriteriaValues.empty,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
+    this.total,
   });
 
   final List<BankSlipListRow> items;
   final bool loading;
   final String status;
 
-  /// Filtro APLICADO (o mesmo usado nas recargas do bloc).
-  final String filter;
-  final int page;
-
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
-  final int? total;
-
   /// D-I28: filtro "só pendências do banco" aplicado.
   final bool pendingOnly;
 
-  /// Critérios APLICADOS da pesquisa avançada (chips + recarga).
-  final SearchCriteriaValues criteria;
+  /// O pedido corrente do bloc: filtro, página, critérios e ordem.
+  final ListRequest request;
+
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
+  final int? total;
 
   @override
-  List<Object?> get props => [
-        items, loading, status, filter, page, pageSize, total, pendingOnly,
-        criteria,
-      ];
+  List<Object?> get props =>
+      [items, loading, status, pendingOnly, request, sortOptions, total];
 }
 
 /// Detalhe em carga inicial (buildável) — antes do 1º GET :id.

@@ -70,6 +70,7 @@ class ChecksModule extends Module {
               pay: i.get<CheckPay>(),
               returnToOrigin: i.get<CheckReturnToOrigin>(),
               reverse: i.get<CheckReverse>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
       ];
 

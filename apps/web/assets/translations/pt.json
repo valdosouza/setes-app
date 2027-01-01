@@ -210,6 +210,50 @@
       "serviceList": "Item da LC 116",
       "cityName": "Cidade",
       "aliq": "Alíquota (%)"
+    },
+    "service-orders": {
+      "number": "Nº da OS",
+      "customerName": "Cliente",
+      "dtRecord": "Data da OS",
+      "totalValue": "Valor total",
+      "invoiceNumber": "Nº da nota"
+    },
+    "order-returns": {
+      "number": "Nº da devolução",
+      "customerName": "Cliente",
+      "originNumber": "Nº do pedido de origem",
+      "dtRecord": "Data da devolução",
+      "totalValue": "Valor total"
+    },
+    "bank-slips": {
+      "code": "Código",
+      "customerName": "Cliente",
+      "ourNumber": "Nosso número",
+      "dtExpiration": "Vencimento",
+      "value": "Valor"
+    },
+    "checks": {
+      "code": "Código",
+      "entityName": "Entregue por",
+      "number": "Nº do cheque",
+      "issuer": "Emitente",
+      "value": "Valor",
+      "dtCheck": "Data do cheque"
+    },
+    "settlements-bills": {
+      "entityName": "Cliente/Fornecedor",
+      "number": "Nº do título",
+      "dtExpiration": "Vencimento",
+      "tagValue": "Valor do título",
+      "balance": "Saldo em aberto"
+    },
+    "settlements-settled": {
+      "entityName": "Cliente/Fornecedor",
+      "number": "Nº do título",
+      "paidValue": "Valor pago",
+      "dtPayment": "Data da baixa",
+      "dtRealPayment": "Data real do pagamento",
+      "settledCode": "Código da baixa"
     }
   },
   "lookup": {

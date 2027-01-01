@@ -73,6 +73,7 @@ class BankSlipsModule extends Module {
               register: i.get<BankSlipRegister>(),
               refresh:  i.get<BankSlipRefresh>(),
               reapply:  i.get<BankSlipReapply>(),
+              sortPreference: i.get<ListSortPreference>(),
               pdf:      i.get<BankSlipPdf>(),
               bankSync: i.get<BankSlipBankSync>(),
             )),
