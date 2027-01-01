@@ -1,18 +1,13 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/price_list_entity.dart';
 
 /// Datasource remoto de Tabelas de Preço: /api/price-lists na setes-api
 /// (módulo gêmeo — escopo por institution vem do JWT).
 abstract class PriceListDatasource {
-  /// Página da lista (paginação obrigatória — filtro REMOTO por descrição):
-  /// [pageSize] null deixa a API resolver a config page_size do usuário.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<PriceListEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista: filtro REMOTO por descrição,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<PriceListEntity>> getList(ListRequest request);
 
   /// Tabela de preço para edição.
   Future<PriceListEntity> getById(int id);
@@ -33,17 +28,9 @@ class PriceListDatasourceImpl implements PriceListDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<PriceListEntity>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/price-lists?${params.join('&')}');
+  Future<PagedResult<PriceListEntity>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/price-lists?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, PriceListEntity.fromJson);
   }
 

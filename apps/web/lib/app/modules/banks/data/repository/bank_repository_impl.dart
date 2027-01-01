@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/bank_entity.dart';
 import '../../domain/repository/bank_repository.dart';
 import '../datasource/bank_datasource.dart';
@@ -22,12 +21,9 @@ class BankRepositoryImpl implements BankRepository {
   }
 
   @override
-  Future<Either<Failure, PagedResult<BankEntity>>> getList(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+  Future<Either<Failure, PagedResult<BankEntity>>> getList(
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, int>> post(BankEntity bank) =>

@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../entity/bank_charge_agreement_entity.dart';
 
 /// Contrato do repositório de Carteiras de Cobrança (Either/dartz). O
@@ -9,8 +8,7 @@ import '../entity/bank_charge_agreement_entity.dart';
 /// datasource dedicado diretamente (molde bank_accounts/settlement_rules).
 abstract class BankChargeAgreementRepository {
   Future<Either<Failure, PagedResult<BankChargeAgreementListItem>>> getList(
-      String filter,
-      {int page, int? pageSize, SearchCriteriaValues criteria});
+      ListRequest request);
   Future<Either<Failure, BankChargeAgreementFull>> getById(int id);
   Future<Either<Failure, int>> post(BankChargeAgreementInput input);
   Future<Either<Failure, Unit>> put(int id, BankChargeAgreementInput input);

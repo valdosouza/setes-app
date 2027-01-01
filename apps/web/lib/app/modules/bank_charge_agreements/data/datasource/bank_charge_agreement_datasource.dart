@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/bank_charge_agreement_entity.dart';
 
 /// Datasource remoto de Carteiras de Cobrança: /api/bank-charge-agreements
@@ -9,13 +8,9 @@ import '../../domain/entity/bank_charge_agreement_entity.dart';
 /// módulo (/api/bank-charge-agreements/bank-accounts — molde bank_accounts,
 /// que expõe /banks do mesmo jeito); a page só toca este datasource.
 abstract class BankChargeAgreementDatasource {
-  /// Página da lista (filtro REMOTO por convênio/banco): [pageSize] null
-  /// deixa a API resolver a config page_size do usuário.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<BankChargeAgreementListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista: filtro REMOTO por convênio/banco,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<BankChargeAgreementListItem>> getList(ListRequest request);
 
   /// Carteira COMPLETA (GET /:id) para edição — a lista não traz encargos/
   /// instrução/protesto.
@@ -44,18 +39,9 @@ class BankChargeAgreementDatasourceImpl
       filter.isNotEmpty ? '?filter=${Uri.encodeComponent(filter)}' : '';
 
   @override
-  Future<PagedResult<BankChargeAgreementListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
+  Future<PagedResult<BankChargeAgreementListItem>> getList(ListRequest request) async {
     final json = await client
-        .get('/api/bank-charge-agreements?${params.join('&')}');
+        .get('/api/bank-charge-agreements?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, BankChargeAgreementListItem.fromJson);
   }
 

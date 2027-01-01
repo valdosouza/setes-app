@@ -103,23 +103,27 @@ class _SettlementRulePageState extends State<SettlementRulePage>
             'forms.settlementRule.expirationRow'
                 .tr(args: [isoDateToDisplay(c.expirationDate)]),
         ],
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
         onPageChanged: (page) => _bloc
-            .add(SettlementRuleListRequested(state.filter, page: page)),
+            .add(SettlementRuleListRequested(state.request.filter, page: page)),
         onPageSizeChanged: (size) => _bloc
-            .add(SettlementRuleListRequested(state.filter, pageSize: size)),
-        filter: state.filter,
+            .add(SettlementRuleListRequested(state.request.filter, pageSize: size)),
+        filter: state.request.filter,
         onFilterChanged: (filter) =>
             _bloc.add(SettlementRuleListRequested(filter)),
         // Pesquisa avançada (D-BA9): critérios novos voltam à página 1 e
         // somam em E com o filtro rápido corrente (D-BA6).
         searchCriteria: _searchCriteria,
         searchDatasource: _searchDatasource,
-        criteriaValues: state.criteria,
+        criteriaValues: state.request.criteria,
         onCriteriaChanged: (criteria) => _bloc.add(
-            SettlementRuleListRequested(state.filter, criteria: criteria)),
+            SettlementRuleListRequested(state.request.filter, criteria: criteria)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(SettlementRuleSortRequested(sort)),
         onNew: () => _bloc.add(const SettlementRuleNewPressed()),
         onView: (c) => _bloc.add(SettlementRuleEditPressed(c.id)),
       );

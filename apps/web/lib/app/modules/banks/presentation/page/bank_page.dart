@@ -139,22 +139,26 @@ class _BankPageState extends State<BankPage> with FieldConfigLoader {
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
         onPageChanged: (page) =>
-            _bloc.add(BankListRequested(state.filter, page: page)),
+            _bloc.add(BankListRequested(state.request.filter, page: page)),
         onPageSizeChanged: (size) =>
-            _bloc.add(BankListRequested(state.filter, pageSize: size)),
-        filter: state.filter,
+            _bloc.add(BankListRequested(state.request.filter, pageSize: size)),
+        filter: state.request.filter,
         onFilterChanged: (filter) => _bloc.add(BankListRequested(filter)),
         // Pesquisa avançada (D-BA9): critérios novos voltam à página 1 e
         // somam em E com o filtro rápido corrente (D-BA6).
         searchCriteria: _searchCriteria,
         searchDatasource: _searchDatasource,
-        criteriaValues: state.criteria,
+        criteriaValues: state.request.criteria,
         onCriteriaChanged: (criteria) =>
-            _bloc.add(BankListRequested(state.filter, criteria: criteria)),
+            _bloc.add(BankListRequested(state.request.filter, criteria: criteria)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(BankSortRequested(sort)),
         onNew: () => _bloc.add(const BankNewPressed()),
         onView: (b) => _bloc.add(BankEditPressed(b)),
       );

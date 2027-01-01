@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/settlement_rule_entity.dart';
 
 /// Datasource remoto de Regras de Recebimento: /api/settlement-rules na
@@ -8,13 +7,9 @@ import '../../domain/entity/settlement_rule_entity.dart';
 /// do form vivem em datasource DEDICADO ([SettlementRuleLookupDatasource])
 /// — a page só toca lookup.
 abstract class SettlementRuleDatasource {
-  /// Página da lista (filtro REMOTO por forma/conta): [pageSize] null deixa
-  /// a API resolver a config page_size do usuário.
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<SettlementRuleListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista: filtro REMOTO por forma/conta,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<SettlementRuleListItem>> getList(ListRequest request);
 
   /// Contrato completo (+ note) para edição.
   Future<SettlementRuleFull> getById(int id);
@@ -35,18 +30,10 @@ class SettlementRuleDatasourceImpl implements SettlementRuleDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<SettlementRuleListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
+  Future<PagedResult<SettlementRuleListItem>> getList(ListRequest request) async {
     final json =
-        await client.get('/api/settlement-rules?${params.join('&')}');
+        await client
+        .get('/api/settlement-rules?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, SettlementRuleListItem.fromJson);
   }
 

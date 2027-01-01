@@ -92,23 +92,27 @@ class _PaymentTypePageState extends State<PaymentTypePage>
         // Paginação (D1/D3): metadados do estado montam a barra da fábrica;
         // filtro novo volta à página 1; troca de tamanho recarrega na 1
         // (a persistência da escolha é da fábrica — D4).
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
         onPageChanged: (page) =>
-            _bloc.add(PaymentTypeListRequested(state.filter, page: page)),
+            _bloc.add(PaymentTypeListRequested(state.request.filter, page: page)),
         onPageSizeChanged: (size) =>
-            _bloc.add(PaymentTypeListRequested(state.filter, pageSize: size)),
-        filter: state.filter,
+            _bloc.add(PaymentTypeListRequested(state.request.filter, pageSize: size)),
+        filter: state.request.filter,
         onFilterChanged: (filter) =>
             _bloc.add(PaymentTypeListRequested(filter)),
         // Pesquisa avançada (D-BA9): critérios novos voltam à página 1 e
         // somam em E com o filtro rápido corrente (D-BA6).
         searchCriteria: _searchCriteria,
         searchDatasource: _searchDatasource,
-        criteriaValues: state.criteria,
+        criteriaValues: state.request.criteria,
         onCriteriaChanged: (criteria) => _bloc
-            .add(PaymentTypeListRequested(state.filter, criteria: criteria)),
+            .add(PaymentTypeListRequested(state.request.filter, criteria: criteria)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(PaymentTypeSortRequested(sort)),
         onNew: () => _bloc.add(const PaymentTypeNewPressed()),
         onView: (p) => _bloc.add(PaymentTypeEditPressed(p)),
       );

@@ -36,6 +36,7 @@ class BanksModule extends Module {
               post:    i.get<BankPost>(),
               put:     i.get<BankPut>(),
               delete:  i.get<BankDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

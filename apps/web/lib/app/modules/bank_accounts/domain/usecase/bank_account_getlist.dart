@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../entity/bank_account_entity.dart';
 import '../repository/bank_account_repository.dart';
 
@@ -12,10 +11,7 @@ class BankAccountGetlist {
 
   final BankAccountRepository repository;
 
-  Future<Either<Failure, PagedResult<BankAccountListItem>>> call(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      repository.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria);
+  Future<Either<Failure, PagedResult<BankAccountListItem>>> call(
+          ListRequest request) =>
+      repository.getList(request);
 }

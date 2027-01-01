@@ -45,6 +45,7 @@ class SettlementRulesModule extends Module {
               post:    i.get<SettlementRulePost>(),
               put:     i.get<SettlementRulePut>(),
               delete:  i.get<SettlementRuleDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

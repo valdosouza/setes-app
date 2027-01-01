@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/contract_entity.dart';
 
 /// Datasource remoto de Contratos de serviço: /api/contracts na setes-api
@@ -9,13 +8,9 @@ import '../../domain/entity/contract_entity.dart';
 /// local — módulo não importa módulo); o de produtos é endpoint próprio
 /// do módulo (/api/contracts/products — só ativos).
 abstract class ContractDatasource {
-  /// Página da lista (paginação D3/D7 — filtro REMOTO por nome do cliente):
-  /// [pageSize] null deixa a API resolver a config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<ContractListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página da lista (paginação D3/D7): filtro REMOTO por nome do cliente,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<ContractListItem>> getList(ListRequest request);
 
   /// Contrato completo (itens + paymentDay) para edição.
   Future<ContractFull> getById(int id);
@@ -48,17 +43,9 @@ class ContractDatasourceImpl implements ContractDatasource {
       filter.isNotEmpty ? '?filter=${Uri.encodeComponent(filter)}' : '';
 
   @override
-  Future<PagedResult<ContractListItem>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/contracts?${params.join('&')}');
+  Future<PagedResult<ContractListItem>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/contracts?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, ContractListItem.fromJson);
   }
 

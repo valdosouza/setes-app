@@ -40,6 +40,7 @@ class ContractsModule extends Module {
               post:    i.get<ContractPost>(),
               put:     i.get<ContractPut>(),
               delete:  i.get<ContractDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

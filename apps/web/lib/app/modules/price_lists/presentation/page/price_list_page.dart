@@ -83,22 +83,26 @@ class _PriceListPageState extends State<PriceListPage> with FieldConfigLoader {
             'forms.priceLists.validityRow'
                 .tr(args: [isoDateToDisplay(p.validity)]),
         ],
-        page: state.page,
-        pageSize: state.pageSize,
+        page: state.request.page,
+        pageSize: state.request.pageSize,
         total: state.total,
         onPageChanged: (page) =>
-            _bloc.add(PriceListListRequested(state.filter, page: page)),
+            _bloc.add(PriceListListRequested(state.request.filter, page: page)),
         onPageSizeChanged: (size) =>
-            _bloc.add(PriceListListRequested(state.filter, pageSize: size)),
-        filter: state.filter,
+            _bloc.add(PriceListListRequested(state.request.filter, pageSize: size)),
+        filter: state.request.filter,
         onFilterChanged: (filter) => _bloc.add(PriceListListRequested(filter)),
         // Pesquisa avançada (D-BA9): critérios novos voltam à página 1 e
         // somam em E com o filtro rápido corrente (D-BA6).
         searchCriteria: _searchCriteria,
         searchDatasource: _searchDatasource,
-        criteriaValues: state.criteria,
+        criteriaValues: state.request.criteria,
         onCriteriaChanged: (criteria) => _bloc
-            .add(PriceListListRequested(state.filter, criteria: criteria)),
+            .add(PriceListListRequested(state.request.filter, criteria: criteria)),
+        // Ordenação (PAG.E2): a API diz os campos; o bloc aplica e grava.
+        sort: state.request.sort,
+        sortOptions: state.sortOptions,
+        onSortChanged: (sort) => _bloc.add(PriceListSortRequested(sort)),
         onNew: () => _bloc.add(const PriceListNewPressed()),
         onView: (p) => _bloc.add(PriceListEditPressed(p.id)),
       );

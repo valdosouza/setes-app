@@ -1,7 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/price_list_entity.dart';
 import '../../domain/repository/price_list_repository.dart';
 import '../datasource/price_list_datasource.dart';
@@ -22,12 +21,9 @@ class PriceListRepositoryImpl implements PriceListRepository {
   }
 
   @override
-  Future<Either<Failure, PagedResult<PriceListEntity>>> getList(String filter,
-          {int page = 1,
-          int? pageSize,
-          SearchCriteriaValues criteria = SearchCriteriaValues.empty}) =>
-      _guard(() => datasource.getList(filter,
-          page: page, pageSize: pageSize, criteria: criteria));
+  Future<Either<Failure, PagedResult<PriceListEntity>>> getList(
+          ListRequest request) =>
+      _guard(() => datasource.getList(request));
 
   @override
   Future<Either<Failure, PriceListEntity>> getById(int id) =>

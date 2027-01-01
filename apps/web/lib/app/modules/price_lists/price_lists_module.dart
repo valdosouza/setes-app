@@ -40,6 +40,7 @@ class PriceListsModule extends Module {
               post:    i.get<PriceListPost>(),
               put:     i.get<PriceListPut>(),
               delete:  i.get<PriceListDelete>(),
+              sortPreference: i.get<ListSortPreference>(),
             )),
         // Pesquisa avançada (D-BA2) — amarrada ao /api do PRÓPRIO módulo
         Bind.lazySingleton<SearchCriteriaDatasource>((i) =>

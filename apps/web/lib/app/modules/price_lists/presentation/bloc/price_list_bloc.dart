@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart' show unit;
 import 'package:equatable/equatable.dart';
@@ -25,9 +27,12 @@ class PriceListBloc extends Bloc<PriceListEvent, PriceListState> {
     required this.post,
     required this.put,
     required this.delete,
+    required this.sortPreference,
   }) : super(const PriceListListState(loading: true)) {
     on<PriceListListRequested>(_onListRequested);
+    on<PriceListSortRequested>(_onSortRequested);
     on<PriceListNewPressed>((event, emit) {
+      _turn++;
       _editing = null;
       emit(const PriceListFormState());
     });
@@ -42,16 +47,38 @@ class PriceListBloc extends Bloc<PriceListEvent, PriceListState> {
   final PriceListPost post;
   final PriceListPut put;
   final PriceListDelete delete;
+  final ListSortPreference sortPreference;
 
-  /// Últimos filtro/página/tamanho aplicados — recarga após salvar/excluir/
-  /// voltar devolve o usuário exatamente onde estava.
-  String _filter = '';
-  int _page = 1;
-  int? _pageSize;
+  /// O último pedido aplicado — recarga após salvar/excluir/voltar devolve o
+  /// usuário exatamente onde estava (paginação, critério 6), com os critérios
+  /// (D-BA8) e a ordem. O bloc é singleton do módulo — sair da tela = módulo
+  /// descartado = limpa.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
 
-  /// Pesquisa avançada corrente (D-BA8: sobrevive à volta do form; o bloc
-  /// é singleton do módulo — sair da tela = módulo descartado = limpa).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// A leitura da ordem gravada, uma por visita: toda carga espera por ela.
+  Future<void>? _opening;
+
+  /// Número da última carga: resposta de uma anterior é descartada (duas
+  /// trocas rápidas de direção não podem terminar na antiga).
+  int _turn = 0;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.priceLists)
+      .then((sort) => _request = _request.withSort(sort));
+
+  PriceListListState _listState({
+    List<PriceListEntity> items = const [],
+    bool loading = false,
+    int? total,
+  }) =>
+      PriceListListState(
+        items: items,
+        loading: loading,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   /// Tabela aberta no form (null = nova) — preserva o editing nos
   /// re-emits de saving/falha.
@@ -59,49 +86,57 @@ class PriceListBloc extends Bloc<PriceListEvent, PriceListState> {
 
   Future<void> _onListRequested(
       PriceListListRequested event, Emitter<PriceListState> emit) async {
-    _filter = event.filter;
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reload(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita).
+  Future<void> _onSortRequested(
+      PriceListSortRequested event, Emitter<PriceListState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.priceLists, event.sort));
     await _reload(emit);
   }
 
   Future<void> _reload(Emitter<PriceListState> emit) async {
-    emit(PriceListListState(
-        loading: true, filter: _filter, criteria: _criteria));
-    final result = await getlist(_filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    final turn = ++_turn;
+    // a tela já mostra o filtro pedido enquanto a ordem gravada chega
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    if (turn != _turn) return;
+    final result = await getlist(_request);
+    if (turn != _turn) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado pela API é DESCARTADO, o usuário é
         // avisado e a lista recarrega com os demais — nunca fica travada.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(PriceListActionFailure(searchCriterionRemoved(failure)));
           return _reload(emit);
         }
         emit(PriceListActionFailure(failure));
-        emit(PriceListListState(filter: _filter, criteria: _criteria));
+        emit(_listState());
       },
       (paged) async {
         // Página esvaziou (ex.: exclusão do último item) → recua para a
         // última página existente em vez de mostrar lista vazia.
         if (paged.items.isEmpty && paged.total > 0 && paged.page > 1) {
-          _page = paged.pageCount;
+          _request = _request.withPage(paged.pageCount);
           return _reload(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
-        emit(PriceListListState(
-          items: paged.items,
-          filter: _filter,
-          criteria: _criteria,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-        ));
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
+        emit(_listState(items: paged.items, total: paged.total));
       },
     );
   }
@@ -113,13 +148,13 @@ class PriceListBloc extends Bloc<PriceListEvent, PriceListState> {
 
   Future<void> _onEditPressed(
       PriceListEditPressed event, Emitter<PriceListState> emit) async {
-    emit(PriceListListState(
-        items: _currentItems, loading: true, criteria: _criteria));
+    _turn++;
+    emit(_listState(items: _currentItems, loading: true));
     final result = await get(event.id);
     await result.fold(
       (failure) async {
         emit(PriceListActionFailure(failure));
-        emit(PriceListListState(items: _currentItems, criteria: _criteria));
+        emit(_listState(items: _currentItems));
       },
       (entity) async {
         _editing = entity;

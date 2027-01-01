@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/payment_type_entity.dart';
 
 /// Datasource remoto de Formas de Pagamento: /api/payment-types na
@@ -8,14 +7,9 @@ import '../../domain/entity/payment_type_entity.dart';
 /// institution vem do JWT). Os lookups de Plano de Contas consomem
 /// /api/financial-plans direto (projeção local — módulo não importa módulo).
 abstract class PaymentTypeDatasource {
-  /// Página das formas VINCULADAS à institution (paginação D3/D7 — filtro
-  /// REMOTO por descrição; a API ganhou o ?filter= nesta onda): [pageSize]
-  /// null deixa a API resolver a config page_size do usuário (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
-  Future<PagedResult<LinkedPaymentType>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+  /// Página das formas VINCULADAS à institution (D3/D7): filtro REMOTO por descrição,
+  /// página, tamanho, critérios e ordem vão no [ListRequest] (`SETES-APP#55`).
+  Future<PagedResult<LinkedPaymentType>> getList(ListRequest request);
 
   /// Catálogo central (lookup do form), marcando as já vinculadas.
   Future<List<PaymentTypeCatalogItem>> catalog(String filter);
@@ -48,17 +42,9 @@ class PaymentTypeDatasourceImpl implements PaymentTypeDatasource {
   final ApiClient client;
 
   @override
-  Future<PagedResult<LinkedPaymentType>> getList(String filter,
-      {int page = 1,
-      int? pageSize,
-      SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
-    final params = [
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
-    ];
-    final json = await client.get('/api/payment-types?${params.join('&')}');
+  Future<PagedResult<LinkedPaymentType>> getList(ListRequest request) async {
+    final json = await client
+        .get('/api/payment-types?${request.toQueryParams().join('&')}');
     return PagedResult.fromJson(json, LinkedPaymentType.fromJson);
   }
 
