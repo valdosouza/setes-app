@@ -92,8 +92,7 @@ void main() {
 
   /// A lista padrão: responde na hora (cada chamada conta).
   void listAnswersNow() {
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async {
       listCalls++;
       return Right(_page([1, 2]));
@@ -301,8 +300,7 @@ void main() {
       await pumpEventQueue();
       expect((_shown(states) as ServiceOrderDetailState).saving, isTrue);
       final slowList = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         listCalls++;
         return slowList.future;
@@ -394,8 +392,7 @@ void main() {
       bloc.add(const ServiceOrderItemSaveRequested(orderId: _newId, input: _item));
       await pumpEventQueue();
       final slowList = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) => slowList.future);
       bloc.add(const ServiceOrderListRequested(status: 'A', filter: ''));
       await pumpEventQueue();
@@ -483,11 +480,10 @@ void main() {
   group('sequências de eventos que resistiram', () {
     test('[RESISTIU] PÁGINA RECUADA × ver OS: a página 3 volta vazia (o lote tirou as OS) → o bloc recua para a última página (2ª carga, nova geração); o operador abre uma OS NO MEIO; a 2ª carga chega depois — descartada; a tela termina no detalhe, sem loading preso', () async {
       final second = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) {
         listCalls++;
-        final page = inv.namedArguments[#page] as int;
+        final page = (inv.positionalArguments[1] as ListRequest).page;
         if (page == 3) return Future.value(Right(_page(const [], page: 3, total: 12)));
         return second.future;
       });
@@ -579,11 +575,10 @@ void main() {
       when(() => repo.batchInvoice(any(), any())).thenAnswer((_) => chunk.future);
       const refused = Failure(message: 'critério inválido', statusCode: 400, code: 'SEARCH_CRITERION_INVALID',
           fields: [FailureField(field: 'city', message: 'cidade inexistente')]);
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
         listCalls++;
-        final c = inv.namedArguments[#criteria] as SearchCriteriaValues;
+        final c = (inv.positionalArguments[1] as ListRequest).criteria;
         return c.values.containsKey('city') ? const Left(refused) : Right(_page([1]));
       });
       final (bloc, states, sub) = await start();

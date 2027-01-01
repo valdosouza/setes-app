@@ -77,8 +77,7 @@ void main() {
     repo = ServiceOrderRepoMock();
     nfse = NfseRepoMock();
     invoice = InvoiceRepoMock();
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => const Right(PagedResult.empty()));
     CurrentInterface.value = _iface(['TRANSMITIR', 'CONSULTAR', 'CANCELAR', 'FATURAR']);
   });
@@ -235,8 +234,7 @@ void main() {
 
     test('[RESISTIU] a LISTA falha no meio do lote: sai em loading (sem itens) — a recarga final do lote, que dá certo, sai livre', () async {
       var over = false;
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => over ? const Right(PagedResult.empty()) : const Left(Failure(message: 'fora', statusCode: 503)));
       final gate = Completer<void>();
       when(() => nfse.transmit(any())).thenAnswer((_) async {
@@ -286,8 +284,7 @@ void main() {
       var call = 0;
       const stale = ServiceOrderListItem(id: 1, customerId: 1, status: 'F');
       const fresh = ServiceOrderListItem(id: 1, customerId: 1, status: 'F', fiscalState: NfseState.authorized, nfseNumber: '705');
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async {
         call += 1;
         if (call == 1) {

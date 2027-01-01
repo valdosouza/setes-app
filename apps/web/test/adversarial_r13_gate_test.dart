@@ -108,8 +108,7 @@ void main() {
     invoice = InvoiceRepoMock();
     getQueue = {};
     getCalls = {};
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => Right(_page([_newId, _aId, _bId])));
     const orderOf = {_newId: _newOrder, _aId: _a, _bId: _b};
     for (final id in orderOf.keys) {
@@ -424,8 +423,7 @@ void main() {
         repo = ServiceOrderRepoMock();
         nfse = NfseRepoMock();
         invoice = InvoiceRepoMock();
-        when(() => repo.getList(any(), any(),
-                page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+        when(() => repo.getList(any(), any()))
             .thenAnswer((_) => park('list', () => _page([_newId, _aId, _bId])));
         for (final id in orderOf.keys) {
           when(() => repo.getById(id)).thenAnswer((_) => park('get $id', () => orderOf[id]!));

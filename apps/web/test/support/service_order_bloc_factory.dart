@@ -2,6 +2,7 @@
 // a OS (/api/service-orders), a NFS-e (nfse-api) e os fatos do ERP sobre a
 // nota (/api/billing). Os testes passam mocks; o que não interessa ao teste
 // recebe um mock vazio (chamá-lo falha alto — mocktail sem stub).
+import 'package:core/core.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:setes_web/app/modules/service_orders/domain/repository/service_order_invoice_repository.dart';
 import 'package:setes_web/app/modules/service_orders/domain/repository/service_order_nfse_repository.dart';
@@ -29,7 +30,13 @@ import 'package:setes_web/app/modules/service_orders/domain/usecase/service_orde
 import 'package:setes_web/app/modules/service_orders/domain/usecase/service_order_transmit.dart';
 import 'package:setes_web/app/modules/service_orders/presentation/bloc/service_order_bloc.dart';
 
-class ServiceOrderRepoMock extends Mock implements ServiceOrderRepository {}
+import 'memory_preferences.dart';
+
+class ServiceOrderRepoMock extends Mock implements ServiceOrderRepository {
+  ServiceOrderRepoMock() {
+    registerFallbackValue(const ListRequest());   // o `any()` do pedido da lista
+  }
+}
 
 class NfseRepoMock extends Mock implements ServiceOrderNfseRepository {}
 
@@ -39,6 +46,7 @@ ServiceOrderBloc buildServiceOrderBloc({
   ServiceOrderRepository? repo,
   ServiceOrderNfseRepository? nfse,
   ServiceOrderInvoiceRepository? invoice,
+  ListSortPreference? sortPreference,
 }) {
   final r = repo ?? ServiceOrderRepoMock();
   final n = nfse ?? NfseRepoMock();
@@ -65,5 +73,6 @@ ServiceOrderBloc buildServiceOrderBloc({
     fiscalPending: ServiceOrderFiscalPendingList(repository: n),
     fiscalTransmitBatch: ServiceOrderFiscalTransmitBatch(repository: n),
     fiscalWaiveCancel: ServiceOrderFiscalWaiveCancel(repository: i),
+    sortPreference: sortPreference ?? MemoryPreferences().listSort(),
   );
 }

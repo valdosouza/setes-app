@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
@@ -64,8 +66,10 @@ class ServiceOrderBloc extends Bloc<ServiceOrderEvent, ServiceOrderState> {
     required this.fiscalPending,
     required this.fiscalTransmitBatch,
     required this.fiscalWaiveCancel,
+    required this.sortPreference,
   }) : super(const ServiceOrderListState(loading: true)) {
     on<ServiceOrderListRequested>(_onListRequested);
+    on<ServiceOrderSortRequested>(_onSortRequested);
     on<ServiceOrderOpenRequested>(_onOpenRequested);
     on<ServiceOrderViewRequested>(_onViewRequested);
     on<ServiceOrderBackToListPressed>((event, emit) => _reloadList(emit));
@@ -116,18 +120,42 @@ class ServiceOrderBloc extends Bloc<ServiceOrderEvent, ServiceOrderState> {
   // D-F67 — "Manter a nota" com NFS-e substituída (/api/billing/cancel-waiver)
   final ServiceOrderFiscalWaiveCancel fiscalWaiveCancel;
 
-  /// Aba ativa ('A' abertas | 'F' faturadas) e filtro atual da lista.
+  final ListSortPreference sortPreference;
+
+  /// Aba ativa ('A' abertas | 'F' faturadas).
   String _status = 'A';
-  String _filter = '';
 
-  /// Última página/tamanho aplicados — recarga após operação devolve o
-  /// usuário exatamente onde estava (paginação, critério 6).
-  int _page = 1;
-  int? _pageSize;
+  /// O último pedido aplicado (filtro, página, critérios e ordem) — recarga
+  /// após operação devolve o usuário exatamente onde estava (paginação,
+  /// critério 6). Troca de aba NÃO apaga os critérios (D-BA8) nem a ordem:
+  /// valem nas duas abas.
+  ListRequest _request = const ListRequest();
+  List<ListSortOption> _sortOptions = const [];
 
-  /// Pesquisa avançada corrente (D-BA8): sobrevive à volta do detalhe e às
-  /// operações; troca de aba NÃO a apaga (os critérios valem nas duas abas).
-  SearchCriteriaValues _criteria = SearchCriteriaValues.empty;
+  /// A leitura da ordem gravada, uma por visita: a primeira carga da lista
+  /// espera por ela (quem descarta a superada é o [_screenGeneration]).
+  Future<void>? _opening;
+
+  Future<void> _openWithSavedSort() => _opening ??= sortPreference
+      .sortOf(ListSortKeys.serviceOrders)
+      .then((sort) =>
+          _request = _request.withSort(sort).withPage(_request.page));
+
+  ServiceOrderListState _listState({
+    List<ServiceOrderListItem> items = const [],
+    bool loading = false,
+    bool loadFailed = false,
+    int? total,
+  }) =>
+      ServiceOrderListState(
+        items: items,
+        loading: loading,
+        loadFailed: loadFailed,
+        status: _status,
+        request: _request,
+        sortOptions: _sortOptions,
+        total: total,
+      );
 
   /// OS aberta no detalhe — preserva o conteúdo nos re-emits de
   /// saving/falha sem nova consulta.
@@ -288,8 +316,7 @@ class ServiceOrderBloc extends Bloc<ServiceOrderEvent, ServiceOrderState> {
     _fiscalFailure = null;
     _effect = null;
     _effectFailure = null;
-    emit(ServiceOrderListState(
-        loading: true, status: _status, filter: _filter, criteria: _criteria));
+    emit(_listState(loading: true));
   }
 
   Future<void> _reloadList(Emitter<ServiceOrderState> emit) async {
@@ -299,55 +326,45 @@ class ServiceOrderBloc extends Bloc<ServiceOrderEvent, ServiceOrderState> {
     _effect = null;
     _effectFailure = null;
     final generation = ++_screenGeneration;
-    emit(ServiceOrderListState(
-        loading: true, status: _status, filter: _filter, criteria: _criteria));
-    final result = await getlist(_status, _filter,
-        page: _page, pageSize: _pageSize, criteria: _criteria);
+    emit(_listState(loading: true));
+    await _openWithSavedSort();
+    // LD-ADV-06: o módulo saiu — nada de GET novo
+    if (isClosed || generation != _screenGeneration) return;
+    final result = await getlist(_status, _request);
     if (generation != _screenGeneration) return;
     await result.fold(
       (failure) async {
         // Q-BA16 (a): critério recusado é descartado + aviso + recarga.
-        final pruned = _criteria.withoutRejected(failure);
+        final pruned = _request.criteria.withoutRejected(failure);
         if (pruned != null) {
-          _criteria = pruned;
+          _request = _request.withCriteria(pruned).withPage(_request.page);
           emit(ServiceOrderActionFailure(searchCriterionRemoved(failure)));
           return _reloadList(emit);
         }
         emit(ServiceOrderActionFailure(failure));
         // D-F206; PSO-ADV-01 = PSO-SOC-02: a falha guarda a MESMA posição (página e tamanho) do estado que substituiu — o "Tentar
         // novamente" volta à página pedida (sem `total`: a barra de paginação fica oculta sobre o erro)
-        emit(ServiceOrderListState(
-            loading: _batchInFlight, status: _status, filter: _filter, criteria: _criteria, page: _page, pageSize: _pageSize,
-            loadFailed: true));
+        emit(_listState(loading: _batchInFlight, loadFailed: true));
       },
       (paged) async {
         // Página esvaziou (ex.: faturamento tirou o último item da aba) →
         // recua para a última página existente em vez de lista vazia.
         // D-F217 (= LD-ADV-10 (a), Valdo 2026-10-14): só recua se a página pedida PASSOU do total de páginas — um servidor com COUNT
         // diferente da lista (data:[] com total>0 na última página) fazia o bloc pedir a MESMA página sem parar (61 GETs para 1 clique)
-        // LE-ADV-05 (gate do delta 60df1df..5f6d3be): pela página PEDIDA (`_page`), não pela da resposta — uma resposta que não acompanha a
+        // LE-ADV-05 (gate do delta 60df1df..5f6d3be): pela página PEDIDA (`_request.page`), não pela da resposta — uma resposta que não acompanha a
         // pedida (proxy/cache que ignora a query) voltava ao laço; o alvo (`pageCount`) é sempre MENOR que a pedida → termina por construção
-        if (paged.items.isEmpty && paged.total > 0 && _page > 1 && _page > paged.pageCount) {
-          _page = paged.pageCount;
+        if (paged.items.isEmpty && paged.total > 0 && _request.page > 1 && _request.page > paged.pageCount) {
+          _request = _request.withPage(paged.pageCount);
           return _reloadList(emit);
         }
         // A resposta é a fonte da verdade (clamp/config da API — D4/D5).
-        _page = paged.page;
-        _pageSize = paged.pageSize;
+        _request = _request.withApplied(paged);
+        _sortOptions = paged.sortOptions;
         for (final item in paged.items) {
           _shownNumbers[item.id] = item.number ?? item.id;   // D-F187: o número que a tela mostra
         }
-        emit(ServiceOrderListState(
-          // D-F169: com um lote no ar, a lista sai em loading (a trava H1 continua)
-          loading: _batchInFlight,
-          items: paged.items,
-          status: _status,
-          filter: _filter,
-          criteria: _criteria,
-          page: paged.page,
-          pageSize: paged.pageSize,
-          total: paged.total,
-        ));
+        // D-F169: com um lote no ar, a lista sai em loading (a trava H1 continua)
+        emit(_listState(loading: _batchInFlight, items: paged.items, total: paged.total));
       },
     );
   }
@@ -419,12 +436,25 @@ class ServiceOrderBloc extends Bloc<ServiceOrderEvent, ServiceOrderState> {
   Future<void> _onListRequested(
       ServiceOrderListRequested event, Emitter<ServiceOrderState> emit) async {
     _status = event.status ?? _status;
-    _filter = event.filter ?? _filter;
     // Troca de aba/filtro SEMPRE volta à página 1 (default do evento);
     // só a navegação da barra manda outra página.
-    _page = event.page;
-    _pageSize = event.pageSize ?? _pageSize;
-    _criteria = event.criteria ?? _criteria;
+    _request = ListRequest(
+      filter: event.filter ?? _request.filter,
+      page: event.page,
+      pageSize: event.pageSize ?? _request.pageSize,
+      criteria: event.criteria ?? _request.criteria,
+      sort: _request.sort,
+    );
+    await _reloadList(emit);
+  }
+
+  /// Gravar não segura a tela, e a falha é silenciosa (a ordem segue valendo
+  /// nesta visita). A página limpa a seleção do lote: a ordem entra na
+  /// assinatura da lista que ela marcou.
+  Future<void> _onSortRequested(
+      ServiceOrderSortRequested event, Emitter<ServiceOrderState> emit) async {
+    _request = _request.withSort(event.sort);
+    unawaited(sortPreference.saveSort(ListSortKeys.serviceOrders, event.sort));
     await _reloadList(emit);
   }
 
@@ -660,7 +690,7 @@ class ServiceOrderBloc extends Bloc<ServiceOrderEvent, ServiceOrderState> {
           return;
         }
         _status = 'F';
-        _page = 1;
+        _request = _request.withPage(1);
         await _reloadList(emit);
       },
     );

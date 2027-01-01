@@ -58,10 +58,7 @@ void main() {
 
   setUp(() {
     repo = ServiceOrderRepoMock();
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'),
-            pageSize: any(named: 'pageSize'),
-            criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => const Right(PagedResult.empty()));
   });
 
@@ -186,10 +183,7 @@ void main() {
       });
       final slow = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
       var listCalls = 0;
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'),
-              pageSize: any(named: 'pageSize'),
-              criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         listCalls++;
         if (listCalls == 1) return slow.future;                             // a página recriada no meio do lote
@@ -217,10 +211,7 @@ void main() {
     test('a lista lenta que responde DEPOIS de o detalhe abrir não emite — o operador fica na OS', () async {
       final slow = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
       var listCalls = 0;
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'),
-              pageSize: any(named: 'pageSize'),
-              criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         listCalls++;
         return listCalls == 1 ? slow.future : Future.value(const Right(PagedResult.empty()));
@@ -404,8 +395,7 @@ void main() {
       await sub.cancel();
       await bloc.close();
       expect(shownOf(states).last, isA<ServiceOrderDetailState>());
-      verifyNever(() => repo.getList(any(), any(),
-          page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')));
+      verifyNever(() => repo.getList(any(), any()));
     });
 
     test('R10-SOC-01: a fotografia das pendentes termina na mesma janela → o operador FICA na OS', () async {
@@ -494,8 +484,7 @@ void main() {
 
   group('D-F187 (= Q-F195-SOC-01 (a)): os relatórios citam o número que a TELA mostra, nunca a chave interna', () {
     test('o relatório do lote de faturamento leva o Nº da OS de cada ordem (o da lista — `number ?? id`)', () async {
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => const Right(PagedResult(items: [
                 ServiceOrderListItem(id: 8011, number: 7374, customerId: 1),
                 ServiceOrderListItem(id: 8012, customerId: 1),
@@ -580,12 +569,9 @@ void main() {
   group('Q-BA16 (a) — critério recusado pela API', () {
     test('é DESCARTADO, o usuário é avisado e a lista recarrega com os demais', () async {
       final calls = <SearchCriteriaValues>[];
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'),
-              pageSize: any(named: 'pageSize'),
-              criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        final c = inv.namedArguments[#criteria] as SearchCriteriaValues;
+        final c = (inv.positionalArguments[1] as ListRequest).criteria;
         calls.add(c);
         if (c.values.containsKey('totalValue')) {
           return const Left(Failure(message: 'x', statusCode: 422, code: 'SEARCH_CRITERION_INVALID',

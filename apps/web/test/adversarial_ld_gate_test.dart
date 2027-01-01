@@ -109,12 +109,12 @@ class _Flight {
 
 class _Rig {
   _Rig() {
-    when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((inv) {
       listCalls++;
       if (closed) listCallsAfterClose++;
-      final page = inv.namedArguments[#page] as int;
-      final size = inv.namedArguments[#pageSize] as int?;
+      final page = (inv.positionalArguments[1] as ListRequest).page;
+      final size = (inv.positionalArguments[1] as ListRequest).pageSize;
       listArgs.add((page, size));
       return park('list', () => _listPage([_newId, _aId], page: page, pageSize: size ?? 10, total: 30));
     });
@@ -1023,9 +1023,9 @@ void main() {
         'só para no 61º); com o servidor inconsistente é uma rajada contínua de cada tela aberta', () async {
       final repo = ServiceOrderRepoMock();
       final pages = <int>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        final page = inv.namedArguments[#page] as int;
+        final page = (inv.positionalArguments[1] as ListRequest).page;
         pages.add(page);
         if (pages.length == 1) return Right(_listPage([1, 2], total: 30));
         return pages.length <= 61 ? Right(_listPage(const [], page: 3, total: 30)) : Right(_listPage([1], page: 3, total: 21));
@@ -1047,7 +1047,7 @@ void main() {
   testWidgets('[RESISTIU] PSO-SOC-04: o bloco que cai SEM resposta depois de outro já faturado vira linhas "tente de novo" com a frase '
       'NEUTRA traduzida (nunca a chave `core.errors.network`); a recusa do servidor (texto pronto, com `{}` e acento) passa intacta', (tester) async {
     final repo = ServiceOrderRepoMock();
-    when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => Right(_listPage([1, 2])));
     var chunk = 0;
     when(() => repo.batchInvoice(any(), any())).thenAnswer((inv) async {
@@ -1108,8 +1108,8 @@ void main() {
     Future<(int, bool, bool)> markThenFailedChange(WidgetTester tester, ServiceOrderEvent change) async {
       final repo = ServiceOrderRepoMock();
       var n = 0;
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
-          .thenAnswer((inv) async => ++n == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: inv.namedArguments[#page] as int, total: 30)));
+      when(() => repo.getList(any(), any()))
+          .thenAnswer((inv) async => ++n == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: (inv.positionalArguments[1] as ListRequest).page, total: 30)));
       final bloc = buildServiceOrderBloc(repo: repo);
       final dispose = await _pumpPage(tester, bloc);
       await tester.tap(find.byType(Checkbox).at(0));
@@ -1164,7 +1164,7 @@ void main() {
       await rig.finish('list', failure: _erpDown);
       final failed = rig.lastList();
       await rig.close();
-      String sig(ServiceOrderListState s) => '${s.status}|${s.page}|${s.pageSize}|${s.filter}|${s.criteria.toQueryJson()}';
+      String sig(ServiceOrderListState s) => '${s.status}|${s.page}|${s.pageSize}|${s.filter}|${s.criteria.toQueryJson()}|${s.request.sort?.toText()}';
       expect(failed.loadFailed, isTrue);
       expect(sig(failed), sig(loaded));
     });

@@ -73,8 +73,7 @@ void main() {
     repo = ServiceOrderRepoMock();
     nfse = NfseRepoMock();
     invoice = InvoiceRepoMock();
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => const Right(PagedResult.empty()));
     CurrentInterface.value = _iface(['TRANSMITIR', 'CONSULTAR', 'CANCELAR', 'FATURAR']);
   });
@@ -196,8 +195,7 @@ void main() {
     /// getList que responde na ordem que o TESTE manda: cada chamada fica pendurada num Completer próprio.
     List<Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>> gatedList() {
       final calls = <Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>>[];
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         final c = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
         calls.add(c);

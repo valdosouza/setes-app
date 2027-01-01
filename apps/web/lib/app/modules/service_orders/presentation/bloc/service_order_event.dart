@@ -38,6 +38,18 @@ class ServiceOrderListRequested extends ServiceOrderEvent {
   List<Object?> get props => [status, filter, page, pageSize, criteria];
 }
 
+/// O usuário escolheu a ordem da lista (PAG.E2; null = ordem padrão): volta à
+/// página 1, mantém aba, filtro e critérios, vale nas duas abas e fica gravada
+/// para ele.
+class ServiceOrderSortRequested extends ServiceOrderEvent {
+  const ServiceOrderSortRequested(this.sort);
+
+  final ListSort? sort;
+
+  @override
+  List<Object?> get props => [sort];
+}
+
 /// FAB "Abrir OS": POST com o cliente escolhido no lookup — 409 (cliente
 /// já tem ordem aberta) vira dialog de validação com a mensagem da API,
 /// via ponte; sucesso abre o detalhe da OS nova.

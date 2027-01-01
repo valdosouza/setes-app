@@ -118,8 +118,7 @@ void main() {
     repo = ServiceOrderRepoMock();
     nfse = NfseRepoMock();
     invoice = InvoiceRepoMock();
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => const Right(PagedResult.empty()));
     when(() => repo.getById(_orderId)).thenAnswer((_) async => const Right(_order));
     when(() => nfse.getView(_orderId)).thenAnswer((_) async => const Right(_authorizedVoice));

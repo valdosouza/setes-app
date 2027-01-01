@@ -167,8 +167,7 @@ void main() {
     aVoiceQueue = [];
     aVoiceNow = _before;
     aVoiceReads = 0;
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => Right(_page([_aId, _bId])));
     when(() => repo.getById(_aId)).thenAnswer((_) async => const Right(_a));
     when(() => repo.getById(_bId)).thenAnswer((_) async => const Right(_b));
@@ -637,8 +636,7 @@ void main() {
         repo = ServiceOrderRepoMock();
         nfse = NfseRepoMock();
         invoice = InvoiceRepoMock();
-        when(() => repo.getList(any(), any(),
-                page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+        when(() => repo.getList(any(), any()))
             .thenAnswer((_) => park('list', () => _page([_newId, _aId, _bId])));
         for (final id in orderOf.keys) {
           when(() => repo.getById(id)).thenAnswer((_) => park('get $id', () => orderOf[id]!));

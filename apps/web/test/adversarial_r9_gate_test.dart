@@ -90,8 +90,7 @@ void main() {
     nfse = NfseRepoMock();
     invoice = InvoiceRepoMock();
     listCalls = 0;
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async {
       listCalls++;
       return const Right(PagedResult(items: [], page: 1, pageSize: 10, total: 0));
@@ -217,8 +216,7 @@ void main() {
       final (bloc, states, sub) = await start();
       bloc.add(const ServiceOrderOpenRequested(5));
       await pumpEventQueue();
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) => list.future);
       bloc.add(const ServiceOrderBatchInvoiceRequested(orderIds: [1], input: _input));
       await pumpEventQueue(times: 20);
@@ -503,8 +501,7 @@ void main() {
 
     test('[RESISTIU] ver OS → o GET do detalhe FALHA com uma lista em voo (a da aba, lenta): a recarga do erro é NOVA (geração seguinte) e a velha é descartada — a tela termina na lista da recarga, sem loading preso', () async {
       final calls = <Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>>[];
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         final c = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
         calls.add(c);

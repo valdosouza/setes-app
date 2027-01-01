@@ -214,10 +214,10 @@ Future<void> _fuzz(int seed, _FuzzResult out, {int steps = 40}) async {
   final repo = ServiceOrderRepoMock();
   final nfse = NfseRepoMock();
   final invoice = InvoiceRepoMock();
-  when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+  when(() => repo.getList(any(), any()))
       .thenAnswer((inv) {
-    final args = _ListArgs(inv.positionalArguments[0] as String, inv.positionalArguments[1] as String, inv.namedArguments[#page] as int,
-        inv.namedArguments[#pageSize] as int?, (inv.namedArguments[#criteria] as SearchCriteriaValues).toQueryJson());
+    final args = _ListArgs(inv.positionalArguments[0] as String, (inv.positionalArguments[1] as ListRequest).filter, (inv.positionalArguments[1] as ListRequest).page,
+        (inv.positionalArguments[1] as ListRequest).pageSize, (inv.positionalArguments[1] as ListRequest).criteria.toQueryJson());
     listCalls.add(args);
     return park('list', () => _listPage([_newId, _aId], page: args.page, pageSize: args.pageSize ?? 10, total: 30), args: args);
   });
@@ -481,9 +481,9 @@ void main() {
         () async {
       final repo = ServiceOrderRepoMock();
       final pages = <int>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        final page = inv.namedArguments[#page] as int;
+        final page = (inv.positionalArguments[1] as ListRequest).page;
         pages.add(page);
         return pages.length == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: page, total: 30));
       });
@@ -511,9 +511,9 @@ void main() {
         () async {
       final repo = ServiceOrderRepoMock();
       final pages = <int>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        final page = inv.namedArguments[#page] as int;
+        final page = (inv.positionalArguments[1] as ListRequest).page;
         pages.add(page);
         return pages.length == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: page, total: 30));
       });
@@ -538,7 +538,7 @@ void main() {
       final batch = Completer<Either<Failure, BatchInvoiceReport>>();
       var calls = 0;
       final list = <Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         calls++;
         final c = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
@@ -576,7 +576,7 @@ void main() {
       final nfse = NfseRepoMock();
       final lists = <Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>>[];
       final transmits = <Completer<Either<Failure, ServiceOrderTransmitResult>>>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) {
         final c = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
         lists.add(c);
@@ -729,9 +729,9 @@ void main() {
     _supersededWidgets('[FATO PSO-ADV-01] pela página: a barra pede a página 3, a carga falha, "Tentar novamente" pede a página 1', (tester) async {
       final repo = ServiceOrderRepoMock();
       final pages = <int>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        final page = inv.namedArguments[#page] as int;
+        final page = (inv.positionalArguments[1] as ListRequest).page;
         pages.add(page);
         return pages.length == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: page, total: 30));
       });
@@ -751,7 +751,7 @@ void main() {
         (tester) async {
       final repo = ServiceOrderRepoMock();
       var n = 0;
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => ++n == 2 ? Left(_erpDown) : Right(_listPage(n == 1 ? [1, 2] : [1])));
       when(() => repo.batchInvoice(any(), any())).thenAnswer((_) async => Right(BatchInvoiceReport.fromEntries(const [
             BatchInvoiceEntry(orderId: 1, ok: false, error: 'sem forma de pagamento'),
@@ -781,7 +781,7 @@ void main() {
         (tester) async {
       final repo = ServiceOrderRepoMock();
       var n = 0;
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => ++n == 2 ? Left(_erpDown) : Right(_listPage(n == 1 ? [1, 2] : [1])));
       when(() => repo.batchInvoice(any(), any())).thenAnswer((_) async => Right(BatchInvoiceReport.fromEntries(const [
             BatchInvoiceEntry(orderId: 1, ok: false, error: 'sem forma de pagamento'),
@@ -943,7 +943,7 @@ void main() {
         final repo = ServiceOrderRepoMock();
         final nfse = NfseRepoMock();
         final invoice = InvoiceRepoMock();
-        when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+        when(() => repo.getList(any(), any()))
             .thenAnswer((_) async => Right(_listPage([_aId])));
         when(() => repo.getById(_aId)).thenAnswer((_) async => const Right(_a));
         when(() => nfse.getView(_aId)).thenAnswer((_) async => const Right(_aVoice));
@@ -983,7 +983,7 @@ void main() {
       final repo = ServiceOrderRepoMock();
       final nfse = NfseRepoMock();
       final invoice = InvoiceRepoMock();
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => Right(_listPage([_aId])));
       when(() => repo.getById(_aId)).thenAnswer((_) async => const Right(_a));
       when(() => nfse.getView(_aId)).thenAnswer((_) async => const Right(_aVoice));
@@ -1013,7 +1013,7 @@ void main() {
     Future<List<String>> textsOf(WidgetTester tester, List<Failure> failures) async {
       final repo = ServiceOrderRepoMock();
       var n = 0;
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => Left(failures[n++]));
       final bloc = buildServiceOrderBloc(repo: repo);
       final dispose = await _pumpPage(tester, bloc);

@@ -335,8 +335,8 @@ Future<void> _pageFuzz(int seed, String mode, _FuzzOut out) async {
     defaultSize: const [10, 25][rnd.nextInt(2)],
   );
   final repo = ServiceOrderRepoMock();
-  when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
-      .thenAnswer((inv) async => Right(server.answer(inv.namedArguments[#page] as int, inv.namedArguments[#pageSize] as int?)));
+  when(() => repo.getList(any(), any()))
+      .thenAnswer((inv) async => Right(server.answer((inv.positionalArguments[1] as ListRequest).page, (inv.positionalArguments[1] as ListRequest).pageSize)));
   final bloc = buildServiceOrderBloc(repo: repo);
   final states = <ServiceOrderState>[];
   final sub = bloc.stream.listen(states.add);
@@ -403,7 +403,7 @@ class _Flight {
 
 class _Park {
   _Park() {
-    when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) {
       listCalls++;
       if (closed) listCallsAfterClose++;
@@ -1033,8 +1033,8 @@ void main() {
           {int rows = 21, bool sendPageSize = true}) async {
         final server = _ListServer(rows: rows, sendPageSize: sendPageSize);
         final repo = ServiceOrderRepoMock();
-        when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
-            .thenAnswer((inv) async => Right(server.answer(inv.namedArguments[#page] as int, inv.namedArguments[#pageSize] as int?)));
+        when(() => repo.getList(any(), any()))
+            .thenAnswer((inv) async => Right(server.answer((inv.positionalArguments[1] as ListRequest).page, (inv.positionalArguments[1] as ListRequest).pageSize)));
         final bloc = buildServiceOrderBloc(repo: repo);
         final states = <ServiceOrderState>[];
         final sub = bloc.stream.listen(states.add);
@@ -1074,7 +1074,7 @@ void main() {
 
       final repo1 = ServiceOrderRepoMock();
       var calls1 = 0;
-      when(() => repo1.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo1.getList(any(), any()))
           .thenAnswer((_) async {
         calls1++;
         return Right(_listPage(const [], total: 5));
@@ -1098,9 +1098,9 @@ void main() {
         'no 41º GET)', () async {
       final repo = ServiceOrderRepoMock();
       final pages = <int>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        pages.add(inv.namedArguments[#page] as int);
+        pages.add((inv.positionalArguments[1] as ListRequest).page);
         if (pages.length == 1) return Right(_listPage([1, 2], total: 12));
         return pages.length <= 41 ? Right(_listPage(const [], page: 2, total: 5)) : Right(_listPage([1]));
       });
@@ -1118,9 +1118,9 @@ void main() {
         'construção): o mesmo servidor faz no máximo 2 GETs para o clique', () async {
       final repo = ServiceOrderRepoMock();
       final pages = <int>[];
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        pages.add(inv.namedArguments[#page] as int);
+        pages.add((inv.positionalArguments[1] as ListRequest).page);
         if (pages.length == 1) return Right(_listPage([1, 2], total: 12));
         return pages.length <= 41 ? Right(_listPage(const [], page: 2, total: 5)) : Right(_listPage([1]));
       });
@@ -1216,14 +1216,14 @@ void main() {
       final repo = ServiceOrderRepoMock();
       var loads = 0;
       var failNext = false;
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
         loads++;
         if (failNext) {
           failNext = false;
           return Left(_erpDown);
         }
-        return Right(_listPage(loads == 1 ? [1, 2] : [2], page: inv.namedArguments[#page] as int));
+        return Right(_listPage(loads == 1 ? [1, 2] : [2], page: (inv.positionalArguments[1] as ListRequest).page));
       });
       when(() => repo.batchInvoice(any(), any())).thenAnswer((_) async {
         failNext = true;
@@ -1257,8 +1257,8 @@ void main() {
     Future<(int, bool)> markThenFailed(WidgetTester tester, ServiceOrderEvent change) async {
       final repo = ServiceOrderRepoMock();
       var n = 0;
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
-          .thenAnswer((inv) async => ++n == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: inv.namedArguments[#page] as int, total: 30)));
+      when(() => repo.getList(any(), any()))
+          .thenAnswer((inv) async => ++n == 2 ? Left(_erpDown) : Right(_listPage([1, 2], page: (inv.positionalArguments[1] as ListRequest).page, total: 30)));
       final bloc = buildServiceOrderBloc(repo: repo);
       final dispose = await _pumpPage(tester, bloc);
       await tester.tap(find.byType(Checkbox).at(0));
@@ -1293,7 +1293,7 @@ void main() {
         '(LD-SOC-01 × LD-ADV-07) ficou só no `FISCAL_CANCEL_REFUSED`: a recusa da TRANSMISSÃO (`FISCAL_DPS_REJECTED`, a forma REAL de '
         'fiscal-api https-json.ts:261 — `{field: "dps", message: "E0116: …"}`) ainda mostra "• dps: E0116: …"', (tester) async {
       final repo = ServiceOrderRepoMock();
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => const Left(Failure(
                 message: 'Fisco rejeitou (400): E0116: Inscrição municipal do prestador obrigatória',
                 statusCode: 422,
@@ -1313,7 +1313,7 @@ void main() {
     testWidgets('[CORRIGIDO — a linha da recusa sem o nome técnico; era o ACHADO LE-ADV-06 LOW] a recusa da transmissão segue a MESMA regra das linhas do `all`: "• E0116: …" (o código E já vem '
         'na mensagem), sem o nome técnico `dps:`', (tester) async {
       final repo = ServiceOrderRepoMock();
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => const Left(Failure(
                 message: 'Fisco rejeitou (400): E0116: Inscrição municipal do prestador obrigatória',
                 statusCode: 422,

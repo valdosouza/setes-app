@@ -59,10 +59,7 @@ void main() {
   setUp(() {
     repo = ServiceOrderRepoMock();
     nfse = NfseRepoMock();
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'),
-            pageSize: any(named: 'pageSize'),
-            criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => const Right(PagedResult.empty()));
   });
 

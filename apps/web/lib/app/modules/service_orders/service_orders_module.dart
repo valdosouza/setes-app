@@ -142,6 +142,7 @@ class ServiceOrdersModule extends Module {
               fiscalPending: i.get<ServiceOrderFiscalPendingList>(),
               fiscalTransmitBatch: i.get<ServiceOrderFiscalTransmitBatch>(),
               fiscalWaiveCancel:   i.get<ServiceOrderFiscalWaiveCancel>(),
+              sortPreference: i.get<ListSortPreference>(),
             ),
             // D-F156 (= Q-F164 (a), Valdo 2026-10-13 — F2B-ADV-03): o Modular 5
             // só descarta Disposable/onDispose — sem isto o bloc NUNCA fechava.

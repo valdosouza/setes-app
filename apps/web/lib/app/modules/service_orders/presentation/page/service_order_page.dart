@@ -11,6 +11,7 @@ import '../../../../shared/feedback/feedback.dart';
 import '../../../../shared/feedback/form_pendency.dart' show unanchoredFieldsText;
 import '../../../../shared/format/money.dart';
 import '../../../../shared/ibscbs/ibscbs.dart';
+import '../../../../shared/register/list_filter_bar.dart';
 import '../../../../shared/register/register_config_button.dart';
 import '../../../../shared/register/register_paging_bar.dart';
 import '../../../../shared/search/advanced_search_panel.dart';
@@ -57,7 +58,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
 
   /// Ordens MARCADAS para o lote (D6: o operador seleciona — segurar um
   /// cliente em negociação tem que ser possível). Vive só na aba Abertas e é
-  /// limpa quando a lista MUDA (aba, página, tamanho de página ou filtro):
+  /// limpa quando a lista MUDA (aba, página, tamanho de página, filtro, critérios ou ordem):
   /// marcar 12 na página 1, filtrar por outro cliente e clicar em "Faturar
   /// selecionadas" faturava ordens que o operador não estava mais vendo
   /// (gates da Onda 1).
@@ -237,7 +238,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
 
   Widget _buildList(ServiceOrderListState state) {
     _status = state.status;
-    // O estado de LOADING é emitido com page=1/pageSize=null/filter='' — se
+    // O estado de LOADING leva o pedido que ainda não voltou — se
     // entrasse na assinatura, qualquer recarga (inclusive a que acontece logo
     // depois do lote) limparia a seleção e a promessa de "repetir só as
     // recusadas" morreria. Só lista que NÃO está em loading define o escopo. LD-ADV-11 = LD-SOC-04 (gates do último delta): a FALHA
@@ -245,9 +246,9 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
     // tem a assinatura da lista que a seleção marcou (PSO-ADV-02 segue fechado) e a falha de uma troca de página/filtro LIMPA a seleção
     // (o lote nunca fica armado com OS que a tela não mostra).
     if (!state.loading) {
-      // Critério da pesquisa avançada muda a lista vista ⇒ entra na assinatura.
+      // Critério da pesquisa avançada e ORDEM mudam as linhas da página ⇒ entram na assinatura.
       final scope = '${state.status}|${state.page}|${state.pageSize}|'
-          '${state.filter}|${state.criteria.toQueryJson()}';
+          '${state.filter}|${state.criteria.toQueryJson()}|${state.request.sort?.toText()}';
       if (scope != _selectionScope) {
         _selectionScope = scope;
         _selected.clear();
@@ -334,13 +335,20 @@ class _ServiceOrderPageState extends State<ServiceOrderPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SetesTextField(
-                    label: 'register.filter'.tr(),
-                    hint: 'register.filterHint'.tr(),
-                    controller: _filter,
-                    suffixIcon: Icons.search,
-                    onSuffixPressed: _search,
-                    onSubmitted: (_) => _search(),
+                  // Ordenação (PAG.E2): a mesma nas duas abas
+                  ListFilterBar(
+                    sort: state.request.sort,
+                    sortOptions: state.sortOptions,
+                    onSortChanged: (sort) =>
+                        _dispatch(ServiceOrderSortRequested(sort)),
+                    filter: SetesTextField(
+                      label: 'register.filter'.tr(),
+                      hint: 'register.filterHint'.tr(),
+                      controller: _filter,
+                      suffixIcon: Icons.search,
+                      onSuffixPressed: _search,
+                      onSubmitted: (_) => _search(),
+                    ),
                   ),
                   if (!state.criteria.isEmpty) ...[
                     const SizedBox(height: 8),

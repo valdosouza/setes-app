@@ -23,8 +23,7 @@ void main() {
       () async {
     final repo = ServiceOrderRepoMock();
     var calls = 0;
-    when(() => repo.getList(any(), any(),
-            page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+    when(() => repo.getList(any(), any()))
         .thenAnswer((_) async => ++calls == 1
             ? const Left(NetworkFailure(detail: 'NETWORK · setes-api'))
             : const Right(PagedResult(

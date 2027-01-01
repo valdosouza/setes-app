@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 
-import '../../../../shared/search/search_criterion.dart';
 import '../../domain/entity/service_order_entity.dart';
 
 /// Datasource remoto de Ordens de Serviço: /api/service-orders na
@@ -9,14 +8,10 @@ import '../../domain/entity/service_order_entity.dart';
 /// pagamento em /api/payment-types (projeções locais — módulo não importa
 /// módulo); produtos é endpoint próprio (/api/service-orders/products).
 abstract class ServiceOrderDatasource {
-  /// Página das ordens da institution filtradas por [status] 'A'|'F' e
-  /// nome do cliente ([filter] — o filtro é da API). Paginação D3:
-  /// [pageSize] null deixa a API resolver a config page_size do usuário
-  /// (D4).
-  /// [criteria] = pesquisa avançada (D-BA1) — soma em E com [filter].
+  /// Página das OS da institution por [status] 'A'|'F' (a aba, recorte desta
+  /// tela) e pelo pedido da lista (filtro de cliente, página, critérios e ordem).
   Future<PagedResult<ServiceOrderListItem>> getList(
-      String status, String filter,
-      {int page = 1, int? pageSize, SearchCriteriaValues criteria = SearchCriteriaValues.empty});
+      String status, ListRequest request);
 
   /// OS completa (itens + totalizer + fatura quando houver).
   Future<ServiceOrderFull> getById(int id);
@@ -71,14 +66,10 @@ class ServiceOrderDatasourceImpl implements ServiceOrderDatasource {
 
   @override
   Future<PagedResult<ServiceOrderListItem>> getList(
-      String status, String filter,
-      {int page = 1, int? pageSize, SearchCriteriaValues criteria = SearchCriteriaValues.empty}) async {
+      String status, ListRequest request) async {
     final params = <String>[
       'status=${Uri.encodeComponent(status)}',
-      if (filter.isNotEmpty) 'filter=${Uri.encodeComponent(filter)}',
-      'page=$page',
-      if (pageSize != null) 'pageSize=$pageSize',
-      if (!criteria.isEmpty) criteria.toQueryParam(),
+      ...request.toQueryParams(),
     ];
     final json = await client.get('/api/service-orders?${params.join('&')}');
     // PSO-ADV-05 (gate do passeio logado): a página paginada é ESTRITA (`{ ok: true, data: [...] }` — pagedEnvelope do setes-api); um

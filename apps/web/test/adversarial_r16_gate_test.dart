@@ -232,8 +232,7 @@ void main() {
     getQueue = {};
     getCalls = {};
     listCalls = 0;
-    when(() => repo.getList(any(), any(),
-        page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria'))).thenAnswer((_) async {
+    when(() => repo.getList(any(), any())).thenAnswer((_) async {
       listCalls++;
       return Right(_page([_newId, _aId, _bId]));
     });
@@ -718,8 +717,7 @@ void main() {
       repo = ServiceOrderRepoMock();
       nfse = NfseRepoMock();
       invoice = InvoiceRepoMock();
-      when(() => repo.getList(any(), any(),
-          page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria'))).thenAnswer((_) {
+      when(() => repo.getList(any(), any())).thenAnswer((_) {
         gen++;   // `_reloadList`: `++_screenGeneration` e logo o getlist
         listCallsN++;
         return park('list', () => _page([_newId, _aId, _bId]));
@@ -1294,13 +1292,11 @@ void main() {
       bloc.add(const ServiceOrderFiscalRefreshRequested(_aId));                            // ato da A no ar
       await pumpEventQueue(times: 20);
       final staleList = Completer<Either<Failure, PagedResult<ServiceOrderListItem>>>();
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) => staleList.future);
       bloc.add(const ServiceOrderListRequested(status: 'A', filter: ''));                // a página recriada — a lista fica no ar
       await pumpEventQueue(times: 20);
-      when(() => repo.getList(any(), any(),
-              page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((_) async => Right(_page([_newId, _aId, _bId])));
       bloc.add(const ServiceOrderViewRequested(_bId));                                   // a B aberta
       await pumpEventQueue(times: 20);

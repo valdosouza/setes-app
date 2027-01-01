@@ -23,11 +23,9 @@ class ServiceOrderListState extends ServiceOrderState {
     this.items = const [],
     this.loading = false,
     this.status = 'A',
-    this.filter = '',
-    this.page = 1,
-    this.pageSize,
+    this.request = const ListRequest(),
+    this.sortOptions = const [],
     this.total,
-    this.criteria = SearchCriteriaValues.empty,
     this.loadFailed = false,
   });
 
@@ -37,22 +35,27 @@ class ServiceOrderListState extends ServiceOrderState {
   /// novamente", nunca "Não encontramos nenhum registro" (a falha não é uma lista vazia).
   final bool loadFailed;
 
-  /// Critérios APLICADOS da pesquisa avançada (chips + recarga).
-  final SearchCriteriaValues criteria;
   final bool loading;
   final String status;
 
-  /// Filtro APLICADO (o mesmo usado nas recargas do bloc).
-  final String filter;
-  final int page;
+  /// O pedido corrente do bloc: filtro, página, critérios e ordem.
+  final ListRequest request;
 
-  /// null até a primeira resposta da API (barra só aparece com metadados).
-  final int? pageSize;
+  /// Os campos de ordenação que a API ofereceu — vão em TODA emissão, para o
+  /// "Ordenar por" não sumir enquanto a lista recarrega.
+  final List<ListSortOption> sortOptions;
+
+  /// null até a resposta da API (barra só aparece com metadados).
   final int? total;
+
+  String get filter => request.filter;
+  int get page => request.page;
+  int? get pageSize => request.pageSize;
+  SearchCriteriaValues get criteria => request.criteria;
 
   @override
   List<Object?> get props =>
-      [items, loading, status, filter, page, pageSize, total, criteria, loadFailed];
+      [items, loading, status, request, sortOptions, total, loadFailed];
 }
 
 /// Modo detalhe da OS (buildável). [saving] desabilita as ações enquanto

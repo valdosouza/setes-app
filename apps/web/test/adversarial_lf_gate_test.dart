@@ -215,7 +215,7 @@ Future<Future<void> Function()> _pumpPage(WidgetTester tester, ServiceOrderBloc 
 /// A recusa da transmissão com os [fields] dados, mostrada pela página (a tela de lista dispara o `getList` que falha com ela).
 Future<String> _rejectionDialog(WidgetTester tester, List<FailureField> fields, {String message = 'Fisco rejeitou (400): …'}) async {
   final repo = ServiceOrderRepoMock();
-  when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+  when(() => repo.getList(any(), any()))
       .thenAnswer((_) async => Left(Failure(message: message, statusCode: 422, code: 'FISCAL_DPS_REJECTED', fields: fields)));
   final bloc = buildServiceOrderBloc(repo: repo);
   final dispose = await _pumpPage(tester, bloc);
@@ -442,7 +442,7 @@ void main() {
         'levam o id) — LOW, defesa em profundidade: (a) descartar/recusar item sem id > 0 na leitura da página', () async {
       const body = '{"ok":true,"data":[{},{"id":{"a":1},"invoiceId":"x"}],"page":1,"pageSize":10,"total":2}';
       final api = ApiClient(client: MockClient((_) async => _r(body)), baseUrl: _base);
-      final list = (await ServiceOrderRepositoryImpl(datasource: ServiceOrderDatasourceImpl(client: api)).getList('A', ''))
+      final list = (await ServiceOrderRepositoryImpl(datasource: ServiceOrderDatasourceImpl(client: api)).getList('A', const ListRequest()))
           .fold((l) => throw StateError('$l'), (r) => r);
       expect(list.items.map((i) => i.id).toList(), [0, 0]);
       final nfse = NfseApiClient(client: MockClient((_) async => _r(body)), baseUrl: _nfseBase);
@@ -456,7 +456,7 @@ void main() {
         'contrato; a identidade do servidor é da configuração `API_URL`)', () async {
       final api = ApiClient(client: MockClient((_) async => _r('{"ok":true,"data":[]}')), baseUrl: _base);
       final repo = ServiceOrderRepositoryImpl(datasource: ServiceOrderDatasourceImpl(client: api));
-      final page = (await repo.getList('A', '')).fold((l) => throw StateError('$l'), (r) => r);
+      final page = (await repo.getList('A', const ListRequest())).fold((l) => throw StateError('$l'), (r) => r);
       expect([page.items, page.page, page.total], [isEmpty, 1, 0]);
     });
   });
@@ -475,8 +475,8 @@ void main() {
           final rnd = Random(seed * 1000 + variant.length);
           final server = _HostileServer(rows: rnd.nextInt(90), variant: variant, rnd: rnd);
           final repo = ServiceOrderRepoMock();
-          when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
-              .thenAnswer((inv) async => Right(server.answer(inv.namedArguments[#page] as int, inv.namedArguments[#pageSize] as int?)));
+          when(() => repo.getList(any(), any()))
+              .thenAnswer((inv) async => Right(server.answer((inv.positionalArguments[1] as ListRequest).page, (inv.positionalArguments[1] as ListRequest).pageSize)));
           final bloc = buildServiceOrderBloc(repo: repo);
           final states = <ServiceOrderState>[];
           final sub = bloc.stream.listen(states.add);
@@ -520,9 +520,9 @@ void main() {
         'profundidade (a D-F217 trata o laço, não o valor adotado)', () async {
       final seen = <(int, int?)>[];
       final repo = ServiceOrderRepoMock();
-      when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+      when(() => repo.getList(any(), any()))
           .thenAnswer((inv) async {
-        seen.add((inv.namedArguments[#page] as int, inv.namedArguments[#pageSize] as int?));
+        seen.add(((inv.positionalArguments[1] as ListRequest).page, (inv.positionalArguments[1] as ListRequest).pageSize));
         return Right(PagedResult<ServiceOrderListItem>(items: const [], page: 0, pageSize: -10, total: 0));
       });
       final bloc = buildServiceOrderBloc(repo: repo);
@@ -540,9 +540,9 @@ void main() {
         final gates = <int, Completer<void>>{4: Completer(), 2: Completer()};
         final asked = <int>[];
         final repo = ServiceOrderRepoMock();
-        when(() => repo.getList(any(), any(), page: any(named: 'page'), pageSize: any(named: 'pageSize'), criteria: any(named: 'criteria')))
+        when(() => repo.getList(any(), any()))
             .thenAnswer((inv) async {
-          final page = inv.namedArguments[#page] as int;
+          final page = (inv.positionalArguments[1] as ListRequest).page;
           asked.add(page);
           await gates[page]?.future;
           // 25 linhas, tamanho 10 ⇒ 3 páginas; a 4 volta VAZIA com total 25
