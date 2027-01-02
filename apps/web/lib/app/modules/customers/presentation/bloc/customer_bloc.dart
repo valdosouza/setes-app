@@ -159,21 +159,32 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerBlocState> {
   /// Edição: busca o objeto COMPLETO (GET :id) antes de abrir o form.
   Future<void> _onEditPressed(
       CustomerEditPressed event, Emitter<CustomerBlocState> emit) async {
-    _turn++;
-    emit(_listState(items: _currentItems, loading: true));
+    final shown = state;
+    final turn = ++_turn;
+    emit(shown is CustomerListState
+        ? _listState(items: shown.items, total: shown.total, loading: true)
+        : _listState(loading: true));
     final result = await get(event.id);
-    result.fold(
-      (failure) {
+    await result.fold(
+      (failure) async {
+        final current = state;
         emit(CustomerActionFailure(failure));
-        emit(_listState(items: _currentItems));
+        if (turn != _turn) {
+          // algo mais novo aconteceu durante a leitura: só o aviso
+          emit(current);
+        } else if (shown is CustomerListState && !shown.loading) {
+          emit(shown);
+        } else {
+          // como no pedido da lista: a ordem gravada pode não ter chegado
+          emit(_listState(loading: true));
+          await _openWithSavedSort();
+          if (turn != _turn) return;
+          await _reload(emit);
+        }
       },
-      (customer) => emit(CustomerFormState(draft: customer, creating: false)),
+      (customer) async =>
+          emit(CustomerFormState(draft: customer, creating: false)),
     );
-  }
-
-  List<CustomerListItem> get _currentItems {
-    final current = state;
-    return current is CustomerListState ? current.items : const [];
   }
 
   /// As abas editam fatias do draft — o bloc só reemite o form atualizado.

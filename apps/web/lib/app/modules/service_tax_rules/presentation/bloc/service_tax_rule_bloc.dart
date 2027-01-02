@@ -143,20 +143,26 @@ class ServiceTaxRuleBloc
     );
   }
 
-  List<ServiceTaxRuleEntity> get _currentItems {
-    final current = state;
-    return current is ServiceTaxRuleListState ? current.items : const [];
-  }
-
   Future<void> _onEditPressed(ServiceTaxRuleEditPressed event,
       Emitter<ServiceTaxRuleState> emit) async {
-    _turn++;
-    emit(_listState(items: _currentItems, loading: true));
+    final shown = state;
+    final turn = ++_turn;
+    emit(shown is ServiceTaxRuleListState
+        ? _listState(items: shown.items, total: shown.total, loading: true)
+        : _listState(loading: true));
     final result = await get(event.id);
     await result.fold(
       (failure) async {
+        final current = state;
         emit(ServiceTaxRuleActionFailure(failure));
-        emit(_listState(items: _currentItems));
+        if (turn != _turn) {
+          // algo mais novo aconteceu durante a leitura: só o aviso
+          emit(current);
+        } else if (shown is ServiceTaxRuleListState && !shown.loading) {
+          emit(shown);
+        } else {
+          await _reload(emit);
+        }
       },
       (rule) async {
         _editing = rule;

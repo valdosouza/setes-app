@@ -146,21 +146,28 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderBlocState> {
   /// Edição: busca o objeto COMPLETO (GET :id) antes de abrir o form.
   Future<void> _onEditPressed(
       ProviderEditPressed event, Emitter<ProviderBlocState> emit) async {
-    _turn++;
-    emit(_listState(items: _currentItems, loading: true));
+    final shown = state;
+    final turn = ++_turn;
+    emit(shown is ProviderListState
+        ? _listState(items: shown.items, total: shown.total, loading: true)
+        : _listState(loading: true));
     final result = await get(event.id);
-    result.fold(
-      (failure) {
+    await result.fold(
+      (failure) async {
+        final current = state;
         emit(ProviderActionFailure(failure));
-        emit(_listState(items: _currentItems));
+        if (turn != _turn) {
+          // algo mais novo aconteceu durante a leitura: só o aviso
+          emit(current);
+        } else if (shown is ProviderListState && !shown.loading) {
+          emit(shown);
+        } else {
+          await _reload(emit);
+        }
       },
-      (provider) => emit(ProviderFormState(draft: provider, creating: false)),
+      (provider) async =>
+          emit(ProviderFormState(draft: provider, creating: false)),
     );
-  }
-
-  List<ProviderListItem> get _currentItems {
-    final current = state;
-    return current is ProviderListState ? current.items : const [];
   }
 
   /// As abas editam fatias do draft — o bloc só reemite o form atualizado.
