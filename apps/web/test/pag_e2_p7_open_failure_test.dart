@@ -1,4 +1,4 @@
-// setes-app:PAG.E2.P7 — quando o registro não abre, a lista volta como estava: linhas, total, página, filtro e ordem. 13 telas pelo MÓDULO REAL
+// setes-app:PAG.E2.P7 — quando o registro não abre, a lista volta como estava: linhas, total, página, filtro e ordem. 14 telas pelo MÓDULO REAL
 // sobre um ApiClient simulado; Clientes pelo bloc. A linha da lista leva o número do pedido que a trouxe, para reconhecer resposta velha.
 import 'dart:async';
 import 'dart:convert';
@@ -49,6 +49,9 @@ import 'package:setes_web/app/modules/services/presentation/bloc/service_bloc.da
 import 'package:setes_web/app/modules/services/services_module.dart';
 import 'package:setes_web/app/modules/settlement_rules/presentation/bloc/settlement_rule_bloc.dart';
 import 'package:setes_web/app/modules/settlement_rules/settlement_rules_module.dart';
+import 'package:setes_web/app/modules/tax_rules/domain/entity/tax_rule_list_item.dart';
+import 'package:setes_web/app/modules/tax_rules/presentation/bloc/tax_rule_bloc.dart';
+import 'package:setes_web/app/modules/tax_rules/tax_rules_module.dart';
 import 'package:setes_web/app/shared/register/register_search_page.dart';
 import 'package:setes_web/app/shared/users/datasource/user_datasource.dart';
 import 'package:setes_web/app/shared/users/user_admission.dart';
@@ -95,6 +98,7 @@ final _screens = [
   _Screen('services', ServicesModule.new, Modular.get<ServiceBloc>, const ServiceEditPressed(7)),
   _Screen('settlement-rules', SettlementRulesModule.new, Modular.get<SettlementRuleBloc>,
       const SettlementRuleEditPressed(7)),
+  _Screen('tax-rules', TaxRulesModule.new, Modular.get<TaxRuleBloc>, const TaxRuleEditPressed(TaxRuleListItem(id: 7))),
 ];
 
 _Screen _screen(String list) => _screens.firstWhere((s) => s.list == list);
@@ -290,8 +294,8 @@ void main() {
     _catalogsFail = false;
   });
 
-  test('as 13 telas pelo módulo, cada uma com a sua chave', () {
-    expect({for (final s in _screens) s.list}, hasLength(13));
+  test('as 14 telas pelo módulo, cada uma com a sua chave', () {
+    expect({for (final s in _screens) s.list}, hasLength(14));
     expect({for (final s in _screens) s.list}.difference(ListSortKeys.values.toSet()), isEmpty);
   });
 
@@ -334,6 +338,23 @@ void main() {
     expect(_asked, ['/api/merchandise?page=1&sort=${Uri.encodeComponent(_saved.toText())}']);
     _expectList(tester, bloc, 1);
     expect(_failures, hasLength(1));
+  });
+
+  group('tax-rules: (e) as opções dos campos não vieram', () {
+    final screen = _screen('tax-rules');
+    setUp(() => _catalogsFail = true);
+
+    testWidgets('ao abrir', (tester) => _failsOnLoadedList(tester, screen, (bloc) => bloc.add(screen.edit)));
+
+    testWidgets('ao criar', (tester) => _failsOnLoadedList(tester, screen, (_) => _page(tester).onNew!()));
+
+    testWidgets('ao criar, com a lista ainda carregando',
+        (tester) => _failsOnLoadingList(tester, screen, const TaxRuleNewPressed(productId: 7)));
+
+    for (final (name, event) in [('abrir', screen.edit), ('criar', const TaxRuleNewPressed())]) {
+      testWidgets('ao $name, depois de a lista ser pedida de novo',
+          (tester) => _failsLate(tester, screen, event, _catalogsGate = Completer<void>()));
+    }
   });
 
   group('customers', () {

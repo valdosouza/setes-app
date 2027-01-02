@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core/core.dart';
+import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -145,46 +146,60 @@ class TaxRuleBloc extends Bloc<TaxRuleEvent, TaxRuleState> {
     );
   }
 
-  List<TaxRuleListItem> get _currentItems {
-    final current = state;
-    return current is TaxRuleListState ? current.items : const [];
+  /// Garante os catálogos dos combos (uma chamada, cacheada). Sem eles o
+  /// formulário não abre.
+  Future<Either<Failure, TaxRuleCatalogs>> _ensureCatalogs() async {
+    final cached = _catalogs;
+    if (cached != null) return Right(cached);
+    final result = await getCatalogs();
+    return result.map((catalogs) => _catalogs = catalogs);
   }
 
-  /// Garante os catálogos dos combos (uma chamada, cacheada). Falha →
-  /// one-shot de erro e permanece na lista (form sem combos não abre).
-  Future<TaxRuleCatalogs?> _ensureCatalogs(
-      Emitter<TaxRuleState> emit) async {
-    final cached = _catalogs;
-    if (cached != null) return cached;
-    final result = await getCatalogs();
-    return result.fold(
-      (failure) {
-        emit(TaxRuleActionFailure(failure));
-        emit(_listState(items: _currentItems));
-        return null;
-      },
-      (catalogs) {
-        _catalogs = catalogs;
-        return catalogs;
-      },
-    );
+  /// A lista à vista segue com as linhas e o total enquanto se lê o que o
+  /// formulário precisa.
+  void _emitReading(TaxRuleState shown, Emitter<TaxRuleState> emit) =>
+      emit(shown is TaxRuleListState
+          ? _listState(items: shown.items, total: shown.total, loading: true)
+          : _listState(loading: true));
+
+  /// O formulário não abriu: avisa e devolve a lista que estava à vista; se
+  /// ela ainda carregava, carrega de novo.
+  Future<void> _openFailed(
+    Failure failure, {
+    required TaxRuleState shown,
+    required int turn,
+    required Emitter<TaxRuleState> emit,
+  }) async {
+    final current = state;
+    emit(TaxRuleActionFailure(failure));
+    if (turn != _turn) {
+      // algo mais novo aconteceu durante a leitura: só o aviso
+      emit(current);
+    } else if (shown is TaxRuleListState && !shown.loading) {
+      emit(shown);
+    } else {
+      await _reload(emit);
+    }
   }
 
   Future<void> _onNewPressed(
       TaxRuleNewPressed event, Emitter<TaxRuleState> emit) async {
-    _turn++;
-    emit(_listState(items: _currentItems, loading: true));
-    final catalogs = await _ensureCatalogs(emit);
-    if (catalogs == null) return;
+    final shown = state;
+    final turn = ++_turn;
+    _emitReading(shown, emit);
     final productId = event.productId;
-    emit(TaxRuleFormState(
-      draft: productId == null
-          ? const TaxRuleDraft()
-          : TaxRuleDraft(
-              selector: TaxRuleSelectorData(productId: '$productId')),
-      creating: true,
-      catalogs: catalogs,
-    ));
+    final catalogs = await _ensureCatalogs();
+    await catalogs.fold(
+      (failure) => _openFailed(failure, shown: shown, turn: turn, emit: emit),
+      (catalogs) async => emit(TaxRuleFormState(
+        draft: productId == null
+            ? const TaxRuleDraft()
+            : TaxRuleDraft(
+                selector: TaxRuleSelectorData(productId: '$productId')),
+        creating: true,
+        catalogs: catalogs,
+      )),
+    );
   }
 
   /// Edição: busca a regra COMPLETA (GET :id) antes de abrir o form; o
@@ -192,24 +207,25 @@ class TaxRuleBloc extends Bloc<TaxRuleEvent, TaxRuleState> {
   /// devolve só o id.
   Future<void> _onEditPressed(
       TaxRuleEditPressed event, Emitter<TaxRuleState> emit) async {
-    _turn++;
-    emit(_listState(items: _currentItems, loading: true));
-    final catalogs = await _ensureCatalogs(emit);
-    if (catalogs == null) return;
-    final result = await get(event.item.id);
-    result.fold(
-      (failure) {
-        emit(TaxRuleActionFailure(failure));
-        emit(_listState(items: _currentItems));
-      },
-      (draft) => emit(TaxRuleFormState(
-        draft: draft.copyWith(
-            selector: draft.selector
-                .copyWith(stateName: event.item.stateName ?? '')),
-        creating: false,
-        catalogs: catalogs,
-      )),
-    );
+    final shown = state;
+    final turn = ++_turn;
+    _emitReading(shown, emit);
+    Future<void> failed(Failure failure) =>
+        _openFailed(failure, shown: shown, turn: turn, emit: emit);
+    final catalogs = await _ensureCatalogs();
+    await catalogs.fold(failed, (catalogs) async {
+      final result = await get(event.item.id);
+      await result.fold(
+        failed,
+        (draft) async => emit(TaxRuleFormState(
+          draft: draft.copyWith(
+              selector: draft.selector
+                  .copyWith(stateName: event.item.stateName ?? '')),
+          creating: false,
+          catalogs: catalogs,
+        )),
+      );
+    });
   }
 
   /// As abas editam fatias do draft — o bloc só reemite o form atualizado.
